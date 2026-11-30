@@ -11,7 +11,7 @@
 -- ホーム: 「ヘルプ」= 別の窓が開いて、各ページ→各機能の説明を読める(閉じると元の画面にもどる) / 「プレビュー」= 左に小さな窓が開いて、ふつうの見た目の板の3Dモデルが回る。
 --   本体で色や素材を変えると、プレビューの板だけが変わる(本物の板・サーバーには送らない)。ドラッグで360度まわせる(さわっている間と10秒は自動回転を止める)。
 --   プレビューを閉じると、本体のスライダー/ボタンは初期の位置にもどる。「💾 メイン保存」で、左の「その他」の下に「プリセットN」が出て、押すと一瞬でその見た目になる。
--- 起動時、右下に make by aino の演出が出て、終わると開閉ボタンが現れる。
+-- 起動時、右下に make by aino の演出が出て、終わると開閉ボタンが現れる (画面の部品は、1フレームに数ミリ秒ずつ作るので、起動のあとに画面が固まらない。作り終わるまで、開閉ボタンは出ない)。
 
 local RS_ = game:GetService("ReplicatedStorage")
 local SERVER_CODE = [=====[
@@ -3180,7 +3180,7 @@ end)
 --   ③ HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにする (サーバーが読んで中継する。読むだけ・何も保存しない)。
 --      実行ツールの HttpGet が使える環境なら、それを先に使う。
 local PALLET_BG = {
-	repo = "eisyu-tech/pallet",             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
+	repo = "",                             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
 	branch = "main",
 	file = "pallet-backgrounds.json",
 }
@@ -3218,7 +3218,35 @@ local Lib = (function()
 	end
 	M.juiceOn = true   -- ボタンのぽよぽよ拡大 (UI設定でON/OFF)
 
+	-- 起動時の「少しずつ作る」仕組み。
+	-- 画面の部品は約4000個ある。ぜんぶを1フレームで作ると、起動のあと1〜3秒、画面が固まってしまう (スマホでは、落ちることもある)。
+	-- そこで、部品を作る前に「このフレームで使った時間」を見て、使いすぎていたら、次のフレームまで待つ (1フレームに数ミリ秒だけ作る)。
+	--   ・待つのは、この本体を動かしている流れ (メインの流れ) だけ。ボタンを押した時などの別の流れは、待たない。
+	--   ・待てない場所 (sort の中など) では待たない (coroutine.isyieldable)。
+	--   ・作り終わったら paceDone() で止める。そのあとは、ふつうに(待たずに)作る。
+	--   ・フレームが重い時 (遅い端末) は、1回に作る時間を自動で減らす。
+	local PACE = { on = true, co = coroutine.running(), t0 = os.clock(), budget = isMobile and 0.006 or 0.008, max = isMobile and 0.006 or 0.008, waits = 0 }
+	M.PACE = PACE
+	local function pace()
+		local now = os.clock()
+		if now - PACE.t0 < PACE.budget then return end
+		if coroutine.running() ~= PACE.co then return end   -- 別の流れ (起動演出・ボタンの処理など) は、待たない
+		if not PACE.on or not coroutine.isyieldable() then   -- 待てない場所 (sort の中など): 待たずに、時間の数え直しだけする
+			PACE.t0 = now
+			return
+		end
+		local dt = task.wait()   -- 次のフレームまで待つ (そのあいだに、画面の描画・ゲームの処理が進む)
+		PACE.waits += 1
+		if type(dt) == "number" then
+			if dt > 0.05 then PACE.budget = math.max(0.002, PACE.budget * 0.7)
+			elseif dt < 0.03 then PACE.budget = math.min(PACE.max, PACE.budget * 1.15) end
+		end
+		PACE.t0 = os.clock()
+	end
+	function M.paceDone() PACE.on = false end
+
 	local function mk(class, props, parent)
+		if PACE.on then pace() end   -- (部品を作る前だけ待つ。作りかけの部品は、外から見えない)
 		local i = Instance.new(class)
 		for k, v in pairs(props) do i[k] = v end
 		i.Parent = parent
@@ -3235,7 +3263,7 @@ local Lib = (function()
 		f.BackgroundTransparency = tr or 0.88
 		f.BorderSizePixel = 0
 		M.corner(f, r or 10)
-		M.stroke(f, 0.58)
+		M.stroke(f, 0.64)
 		return f
 	end
 
@@ -3363,9 +3391,35 @@ local Lib = (function()
 
 	local function fmt(v) return tostring(math.floor(v * 100 + 0.5) / 100) end
 
+	-- 文字が何行になるかの目安 (全角は1文字ぶん、半角は約半分の幅。折り返しで少し余る分も見る)。width = 使える幅(px)
+	local function estLines(text, ts, width)
+		local units = 0
+		local ok = pcall(function()
+			for _, cp in utf8.codes(text) do units = units + ((cp < 0x80) and 0.55 or 1) end
+		end)
+		if not ok then units = #text * 0.5 end
+		return math.max(1, math.ceil(units * ts * 1.06 / math.max(width, 40)))
+	end
+	M.estLines = estLines
+	-- 文字の横幅の目安 (px)。全角は文字の大きさぶん、半角は約半分
+	function M.textW(text, ts)
+		local units = 0
+		local ok = pcall(function()
+			for _, cp in utf8.codes(text) do units = units + ((cp < 0x80) and 0.55 or 1) end
+		end)
+		if not ok then units = #text * 0.5 end
+		return units * ts
+	end
+
+	-- ページの中身の幅 (px)。client.lua が、ウィンドウの大きさを決めたあとに入れる (部品の高さを決める目安に使う)
+	M.PAGE_W = 500
+	M.SOFT = Color3.fromRGB(221, 214, 254)
+	M.ON = Color3.fromRGB(52, 211, 153)
+	M.OFF = Color3.fromRGB(112, 108, 152)
+
 	function M.element(parent)
 		if not parent:FindFirstChildOfClass("UIListLayout") then
-			mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, parent)
+			mk("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, parent)
 		end
 		local order = 0
 		local b = {}
@@ -3374,60 +3428,99 @@ local Lib = (function()
 			order += 1
 			return mk("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order, Size = UDim2.new(1, 0, 0, h) }, parent)
 		end
-		local function sliderRowH(h) return isMobile and (h + 6) or h end
 		local function glassRow(h)
 			local f = newRow(h)
-			M.glass(f, 0.88, 10)
+			M.glass(f, 0.88, 12)
 			return f
-		end
-		local function rowLabel(f, t, w)
-			return mk("TextLabel", {
-				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(w or 0.6, 0, 1, 0), Text = t,
-				TextSize = 15, FontFace = M.FONT, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-			}, f)
 		end
 
 		function b:row(h) return newRow(h) end
 		function b:glass(h) return glassRow(h) end
 
+		-- 見出し: 左に色のしるし + 太めの文字 + 下に細い線 (ページの区切り)。ページのいちばん上のものだけ、上の余白を作らない
 		function b:title(n)
-			local f = newRow(26)
-			M.glass(f, 0.7, 13)
-			mk("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = n, TextSize = 15, FontFace = M.FONT, TextColor3 = WHITE }, f)
+			local first = (order == 0)
+			local TS = isMobile and 15 or 16
+			local two = estLines(n, TS, M.PAGE_W - 13) > 1   -- 名前が1行に入らない時は、2行にする
+			local th = two and 40 or 24
+			local f = newRow((first and 0 or 8) + th + 2)
+			local y0 = first and 0 or 8
+			local bar = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = M.ACCENT, Position = UDim2.fromOffset(1, y0 + 5), Size = UDim2.fromOffset(4, th - 10) }, f)
+			M.corner(bar, 2)
+			M.onTheme(function(a) bar.BackgroundColor3 = a end)
+			local t = mk("TextLabel", {
+				BackgroundTransparency = 1, Position = UDim2.fromOffset(13, y0), Size = UDim2.new(1, -13, 0, th), Text = n, TextSize = TS,
+				FontFace = M.FONT, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
+			}, f)
+			mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.84, Position = UDim2.new(0, 0, 0, y0 + th + 1), Size = UDim2.new(1, 0, 0, 1) }, f)
+			return t
+		end
+
+		-- 説明の文: 小さめのやわらかい色。長さに合わせて、高さが自動で決まる (折り返しても切れない)
+		function b:note(t, color)
+			order += 1
+			local l = mk("TextLabel", {
+				BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = order, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), Text = t,
+				TextSize = 13, FontFace = M.FONT, TextColor3 = color or M.SOFT, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+			}, parent)
+			mk("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) }, l)
+			return l
+		end
+
+		-- 説明の欄 (うすい枠つき)。文字の長さで高さが決まる。minH = 最低の高さ (文字が変わっても、下のボタンが動かないように、2行ぶんなどを空けておく)
+		function b:info(t, minH)
+			order += 1
+			local l = mk("TextLabel", {
+				LayoutOrder = order, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), Text = t, TextSize = 13, FontFace = M.FONT, TextColor3 = M.SOFT,
+				TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
+			}, parent)
+			M.glass(l, 0.9, 10)
+			mk("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7) }, l)
+			if minH then mk("UISizeConstraint", { MinSize = Vector2.new(0, minH) }, l) end
+			return l
 		end
 
 		function b:button(n, cb, accent)
-			local f = glassRow(38)
+			local f = glassRow(isMobile and 44 or 40)
 			if accent then
 				f.BackgroundColor3 = accent
 				f.BackgroundTransparency = 0.35
 			end
-			local t = mk("TextButton", { AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = n, TextSize = 16, FontFace = M.FONT, TextColor3 = WHITE }, f)
+			local t = mk("TextButton", { AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = n, TextSize = isMobile and 15 or 16, FontFace = M.FONT, TextColor3 = WHITE, TextWrapped = true }, f)
 			M.juice(t)
 			t.MouseButton1Click:Connect(function()
 				if cb then pcall(cb) end
 			end)
 		end
 
+		-- 切り替え: 行のどこを押しても切り替わる。右のスイッチは ON(緑) / OFF(はいいろ) と文字でも分かる。名前が長い時は2行になる
 		function b:toggle(n, cb, state)
 			local s = state or false
-			local f = glassRow(isMobile and 44 or 38)
-			rowLabel(f, n, 0.6)
-			local SW_W, SW_H, KN = (isMobile and 60 or 52), (isMobile and 32 or 26), (isMobile and 26 or 20)
-			local KN_ON = SW_W - 3 - KN
-			local bg = mk("TextButton", {
-				AutoButtonColor = false, Text = "", BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
-				Size = UDim2.fromOffset(SW_W, SW_H), BackgroundColor3 = Color3.fromRGB(244, 63, 94),
+			local SW_W, SW_H, KN = (isMobile and 64 or 56), (isMobile and 30 or 26), (isMobile and 24 or 20)
+			local TS = isMobile and 14 or 15
+			local lblW = M.PAGE_W - 12 - SW_W - 24
+			local lines = math.min(3, estLines(n, TS, lblW))
+			local f = glassRow(math.max(isMobile and 48 or 42, lines * (TS + 4) + 16))
+			local hit = mk("TextButton", { AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, f)
+			mk("TextLabel", {
+				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -(12 + SW_W + 24), 1, 0), Text = n, TextSize = TS, FontFace = M.FONT,
+				TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true,
 			}, f)
+			local bg = mk("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(SW_W, SW_H), BackgroundColor3 = M.OFF }, f)
 			M.corner(bg, SW_H / 2)
-			local h = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, Size = UDim2.fromOffset(KN, KN), Position = UDim2.fromOffset(3, 3) }, bg)
+			local pad = (SW_H - KN) / 2
+			local KN_ON = SW_W - pad - KN
+			local word = mk("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "OFF", TextSize = 11, FontFace = M.FONT, TextColor3 = WHITE, TextTransparency = 0.15 }, bg)
+			local h = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, Size = UDim2.fromOffset(KN, KN), Position = UDim2.fromOffset(pad, pad) }, bg)
 			M.corner(h, KN / 2)
 			local function render()
-				M.tween(bg, { BackgroundColor3 = s and Color3.fromRGB(52, 211, 153) or Color3.fromRGB(244, 63, 94) }, 0.25)
-				M.tween(h, { Position = s and UDim2.fromOffset(KN_ON, 3) or UDim2.fromOffset(3, 3) }, 0.25)
+				M.tween(bg, { BackgroundColor3 = s and M.ON or M.OFF }, 0.25)
+				M.tween(h, { Position = s and UDim2.fromOffset(KN_ON, pad) or UDim2.fromOffset(pad, pad) }, 0.25)
+				word.Text = s and "ON" or "OFF"
+				word.Position = s and UDim2.fromOffset(-(KN / 2) - 1, 0) or UDim2.fromOffset(KN / 2 + 1, 0)
 			end
 			render()
-			bg.MouseButton1Click:Connect(function()
+			hit.MouseButton1Click:Connect(function()
 				s = not s
 				render()
 				if cb then pcall(cb, s) end
@@ -3437,17 +3530,36 @@ local Lib = (function()
 			return u
 		end
 
-		-- スライダー (0.02刻み)。cb(値, 離したか)
+		-- スライダー (0.02刻み)。cb(値, 離したか)。1行目 = 名前と数値の欄 / 2行目 = 線 (さわれる範囲は、見た目より縦に広い)
 		function b:slider(n, minV, maxV, cb, startV, gA, gB, rainbowTrack)
-			local f = glassRow(sliderRowH(44))
-			rowLabel(f, n, 0.28)
-			local track = mk("TextButton", {
-				AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.75,
-				AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.3, 0, 0.5, 0), Size = UDim2.new(0.5, 0, 0, isMobile and 14 or 10),
+			local KN, TH = (isMobile and 26 or 20), (isMobile and 12 or 8)
+			local LS = isMobile and 14 or 15
+			local NUM_W = 58
+			local lblW = M.PAGE_W - 12 - NUM_W - 22
+			local lines = math.min(2, estLines(n, LS, lblW))
+			local top = 7 + lines * (LS + 4)
+			local hitH = isMobile and 36 or 26
+			local f = glassRow(top + hitH + 5)
+			mk("TextLabel", {
+				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -(12 + NUM_W + 22), 0, lines * (LS + 4)), Text = n, TextSize = LS, FontFace = M.FONT,
+				TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
 			}, f)
-			M.corner(track, isMobile and 7 or 5)
+			local num = mk("TextBox", {
+				BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.82, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 4),
+				Size = UDim2.fromOffset(NUM_W, 24), Text = "", TextSize = 13, FontFace = M.FONT, TextColor3 = WHITE, ClearTextOnFocus = false,
+			}, f)
+			M.corner(num, 8)
+			M.stroke(num, 0.78)
+			local hit = mk("TextButton", {
+				AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(12, top), Size = UDim2.new(1, -24, 0, hitH),
+			}, f)
+			local track = mk("Frame", {
+				BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.75, AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, KN / 2, 0.5, 0), Size = UDim2.new(1, -KN, 0, TH),
+			}, hit)
+			M.corner(track, TH / 2)
 			local fill = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, Size = UDim2.fromScale(0, 1) }, track)
-			M.corner(fill, 5)
+			M.corner(fill, TH / 2)
 			if rainbowTrack then
 				track.BackgroundTransparency = 0
 				fill.BackgroundTransparency = 1
@@ -3459,16 +3571,10 @@ local Lib = (function()
 					M.onTheme(function(a, b) fillGrad.Color = ColorSequence.new(a, b) end)
 				end
 			end
-			local knob = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(isMobile and 26 or 20, isMobile and 26 or 20), ZIndex = 3 }, track)
-			M.corner(knob, isMobile and 13 or 10)
+			local knob = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = WHITE, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(KN, KN), ZIndex = 3 }, track)
+			M.corner(knob, KN / 2)
 			local knobStroke = M.stroke(knob, 0.1, M.ACCENT, 2)
 			M.onTheme(function(a) knobStroke.Color = a end)
-			local num = mk("TextBox", {
-				BorderSizePixel = 0, BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0.83, 0, 0.5, 0), Size = UDim2.new(0.15, -4, 0, 24), Text = "", TextSize = 13, FontFace = M.FONT,
-				TextColor3 = WHITE, ClearTextOnFocus = false,
-			}, f)
-			M.corner(num, 8)
 
 			local current = startV or minV
 			local function show(v)
@@ -3488,9 +3594,10 @@ local Lib = (function()
 				if cb then pcall(cb, current, false) end
 			end
 			local moveConn, endConn
-			track.InputBegan:Connect(function(i)
+			hit.InputBegan:Connect(function(i)
 				if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 					dragging = true
+					knobStroke.Thickness = 3.5
 					update(i.Position.X)
 					if moveConn then return end
 					moveConn = UIS.InputChanged:Connect(function(m)
@@ -3501,6 +3608,7 @@ local Lib = (function()
 					endConn = UIS.InputEnded:Connect(function(e)
 						if e.UserInputType == Enum.UserInputType.MouseButton1 or e.UserInputType == Enum.UserInputType.Touch then
 							dragging = false
+							knobStroke.Thickness = 2
 							if moveConn then moveConn:Disconnect() moveConn = nil end
 							if endConn then endConn:Disconnect() endConn = nil end
 							if cb then pcall(cb, current, true) end
@@ -8444,12 +8552,61 @@ local ACCENT, ACCENT2 = Lib.ACCENT, Lib.ACCENT2
 local PINK = Color3.fromRGB(244, 114, 182)
 local CYAN = Color3.fromRGB(125, 211, 252)
 local SOFT = Color3.fromRGB(221, 214, 254)
--- スマホはウィンドウを画面に合う縦長サイズに、サイドのタブはアイコンだけの細い列にする
-local W, H = (isMobile and 380 or 700), (isMobile and 600 or 470)
-local SIDE_W = isMobile and 64 or 150
-local RESET_W, PERM_W, SAVE_W = (isMobile and 46 or 110), (isMobile and 46 or 120), (isMobile and 46 or 110)
-local BTN_H = isMobile and 34 or 30
+-- ウィンドウの大きさと並べ方は、画面の形で決める (起動時に1回だけ)
+--   ふつう (PC・タブレット) : 横760 x 縦520。左に「ページ一覧」、下に板のバー
+--   NARROW = スマホを縦に持った時 : 縦長。左の一覧は細くして、アイコンの下に小さく名前を出す。下のバーは2段
+--   SHORT  = スマホを横に持った時 : 低い画面。「ページ一覧」は上の帯にして、中身を広く使う
+local VPX, VPY = 1280, 720
+pcall(function()
+	local v = workspace.CurrentCamera.ViewportSize
+	if v.X > 200 and v.Y > 200 then VPX, VPY = v.X, v.Y end
+end)
+local W, H
+if isMobile and VPY > VPX then
+	W, H = math.clamp(VPX - 16, 320, 400), math.clamp(VPY - 110, 520, 700)
+elseif isMobile then   -- 横持ちのスマホ: 右上の丸い開閉ボタン (72px) とぶつからないように、その分をあける
+	W, H = math.clamp(VPX - 112, 520, 760), math.clamp(VPY - 24, 300, 520)
+else
+	W, H = math.clamp(VPX - 48, 520, 760), math.clamp(VPY - 40, 300, 520)
+end
+local SIDE_W
+-- 画面の並べ方の数値は、ここ1か所にまとめる (ページの部品も、ここを見て幅をそろえる)
+local LAY = { NARROW = W < 480, SHORT = H < 420, MX = 10, TAB_H = 37 }
+do
+	local L = LAY
+	if L.SHORT then L.MX = 8 end
+	L.TOP_H = L.SHORT and 42 or (L.NARROW and 46 or 50)
+	L.GAP = L.SHORT and 4 or 6
+	L.BOT_H = L.NARROW and 94 or (L.SHORT and 40 or 48)
+	L.BODY_Y = L.MX + L.TOP_H + L.GAP
+	L.BODY_H = H - L.BODY_Y - L.BOT_H - L.MX - L.GAP
+	SIDE_W = L.SHORT and 0 or (L.NARROW and 72 or 150)
+	L.BODY_X = L.MX + (L.SHORT and 0 or SIDE_W + 6)
+	L.BODY_W = W - L.MX - L.BODY_X
+	L.PAGE_W = L.BODY_W - 22                       -- ページの中身の幅 (左の余白10 + 右の余白12 を引く)
+	L.BTN_H = L.NARROW and 38 or (isMobile and 34 or 32)
+	if L.NARROW then L.TAB_H = 50 end
+	L.RESET_W, L.PERM_W, L.SAVE_W = 104, 132, 92
+	if L.NARROW then
+		L.RESET_W = math.floor((W - L.MX * 2 - 16 - 6) / 2)
+		L.PERM_W = L.RESET_W
+	end
+	L.CHIP_H = L.NARROW and 36 or 32
+	L.CARD_H = L.NARROW and 72 or 48                       -- 色つきカード (質感・光・効果・素材) の高さ
+	L.swCols = L.NARROW and 4 or (L.SHORT and 12 or 8)   -- 色のボタンの1行の数
+	-- ページの幅を、ぴったり使う列の数と1つの幅。minW = 1つの最小幅 / gap = すき間
+	function L.cols(minW, gap)
+		gap = gap or 8
+		return math.max(1, math.floor((L.PAGE_W + gap) / (minW + gap)))
+	end
+	function L.cw(cols, gap)
+		gap = gap or 8
+		return math.floor((L.PAGE_W - 1 - gap * (cols - 1)) / cols)   -- (右端がぴったりだと、小数の誤差で折り返すことがあるので、1px あける)
+	end
+end
+Lib.PAGE_W = LAY.PAGE_W
 
+local UIs = { set = {}, pv = {}, mk = {} }
 local gui = mk("ScreenGui", { Name = "PalletStudio", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp:WaitForChild("PlayerGui"))
 
 local function text(parent, t, size, pos, sz, align, color)
@@ -8478,8 +8635,9 @@ Lib.juice(toggle)
 
 -- 開閉ボタンは、起動演出 (右下の make by aino) が終わってから、ふわっと出す
 local toggleRevealed = false
-local function revealToggle()
+local function revealToggle(force)
 	if toggleRevealed then return end
+	if not UIs.ready and not force then UIs.wantReveal = true return end   -- 画面をまだ作っている途中: 作り終わってから出す (いちばん最後の行で出す)
 	toggleRevealed = true
 	local uiSc = toggle:FindFirstChildOfClass("UIScale")   -- Lib.juice が付けた拡大縮小
 	toggle.BackgroundTransparency = 1
@@ -8494,11 +8652,160 @@ local function revealToggle()
 		TweenService:Create(uiSc, TweenInfo.new(0.9, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
 end
-task.delay(9, revealToggle)   -- 念のため: 演出がうまく動かなくても、必ずボタンは出す
+-- 念のため: 演出がうまく動かなくても、必ずボタンは出す (画面を作っている途中なら、作り終わるまで待つ。作る流れが止まってしまった時だけ、待たずに出す)
+task.spawn(function()
+	task.wait(9)
+	while not toggleRevealed do
+		local dead = false
+		pcall(function() dead = coroutine.status(Lib.PACE.co) == "dead" end)
+		if UIs.ready or dead then revealToggle(true) break end
+		task.wait(1)
+	end
+end)
+-- 起動演出 (右下の make by aino) は、画面を作りはじめる前に始める (作っている間も、なめらかに動かすため)
+-- 起動時: 右下に "make by aino" を表示する。丸いエンブレムがポンと出て、横にのびて文字が下からせり上がる。
+-- 終わったら丸に戻って右へ消え、そのあと開閉ボタンが出る (revealToggle)。
+local function playCredit()
+	local TextService = game:GetService("TextService")
+	local EXP, QUINT, SINE, LINEAR = Enum.EasingStyle.Exponential, Enum.EasingStyle.Quint, Enum.EasingStyle.Sine, Enum.EasingStyle.Linear
+	local OUT, IN, INOUT = Enum.EasingDirection.Out, Enum.EasingDirection.In, Enum.EasingDirection.InOut
+	local function tw(o, t, props, style, dir)
+		local x = TweenService:Create(o, TweenInfo.new(t, style or QUINT, dir or OUT), props)
+		x:Play()
+		return x
+	end
+
+	local cg = mk("ScreenGui", { Name = "PalletStudioCredit", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2147483646, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp:WaitForChild("PlayerGui"))
+	local creditY = isMobile and -110 or -28   -- スマホはジャンプボタンと重ならない高さ
+	local MARGIN = 28
+	local PH, EMB, FS = 56, 56, 22             -- ピルの高さ / 右端のエンブレム領域 / 文字サイズ
+	local str = "make by aino"
+
+	-- 1文字ずつの幅を測って、全体の幅を決める
+	local widths, textW = {}, 0
+	for i = 1, #str do
+		local ch = str:sub(i, i)
+		local w = 7
+		if ch ~= " " then
+			local ok, sz = pcall(function() return TextService:GetTextSize(ch, FS, Enum.Font.FredokaOne, Vector2.new(200, 30)) end)
+			w = (ok and sz) and (math.ceil(sz.X) + 1) or 13
+		end
+		widths[i] = w
+		textW = textW + w
+	end
+	local PW = 22 + textW + 4 + EMB
+
+	-- ピル本体: 最初は丸(エンブレムだけ)の大きさ。右端を基準に左へのびる
+	local pill = mk("CanvasGroup", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 50, 1, creditY + 8), Size = UDim2.fromOffset(PH, PH), BackgroundTransparency = 1, GroupTransparency = 1, BorderSizePixel = 0 }, cg)
+	corner(pill, PH / 2)
+	local edge = stroke(pill, 0.15, WHITE, 1.6)
+	local edgeGrad = mk("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, WHITE), ColorSequenceKeypoint.new(0.35, PINK), ColorSequenceKeypoint.new(0.7, CYAN), ColorSequenceKeypoint.new(1, WHITE) }) }, edge)
+	local sc = mk("UIScale", { Scale = 0.7 }, pill)
+	local bgf = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, pill)
+	local bgGrad = mk("UIGradient", { Rotation = 20, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 27, 90)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(101, 31, 190)), ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 100, 180)) }) }, bgf)
+
+	-- 右端のエンブレム (くるっと回って止まる)
+	local emb = mk("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -EMB / 2, 0.5, 0), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = WHITE, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, pill)
+	corner(emb, 19)
+	stroke(emb, 0.55, WHITE, 1)
+	local star = mk("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Text = "✦", TextSize = 24, FontFace = FONT, TextColor3 = WHITE, Rotation = -180 }, emb)
+	mk("UIGradient", { Color = ColorSequence.new(PINK, CYAN), Rotation = 45 }, star)
+
+	-- 文字: 1文字ずつ枠で切って、下からせり上がらせる
+	local holder = mk("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(EMB + 2), 0.5, 0), Size = UDim2.fromOffset(textW, 30) }, pill)
+	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, holder)
+	local letters = {}
+	local nAino = 4   -- "aino" の4文字だけ色グラデーション
+	for i = 1, #str do
+		local ch = str:sub(i, i)
+		local wrap = mk("Frame", { BackgroundTransparency = 1, LayoutOrder = i, Size = UDim2.fromOffset(widths[i], 30), ClipsDescendants = true }, holder)
+		local lb = mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 30), Size = UDim2.fromScale(1, 1), Text = ch, TextSize = FS, FontFace = FONT, TextColor3 = SOFT, TextTransparency = 0.6 }, wrap)
+		local k = i - (#str - nAino)
+		if k >= 1 then
+			lb.TextColor3 = WHITE
+			mk("UIGradient", { Color = ColorSequence.new(PINK:Lerp(CYAN, (k - 1) / nAino), PINK:Lerp(CYAN, k / nAino)), Rotation = 0 }, lb)
+		end
+		letters[i] = lb
+	end
+
+	-- 光が横切る / 下の細い線がのびる
+	local shine = mk("Frame", { BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.2, 0, 0.5, 0), Size = UDim2.fromOffset(30, 110), Rotation = 20, ZIndex = 5 }, pill)
+	mk("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, shine)
+	local line = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0, 0, 0, 3), ZIndex = 4 }, pill)
+	mk("UIGradient", { Color = ColorSequence.new(PINK, CYAN) }, line)
+
+	-- 火花: ピルの外まで飛ぶので、ピルではなく画面側に置く
+	local function burst()
+		local cx, cy = -(MARGIN + EMB / 2), creditY - PH / 2
+		for i = 1, 8 do
+			local ang = (i / 8) * math.pi * 2 + math.random() * 0.5
+			local d = 26 + math.random() * 16
+			local dot = mk("Frame", { BackgroundColor3 = (i % 2 == 0) and PINK or CYAN, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, cx, 1, cy), Size = UDim2.fromOffset(5, 5) }, cg)
+			corner(dot, 3)
+			tw(dot, 0.8, { Position = UDim2.new(1, cx + math.cos(ang) * d, 1, cy + math.sin(ang) * d), BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1) }, EXP, OUT)
+			task.delay(0.9, function() dot:Destroy() end)
+		end
+	end
+
+	-- 1) 登場: 丸が右下からふわっと出てくる
+	tw(pill, 0.9, { Position = UDim2.new(1, -MARGIN, 1, creditY) }, EXP, OUT)
+	tw(pill, 0.5, { GroupTransparency = 0 }, QUINT, OUT)
+	tw(sc, 0.9, { Scale = 1 }, EXP, OUT)
+	tw(star, 1.3, { Rotation = 0 }, EXP, OUT)
+	TweenService:Create(edgeGrad, TweenInfo.new(2.4, LINEAR, IN, -1), { Rotation = 360 }):Play()
+	TweenService:Create(bgGrad, TweenInfo.new(6, LINEAR, IN, -1), { Rotation = 380 }):Play()
+	task.delay(0.35, burst)
+	-- 2) 横にのびる
+	task.delay(0.55, function() tw(pill, 0.95, { Size = UDim2.fromOffset(PW, PH) }, QUINT, OUT) end)
+	-- 3) 文字が1つずつせり上がる
+	for i, lb in ipairs(letters) do
+		task.delay(0.95 + i * 0.045, function()
+			if lb.Parent then tw(lb, 0.7, { Position = UDim2.fromOffset(0, 0), TextTransparency = 0 }, EXP, OUT) end
+		end)
+	end
+	-- 4) 光が横切り、下の線がのびていく
+	task.delay(1.0, function()
+		if line.Parent then tw(line, 2.2, { Size = UDim2.new(1, 0, 0, 3) }, LINEAR, OUT) end
+	end)
+	task.delay(1.7, function()
+		if shine.Parent then tw(shine, 1.0, { Position = UDim2.new(1.2, 0, 0.5, 0) }, SINE, INOUT) end
+	end)
+	task.wait(3.4)
+
+	-- 5) 退場: 文字が上へ抜ける → 丸に戻る → 右へ消える
+	for i = #letters, 1, -1 do
+		local lb = letters[i]
+		task.delay((#letters - i) * 0.02, function()
+			if lb.Parent then tw(lb, 0.35, { Position = UDim2.fromOffset(0, -30), TextTransparency = 1 }, QUINT, IN) end
+		end)
+	end
+	tw(line, 0.3, { BackgroundTransparency = 1 }, QUINT, OUT)
+	task.wait(0.35)
+	tw(pill, 0.55, { Size = UDim2.fromOffset(PH, PH) }, QUINT, INOUT)
+	task.wait(0.45)
+	tw(pill, 0.6, { Position = UDim2.new(1, 60, 1, creditY), GroupTransparency = 1 }, QUINT, IN)
+	tw(sc, 0.6, { Scale = 0.75 }, QUINT, IN)
+	task.wait(0.65)
+	cg:Destroy()
+end
+
+-- 演出が終わったら (途中でエラーになっても) 開閉ボタンを出す
+task.spawn(function()
+	local ok, err = pcall(playCredit)
+	if not ok then warn("[PalletStudio] 起動演出でエラー: " .. tostring(err)) end
+	revealToggle()
+end)
 
 -- ウィンドウ
-local winAnchor = isMobile and Vector2.new(0.5, 0.5) or Vector2.new(1, 0.5)
-local winPos = isMobile and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(1, -24, 0.5, 0)
+-- 置き場所: PC = 右がわ / 縦持ちのスマホ = 下そろえ (上の開閉ボタンを避ける) / 横持ちのスマホ = 左そろえ (右上の開閉ボタンを避ける)
+local winAnchor, winPos
+if not isMobile then
+	winAnchor, winPos = Vector2.new(1, 0.5), UDim2.new(1, -24, 0.5, 0)
+elseif LAY.NARROW then
+	winAnchor, winPos = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8)
+else
+	winAnchor, winPos = Vector2.new(0, 0.5), UDim2.new(0, 8, 0.5, 0)
+end
 local win = mk("CanvasGroup", { Name = "Window", BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 1, Visible = false, AnchorPoint = winAnchor, Position = winPos, Size = UDim2.fromOffset(W, H) }, gui)
 corner(win, 22)
 local winStroke = stroke(win, 0.35, WHITE, 1.5)
@@ -8540,60 +8847,99 @@ local function blobsOn(on)   -- on = ウィンドウが開いているか
 	loop(blob3, UDim2.fromScale(0.4, 0.62), 9)
 end
 
--- 上のバー
-local topbar = mk("Frame", { Name = "TopBar", Active = true, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(W - 24, 50) }, win)
+-- 上のバー (ロゴ / 選んでいる板 / ヘルプ・プレビュー / 閉じる)
+local topbar = mk("Frame", { Name = "TopBar", Active = true, Position = UDim2.fromOffset(LAY.MX, LAY.MX), Size = UDim2.fromOffset(W - LAY.MX * 2, LAY.TOP_H) }, win)
 Lib.glass(topbar, 0.86, 16)
-local title = text(topbar, "PALLET STUDIO", isMobile and 18 or 26, UDim2.fromOffset(16, isMobile and 10 or 2), UDim2.fromOffset(isMobile and 150 or 260, 30))
+local title = text(topbar, "PALLET STUDIO", LAY.NARROW and 15 or 24, UDim2.fromOffset(16, LAY.NARROW and 12 or 5), UDim2.fromOffset(LAY.NARROW and 140 or 250, 30))
+title.Visible = not LAY.SHORT
 local titleGrad = mk("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, WHITE), ColorSequenceKeypoint.new(0.5, CYAN), ColorSequenceKeypoint.new(1, WHITE) }) }, title)
-if not isMobile then
-	text(topbar, "板をカスタマイズ", 12, UDim2.fromOffset(17, 31), UDim2.fromOffset(200, 16), nil, SOFT)
+if not LAY.NARROW and not LAY.SHORT then
+	text(topbar, "板をカスタマイズ", 12, UDim2.fromOffset(17, 33), UDim2.fromOffset(200, 16), nil, SOFT)
 end
-local badge = mk("TextLabel", { Name = "Badge", BackgroundTransparency = 0.7, BackgroundColor3 = WHITE, BorderSizePixel = 0, Text = "板を出してね", TextSize = isMobile and 12 or 14, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, isMobile and -84 or -92, 0.5, 0), Size = UDim2.fromOffset(isMobile and 86 or 120, 28) }, topbar)
-corner(badge, 14)
-stroke(badge, 0.5, WHITE, 1)
-
-local function roundBtn(name, t, x)
-	local b = mk("TextButton", { Name = name, AutoButtonColor = false, Text = t, TextSize = 16, FontFace = FONT, TextColor3 = WHITE, Position = UDim2.new(1, x, 0.5, -16), Size = UDim2.fromOffset(32, 32) }, topbar)
-	Lib.glass(b, 0.75, 16)
-	Lib.juice(b)
-	return b
+-- 右から順に、ボタンを並べる (閉じる → プレビュー → ヘルプ → いま選んでいる板)
+local closeBtn
+local badge
+do
+	local TB = LAY.SHORT and 34 or (LAY.NARROW and 34 or 36)
+	local x = -8
+	local function topBtn(name, label, w, size)
+		local b = mk("TextButton", { Name = name, AutoButtonColor = false, Text = label, TextSize = size or 14, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, x, 0.5, 0), Size = UDim2.fromOffset(w, TB) }, topbar)
+		Lib.glass(b, 0.78, TB / 2)
+		Lib.juice(b)
+		x = x - w - 6
+		return b
+	end
+	closeBtn = topBtn("Close", "✕", TB, 16)
+	local compact = LAY.NARROW or LAY.SHORT
+	UIs.top = {}
+	if not LAY.NARROW then
+		UIs.top.pv = topBtn("TopPreview", LAY.SHORT and "👁" or "👁 プレビュー", LAY.SHORT and TB or 114)
+		UIs.top.pv.MouseButton1Click:Connect(function() if UIs.togglePreview then UIs.togglePreview() end end)
+	end
+	UIs.top.help = topBtn("TopHelp", compact and "❓" or "❓ ヘルプ", compact and TB or 96)
+	UIs.top.help.MouseButton1Click:Connect(function() if UIs.openHelp then UIs.openHelp() end end)
+	LAY.STRIP_W = W - LAY.MX * 2 - 6 + x   -- (横持ちスマホ: ページ一覧の帯の幅 = ヘルプボタンの左まで)
+	badge = mk("TextLabel", { Name = "Badge", BackgroundTransparency = 0.7, BackgroundColor3 = WHITE, BorderSizePixel = 0, Text = "板を出してね", TextSize = LAY.NARROW and 12 or 14, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, x, 0.5, 0), Size = UDim2.fromOffset(LAY.NARROW and 92 or 132, 28), Visible = not LAY.SHORT }, topbar)
+	corner(badge, 14)
+	stroke(badge, 0.5, WHITE, 1)
 end
-local minBtn = roundBtn("Minimize", "–", -80)
-local closeBtn = roundBtn("Close", "✕", -42)
 
--- 左のページ一覧 (スマホはアイコンだけの細い列)
--- (プリセットのボタンが増えても入るように、たてにスクロールできる)
-local side = mk("ScrollingFrame", { Name = "Side", ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = isMobile and 0 or 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.45, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(12, 68), Size = UDim2.fromOffset(SIDE_W, H - 68 - 58) }, win)
-Lib.glass(side, 0.88, 16)
-mk("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, side)
-mk("UIListLayout", { Padding = UDim.new(0, isMobile and 6 or 5), SortOrder = Enum.SortOrder.LayoutOrder }, side)
+-- 左のページ一覧 (PC = 絵文字+名前 / 縦持ちスマホ = 絵文字の下に小さく名前 / 横持ちスマホ = 上の帯)
+-- (保存したプリセットのボタンも、ここに足されていくので、たてに(帯は横に)スクロールできる)
+local side
+if LAY.SHORT then
+	side = mk("ScrollingFrame", { Name = "Side", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX + 6, LAY.MX + 3), Size = UDim2.fromOffset(LAY.STRIP_W, LAY.TOP_H - 6) }, win)
+	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, side)
+	UIs.presetBtnSize = UDim2.fromOffset(112, 32)
+	UIs.sideEnd = Vector2.new(100000, 0)
+else
+	side = mk("ScrollingFrame", { Name = "Side", ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = isMobile and 0 or 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.45, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX, LAY.BODY_Y), Size = UDim2.fromOffset(SIDE_W, LAY.BODY_H) }, win)
+	Lib.glass(side, 0.88, 16)
+	local sp = LAY.NARROW and 4 or 8
+	mk("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, sp), PaddingRight = UDim.new(0, sp) }, side)
+	mk("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, side)
+	UIs.sideEnd = Vector2.new(0, 100000)
+end
 
 -- 右の中身
-local content = mk("Frame", { Name = "Content", Position = UDim2.fromOffset(12 + SIDE_W + 8, 68), Size = UDim2.fromOffset(W - 24 - SIDE_W - 8, H - 68 - 58) }, win)
+local content = mk("Frame", { Name = "Content", Position = UDim2.fromOffset(LAY.BODY_X, LAY.BODY_Y), Size = UDim2.fromOffset(LAY.BODY_W, LAY.BODY_H) }, win)
 Lib.glass(content, 0.9, 16)
 
--- 下のバー (板の選択 / 元に戻す / 保存)
-local bottom = mk("Frame", { Name = "Bottom", Position = UDim2.fromOffset(12, H - 50), Size = UDim2.fromOffset(W - 24, 40) }, win)
+-- 下のバー: 板のチップ(左) / 保存(出た時だけ) / 永久保存 / 元に戻す。縦持ちスマホは2段 (1段目 = 板のチップ、2段目 = ボタン)
+local bottom = mk("Frame", { Name = "Bottom", Position = UDim2.fromOffset(LAY.MX, H - LAY.MX - LAY.BOT_H), Size = UDim2.fromOffset(W - LAY.MX * 2, LAY.BOT_H) }, win)
 Lib.glass(bottom, 0.85, 14)
--- 保存ボタンが出たときに一番幅を取る状態を基準に、チップ欄の幅を確保しておく
-local RESERVE_W = SAVE_W + 12 + RESET_W + 6 + PERM_W + 12
-local CHIP_W = math.max(80, W - 24 - 16 - RESERVE_W)
-local chipRow = mk("ScrollingFrame", { Name = "Chips", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(0, 0, 0, 0), ScrollBarThickness = 0, Position = UDim2.fromOffset(8, 5), Size = UDim2.fromOffset(CHIP_W, 30) }, bottom)
-mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
-local emptyLbl = text(bottom, "板を出してね", 14, UDim2.fromOffset(12, 0), UDim2.fromOffset(CHIP_W, 40), Enum.TextXAlignment.Left, SOFT)
-local resetBtn = mk("TextButton", { Name = "Reset", AutoButtonColor = false, Text = isMobile and "↺" or "↺ 元に戻す", TextSize = 15, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(RESET_W, BTN_H) }, bottom)
-Lib.glass(resetBtn, 0.55, 12)
-resetBtn.BackgroundColor3 = Color3.fromRGB(244, 63, 94)
-Lib.juice(resetBtn)
-local permBtn = mk("TextButton", { Name = "Perm", AutoButtonColor = false, Text = isMobile and "📌" or "📌 永久保存", TextSize = 15, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(RESET_W + 12), 0.5, 0), Size = UDim2.fromOffset(PERM_W, BTN_H) }, bottom)
-Lib.glass(permBtn, 0.45, 12)
-permBtn.BackgroundColor3 = Color3.fromRGB(99, 102, 241)
-Lib.juice(permBtn)
-local saveBtn = mk("TextButton", { Name = "Save", AutoButtonColor = false, Text = isMobile and "💾" or "💾 保存", TextSize = 16, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(0, BTN_H), Visible = false, ClipsDescendants = true, ZIndex = 4 }, bottom)
-Lib.glass(saveBtn, 0.1, 12)
-saveBtn.BackgroundColor3 = WHITE
-mk("UIGradient", { Rotation = 20, Color = ColorSequence.new(Color3.fromRGB(16, 185, 129), Color3.fromRGB(56, 189, 248)) }, saveBtn)
-Lib.juice(saveBtn)
+local chipRow, emptyLbl, resetBtn, permBtn, saveBtn
+do
+	local L = LAY
+	local BW = W - L.MX * 2
+	local row1Y = L.NARROW and 24 or math.floor(L.BOT_H / 2)    -- 1段目の真ん中の高さ
+	local actY = L.NARROW and 69 or row1Y                       -- ボタンの真ん中の高さ
+	local chipW = BW - 16 - L.SAVE_W - 6                        -- 保存ボタンの場所は、いつも空けておく
+	if not L.NARROW then chipW = chipW - (L.RESET_W + L.PERM_W + 12) end
+	L.CHIP_W = chipW
+	chipRow = mk("ScrollingFrame", { Name = "Chips", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(0, 0, 0, 0), ScrollBarThickness = 0, Position = UDim2.fromOffset(8, row1Y - L.CHIP_H / 2), Size = UDim2.fromOffset(chipW, L.CHIP_H) }, bottom)
+	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, chipRow)
+	emptyLbl = text(bottom, "板を出してね", 14, UDim2.fromOffset(14, row1Y - 10), UDim2.fromOffset(chipW, 20), Enum.TextXAlignment.Left, SOFT)
+	local ts = L.NARROW and 15 or 14
+	local function actBtn(name, label, w, rightX)
+		local b = mk("TextButton", { Name = name, AutoButtonColor = false, Text = label, TextSize = ts, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, rightX, 0, actY), Size = UDim2.fromOffset(w, L.BTN_H) }, bottom)
+		return b
+	end
+	resetBtn = actBtn("Reset", "↺ 元に戻す", L.RESET_W, -8)
+	Lib.glass(resetBtn, 0.5, 12)
+	resetBtn.BackgroundColor3 = Color3.fromRGB(244, 63, 94)
+	Lib.juice(resetBtn)
+	permBtn = actBtn("Perm", "📌 永久保存", L.PERM_W, -(8 + L.RESET_W + 6))
+	Lib.glass(permBtn, 0.4, 12)
+	permBtn.BackgroundColor3 = Color3.fromRGB(99, 102, 241)
+	Lib.juice(permBtn)
+	-- 保存: 板を変えた時だけ、チップのすぐ右に出る (出ても、ほかのボタンは動かない)
+	saveBtn = mk("TextButton", { Name = "Save", AutoButtonColor = false, Text = "💾 保存", TextSize = ts, FontFace = FONT, TextColor3 = WHITE, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromOffset(8 + chipW + 6 + L.SAVE_W, row1Y), Size = UDim2.fromOffset(0, L.BTN_H), Visible = false, ClipsDescendants = true, ZIndex = 4 }, bottom)
+	Lib.glass(saveBtn, 0.1, 12)
+	saveBtn.BackgroundColor3 = WHITE
+	mk("UIGradient", { Rotation = 20, Color = ColorSequence.new(Color3.fromRGB(16, 185, 129), Color3.fromRGB(56, 189, 248)) }, saveBtn)
+	Lib.juice(saveBtn)
+end
 
 -- 状態
 local selected = nil
@@ -8603,7 +8949,7 @@ local isOpen = false
 local fitScale = 1
 local fit   -- 開閉のところで定義する(UI設定ページからも呼ぶので先に宣言)
 local homeInfo   -- ホームの表示を今の状態に更新する関数 (ホームページの所で定義。板の一覧が変わるたびに呼ぶ)
-local UIs = { set = {}, pv = {}, mk = {} }   -- ページをまたいで触るUI部品 (質感ページのトグル・スライダーなど)。set[命令の種類] = その値に画面の表示を合わせる関数
+-- (UIs は、ウィンドウの前で作ってある) ページをまたいで触るUI部品 (質感ページのトグル・スライダーなど)。set[命令の種類] = その値に画面の表示を合わせる関数
 -- pv = プレビューの状態 (pv.model = プレビュー中の板) / mk = 「選んだボタンの印」を付け外しする関数の置き場 (mk.look(i) など。0 で印を消す)
 local gradLive = false   -- グラデーションを適用中か (色タブの設定を変えたら自動で付け直す)
 UIs.all = false         -- 「操作を全部の板に同時に反映」(プリセットページのスイッチ。この画面だけの設定)
@@ -8669,17 +9015,14 @@ local function setSave(v)
 	saveShown = v
 	if v then
 		saveBtn.Visible = true
-		saveBtn.Size = UDim2.fromOffset(0, BTN_H)
-		Lib.tween(saveBtn, { Size = UDim2.fromOffset(SAVE_W, BTN_H) }, 0.5)
+		saveBtn.Size = UDim2.fromOffset(0, LAY.BTN_H)
+		Lib.tween(saveBtn, { Size = UDim2.fromOffset(LAY.SAVE_W, LAY.BTN_H) }, 0.5)
 	else
-		local t = Lib.tween(saveBtn, { Size = UDim2.fromOffset(0, BTN_H) }, 0.3)
+		local t = Lib.tween(saveBtn, { Size = UDim2.fromOffset(0, LAY.BTN_H) }, 0.3)
 		t.Completed:Connect(function()
 			if not saveShown then saveBtn.Visible = false end
 		end)
 	end
-	local x = v and -(SAVE_W + 12) or -6
-	Lib.tween(resetBtn, { Position = UDim2.new(1, x, 0.5, 0) }, 0.45)
-	Lib.tween(permBtn, { Position = UDim2.new(1, x - (RESET_W + 6), 0.5, 0) }, 0.45)
 end
 
 local slotOf = setmetatable({}, { __mode = "k" })
@@ -8744,7 +9087,7 @@ end
 
 local refresh
 local function makeChip(i)
-	local b = mk("TextButton", { Name = "Chip" .. i, AutoButtonColor = false, Text = "板" .. i, TextSize = 15, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = i, Size = UDim2.fromOffset(66, 28) }, chipRow)
+	local b = mk("TextButton", { Name = "Chip" .. i, AutoButtonColor = false, Text = "板" .. i, TextSize = 15, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = i, Size = UDim2.fromOffset(LAY.NARROW and 64 or 70, LAY.CHIP_H - 4) }, chipRow)
 	Lib.glass(b, 0.85, 14)
 	Lib.juice(b)
 	b.MouseButton1Click:Connect(function()
@@ -8821,7 +9164,7 @@ local function doApply(model, kind, value, quiet)
 end
 
 local function updatePerm()
-	permBtn.Text = isMobile and "📌" or (permanentOps and "📌 永久保存中" or "📌 永久保存")
+	permBtn.Text = permanentOps and "📌 永久保存中" or "📌 永久保存"
 	Lib.tween(permBtn, { BackgroundColor3 = permanentOps and Color3.fromRGB(16, 185, 129) or Color3.fromRGB(99, 102, 241) }, 0.3)
 end
 
@@ -8978,14 +9321,21 @@ local function chipsGrid(e, labels, perRow, onPick, initial, rel)
 		end
 	end
 	local n = #labels
+	-- いちばん長い名前が1行に入る数まで (入らない時は、1行の数をへらして、行をふやす)。幅はページの右端までぴったり
+	local gap, ts = 6, (LAY.NARROW and 13 or 14)
+	local longest = 0
+	for _, l in ipairs(labels) do longest = math.max(longest, Lib.textW(l, ts)) end
+	perRow = math.max(1, math.min(perRow, n, math.floor((LAY.PAGE_W + gap) / (longest + 20 + gap))))
+	perRow = math.ceil(n / math.ceil(n / perRow))   -- 行ごとの数をそろえる (4つを 3+1 でなく 2+2 に)
+	local rowH = LAY.NARROW and 40 or 34
 	local i = 0
 	for _ = 1, math.ceil(n / perRow) do
-		local r = e:row(isMobile and 34 or 32)
-		mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
+		local r = e:row(rowH)
+		mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder }, r)
 		for _ = 1, math.min(perRow, n - i) do
 			i = i + 1
 			local k = i
-			local b = mk("TextButton", { AutoButtonColor = false, Text = labels[k], TextSize = isMobile and 12 or 14, FontFace = FONT, TextColor3 = WHITE, TextWrapped = true, LayoutOrder = k, Size = UDim2.new(1 / perRow, -5, 1, 0) }, r)
+			local b = mk("TextButton", { AutoButtonColor = false, Text = labels[k], TextSize = ts, FontFace = FONT, TextColor3 = WHITE, TextWrapped = true, LayoutOrder = k, Size = UDim2.new(1 / perRow, -gap * (perRow - 1) / perRow, 1, 0) }, r)
 			Lib.glass(b, 0.88, 10)
 			Lib.juice(b)
 			b.MouseButton1Click:Connect(function()
@@ -8999,6 +9349,43 @@ local function chipsGrid(e, labels, perRow, onPick, initial, rel)
 			end)
 			btns[k] = b
 		end
+	end
+	mark(initial)
+	Lib.onTheme(function(a) if btns[sel] then btns[sel].BackgroundColor3 = a end end)
+	return mark
+end
+-- 文字の長さに合わせて幅が決まるボタンを、ページの幅で折り返して並べる (分類ボタンなど)。使い方は chipsGrid と同じ
+local function chipsFlow(e, labels, onPick, initial, rel)
+	local btns, sel = {}, initial
+	local shown = {}
+	local function mark(i)
+		sel = i
+		for j, b in ipairs(btns) do
+			local active = (j == i)
+			if shown[b] ~= active then
+				shown[b] = active
+				Lib.tween(b, { BackgroundColor3 = active and Lib.ACCENT or WHITE, BackgroundTransparency = active and 0.15 or 0.88 }, 0.2)
+			end
+		end
+	end
+	local r = e:row(0)
+	r.AutomaticSize = Enum.AutomaticSize.Y
+	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
+	for k, label in ipairs(labels) do
+		local b = mk("TextButton", { AutoButtonColor = false, Text = label, TextSize = LAY.NARROW and 13 or 14, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = k, Size = UDim2.fromOffset(0, LAY.NARROW and 36 or 32), AutomaticSize = Enum.AutomaticSize.X }, r)
+		Lib.glass(b, 0.88, 12)
+		mk("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, b)
+		Lib.juice(b)
+		b.MouseButton1Click:Connect(function()
+			if rel ~= nil and sel == k and k ~= rel then
+				mark(rel)
+				onPick(rel, true)
+			else
+				mark(k)
+				onPick(k)
+			end
+		end)
+		btns[k] = b
 	end
 	mark(initial)
 	Lib.onTheme(function(a) if btns[sel] then btns[sel].BackgroundColor3 = a end end)
@@ -9024,16 +9411,16 @@ local function cardGrid(e, items, cols, cw, ch, onPick, onRelease)
 	local grp = onRelease and markGroup("card") or nil
 	for i, it in ipairs(items) do
 		local b = mk("TextButton", { AutoButtonColor = false, Text = "", LayoutOrder = i, Visible = true }, row)
-		Lib.glass(b, 0.84, 14)
+		Lib.glass(b, 0.84, 12)
 		local pad = 0
 		if it[2] then
 			local sw = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(ch - 12, ch - 12) }, b)
-			corner(sw, 10)
+			corner(sw, 9)
 			local c1 = it[2]
 			mk("UIGradient", { Rotation = 35, Color = ColorSequence.new(c1, it[3] or Color3.new(c1.R * 0.5, c1.G * 0.5, c1.B * 0.5)) }, sw)
 			pad = ch - 6
 		end
-		local lbl = text(b, it[1], isMobile and 12 or 14, UDim2.fromOffset(pad + 6, 0), UDim2.new(1, -(pad + 8), 1, 0), Enum.TextXAlignment.Left)
+		local lbl = text(b, it[1], LAY.NARROW and 12 or 14, UDim2.fromOffset(pad + 6, 0), UDim2.new(1, -(pad + 8), 1, 0), Enum.TextXAlignment.Left)
 		lbl.TextWrapped = true
 		Lib.juice(b)
 		if grp then
@@ -9199,59 +9586,122 @@ end
 -- 軽いカード (素材・プリセット・レシピ用)。tile = true なら、上に色の帯・下に名前 / false なら、左に色・右に名前
 UIs.card = function(parent, order, ch, label, c1, c2, tile)
 	local b = mk("TextButton", { AutoButtonColor = false, Text = "", LayoutOrder = order, BackgroundColor3 = WHITE, BackgroundTransparency = 0.84, BorderSizePixel = 0 }, parent)
-	corner(b, 14)
-	stroke(b, 0.58)
+	corner(b, 12)
+	stroke(b, 0.64)
+	-- せまい画面 (縦持ちのスマホ): 左に色・右に名前だと、名前の場所が足りない。上に色の帯・下に名前 (2行まで) にする (高さ = LAY.CARD_H)
+	local slim = LAY.NARROW and not tile
 	local sw = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6),
-		Size = tile and UDim2.new(1, -12, 0, 44) or UDim2.fromOffset(ch - 12, ch - 12) }, b)
-	corner(sw, 10)
-	mk("UIGradient", { Rotation = tile and 25 or 35, Color = ColorSequence.new(c1, c2) }, sw)
-	if tile then
-		text(b, label, isMobile and 12 or 14, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 24), Enum.TextXAlignment.Center)
+		Size = slim and UDim2.new(1, -12, 0, 26) or (tile and UDim2.new(1, -12, 0, 44) or UDim2.fromOffset(ch - 12, ch - 12)) }, b)
+	corner(sw, 9)
+	mk("UIGradient", { Rotation = (tile or slim) and 25 or 35, Color = ColorSequence.new(c1, c2) }, sw)
+	if slim then
+		local lbl = text(b, label, 12, UDim2.fromOffset(4, 35), UDim2.new(1, -8, 0, 32), Enum.TextXAlignment.Center)
+		lbl.TextWrapped = true
+	elseif tile then
+		text(b, label, LAY.NARROW and 12 or 14, UDim2.fromOffset(0, 54), UDim2.new(1, 0, 0, 24), Enum.TextXAlignment.Center)
 	else
-		local lbl = text(b, label, isMobile and 12 or 14, UDim2.fromOffset(ch, 0), UDim2.new(1, -(ch + 2), 1, 0), Enum.TextXAlignment.Left)
+		local ts = LAY.NARROW and 12 or 14
+		-- 名前が1行に入りきらない時は、文字を少し小さくして1行におさめる (「ー」だけが次の行に落ちるのを防ぐ。小さくしすぎない)
+		local gl = parent:FindFirstChildOfClass("UIGridLayout")
+		local room = (gl and gl.CellSize.X.Offset or 0) - (ch + 2) - 4
+		if room > 0 then
+			local need = Lib.textW(label, ts)
+			if need > room then ts = math.max(11, math.floor(ts * room / need)) end
+		end
+		local lbl = text(b, label, ts, UDim2.fromOffset(ch, 0), UDim2.new(1, -(ch + 2), 1, 0), Enum.TextXAlignment.Left)
 		lbl.TextWrapped = true
 	end
 	return b
 end
 -- 名前でさがす欄。onChange(小文字にした文字) が、文字が変わるたびに呼ばれる。返す値 = 文字の入る欄
 UIs.searchBox = function(e, placeholder, onChange)
-	local r = e:row(isMobile and 40 or 36)
-	Lib.glass(r, 0.85, 10)
+	local r = e:row(isMobile and 42 or 38)
+	Lib.glass(r, 0.85, 12)
+	-- 見本の文字 (例: 金 / ルビー / ...) が欄に入りきらない時は、うしろの例をへらす
+	do
+		local avail = LAY.PAGE_W - 54 - 6
+		local ts = isMobile and 14 or 15
+		local head, list = string.match(placeholder, "^(.-)%((例: .*)%)$")
+		if head and Lib.textW(placeholder, ts) > avail then
+			head = string.match(head, "^(.-)%s*$")
+			local items = {}
+			for it in string.gmatch(list, "[^/]+") do items[#items + 1] = string.match(it, "^%s*(.-)%s*$") end
+			placeholder = head .. " (" .. table.remove(items, 1) .. ")"   -- 「例: 金」の部分だけ残す
+			for _, it in ipairs(items) do
+				local try = string.sub(placeholder, 1, -2) .. " / " .. it .. ")"
+				if Lib.textW(try, ts) > avail then break end
+				placeholder = try
+			end
+			if Lib.textW(placeholder, ts) > avail then placeholder = head end
+		end
+	end
 	local box = mk("TextBox", {
 		Text = "", PlaceholderText = placeholder, PlaceholderColor3 = Color3.fromRGB(190, 185, 225), ClearTextOnFocus = false, TextColor3 = WHITE,
 		TextSize = isMobile and 14 or 15, FontFace = FONT, TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -54, 1, 0),
+		Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -54, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd,
 	}, r)
 	local x = mk("TextButton", { AutoButtonColor = false, Text = "✕", TextSize = 16, FontFace = FONT, TextColor3 = WHITE, BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(34, 28) }, r)
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(36, 30) }, r)
 	box:GetPropertyChangedSignal("Text"):Connect(function() onChange(string.lower(box.Text)) end)
 	x.MouseButton1Click:Connect(function() box.Text = "" end)
 	return box
 end
 -- 横にならぶボタンの行。defs = { {文字, 押した時の関数, 色(省略可)}, ... }
+-- ぜんぶ1行に入るなら同じ幅。入らない時は、長い名前のボタンを少し広くして (2行に折り返す)、ボタンの高さもそれに合わせる。
+-- 3行以上になりそうな時 (せまい画面で名前が長い) は、1つずつ縦にならべる
 UIs.btnRow = function(e, defs)
-	local r = e:row(isMobile and 42 or 36)
-	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
-	local btns = {}
+	local n, gap = #defs, 6
+	local ts = LAY.NARROW and 13 or 14
+	local avail = LAY.PAGE_W - gap * (n - 1)
+	local want, sum = {}, 0
 	for i, d in ipairs(defs) do
-		local b = mk("TextButton", { AutoButtonColor = false, Text = d[1], TextSize = isMobile and 12 or 14, FontFace = FONT, TextColor3 = WHITE, TextWrapped = true,
-			LayoutOrder = i, Size = UDim2.new(1 / #defs, -5, 1, 0) }, r)
-		Lib.glass(b, 0.8, 10)
+		want[i] = Lib.textW(d[1], ts) + 28
+		sum = sum + want[i]
+	end
+	local share, tot = {}, 0
+	for i = 1, n do
+		share[i] = (sum <= avail) and 1 or math.max(want[i] / sum * n, 0.7)
+		tot = tot + share[i]
+	end
+	local lines = 1
+	for i, d in ipairs(defs) do
+		share[i] = share[i] / tot
+		lines = math.max(lines, Lib.estLines(d[1], ts * 1.12, share[i] * avail - 14))   -- (少し多めに見る)
+	end
+	local function rowH(l) return l > 1 and math.ceil(ts * 1.3 * l + 14) or (isMobile and 42 or 38) end
+	local function makeBtn(i, d, parent, size)
+		local b = mk("TextButton", { AutoButtonColor = false, Text = d[1], TextSize = ts, FontFace = FONT, TextColor3 = WHITE, TextWrapped = true,
+			LayoutOrder = i, Size = size }, parent)
+		Lib.glass(b, 0.8, 12)
 		if d[3] then
 			b.BackgroundColor3 = d[3]
 			b.BackgroundTransparency = 0.4
 		end
 		Lib.juice(b)
 		b.MouseButton1Click:Connect(function() pcall(d[2], b) end)
-		btns[i] = b
+		return b
+	end
+	local btns = {}
+	if n > 1 and lines > 2 then
+		for i, d in ipairs(defs) do
+			local r = e:row(rowH(Lib.estLines(d[1], ts * 1.12, LAY.PAGE_W - 14)))
+			btns[i] = makeBtn(i, d, r, UDim2.fromScale(1, 1))
+		end
+	else
+		local r = e:row(rowH(lines))
+		mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder }, r)
+		for i, d in ipairs(defs) do
+			btns[i] = makeBtn(i, d, r, UDim2.new(share[i], -gap * (n - 1) * share[i], 1, 0))
+		end
 	end
 	return btns
 end
 -- 色のボタンの列 (押すと色を選ぶ。もう一度押すと外す)。colors = { {色, 名前}, ... } / 返す値 = 印の部品 (mark(番号))
 UIs.swatches = function(e, colors, onPick, onRelease)
-	local cols = isMobile and 5 or 10
-	local row = e:row(gridHeight(#colors, cols, 34, 8))
-	grid(row, isMobile and 42 or 41, 34, 8, 8)
+	local cols = LAY.NARROW and 5 or 10
+	local SH = LAY.NARROW and 38 or 34
+	local row = e:row(gridHeight(#colors, cols, SH, 8))
+	grid(row, LAY.cw(cols, 8), SH, 8, 8)
 	local grp = markGroup("swatch")
 	for i, c in ipairs(colors) do
 		local b = mk("TextButton", { AutoButtonColor = false, BorderSizePixel = 0, Text = "", BackgroundColor3 = c[1], LayoutOrder = i }, row)
@@ -9267,9 +9717,7 @@ UIs.swatches = function(e, colors, onPick, onRelease)
 end
 -- 選んでいるものの名前と説明を出す欄。set(文字) で書きかえる
 UIs.infoRow = function(e, h, initial)
-	local r = e:glass(h)
-	local lbl = text(r, initial or "", isMobile and 12 or 13, UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), nil, SOFT)
-	lbl.TextWrapped = true
+	local lbl = e:info(initial or "", math.min(h or 0, LAY.NARROW and 60 or 44))
 	return function(t) lbl.Text = t end
 end
 
@@ -9291,9 +9739,9 @@ do
 			{129, 140, 248}, {168, 85, 247}, {236, 72, 153}, {244, 63, 94}, {120, 72, 40}, {244, 245, 248}, {120, 126, 140}, {20, 22, 28},
 			{255, 183, 205}, {253, 224, 71}, {190, 242, 100}, {110, 231, 183}, {147, 197, 253}, {196, 181, 253}, {251, 146, 60}, {148, 163, 184},
 		}
-		local colCols = isMobile and 4 or 8
+		local colCols = LAY.swCols
 		local row = e:row(gridHeight(#colors, colCols, 34, 8))
-		grid(row, 53, 34, 8, 8)
+		grid(row, LAY.cw(colCols), 34, 8, 8)
 		local swGrp, swCols = markGroup("swatch"), {}
 		UIs.mk.swatch = swGrp.mark
 		for i, c in ipairs(colors) do
@@ -9436,8 +9884,8 @@ do
 			{ "キャンディ", Color3.fromRGB(255, 150, 205), Color3.fromRGB(255, 245, 250) },
 			{ "モノクロ", Color3.fromRGB(20, 22, 28), Color3.fromRGB(244, 245, 248) },
 		}
-		local gCols = isMobile and 2 or 3
-		local gCW = isMobile and 124 or 154
+		local gCols = LAY.cols(LAY.NARROW and 112 or 150)
+		local gCW = LAY.cw(gCols)
 		local grow = e:row(gridHeight(#GRADS, gCols, 44, 8))
 		grid(grow, gCW, 44, 8, 8)
 		local gGrp = markGroup("card")
@@ -9484,11 +9932,11 @@ do
 		Color3.fromRGB(239, 68, 68), Color3.fromRGB(250, 204, 21), Color3.fromRGB(52, 211, 153), Color3.fromRGB(56, 189, 248),
 		Color3.fromRGB(59, 130, 246), Color3.fromRGB(168, 85, 247), Color3.fromRGB(244, 245, 248), Color3.fromRGB(20, 22, 28),
 	}
-	local palCols = isMobile and 4 or 8
+	local palCols = LAY.swCols
 	local function colorPicker(label, sliderName, setC, hueStart)
 		e:title(label)
 		local prow = e:row(gridHeight(#pal, palCols, 30, 8))
-		grid(prow, 53, 30, 8, 8)
+		grid(prow, LAY.cw(palCols), 30, 8, 8)
 		for i, col in ipairs(pal) do
 			local sw = mk("TextButton", { AutoButtonColor = false, BorderSizePixel = 0, Text = "", BackgroundColor3 = col, LayoutOrder = i }, prow)
 			corner(sw, 10)
@@ -9554,9 +10002,7 @@ do
 	e:button("単色に戻す (グラデーションを外す)", function()
 		send("GradientClear", nil)
 	end)
-	local gnote = e:row(isMobile and 98 or 72)
-	local gnoteLbl = text(gnote, "2〜3色が、板の向きに沿って混ざります。適用したあとに色や向きを変えると、すぐ反映されます。「色を流す」をONにすると、色がなめらかに流れます (流れる間は、板ごとの色になります)。レインボーとは同時に使えません。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	gnoteLbl.TextWrapped = true
+	local gnoteLbl = e:note("2〜3色が、板の向きに沿って混ざります。適用したあとに色や向きを変えると、すぐ反映されます。「色を流す」をONにすると、色がなめらかに流れます (流れる間は、板ごとの色になります)。レインボーとは同時に使えません。")
 	-- まとめて送った時 (おまかせ・保存したプリセットなど) に、グラデーションの画面も合わせる
 	UIs.set.Gradient = function(v)
 		if type(v) ~= "table" then return end
@@ -9604,9 +10050,10 @@ do
 			idxOf[m.id] = #mats
 		end
 	end
-	local perRow = isMobile and 3 or 4
-	local matCols = isMobile and 2 or 3
-	local matCW = isMobile and 124 or 154
+	local perRow = LAY.NARROW and 3 or 5
+	local CH = LAY.NARROW and LAY.CARD_H or 52   -- カードの高さ
+	local matCols = LAY.cols(LAY.NARROW and 100 or 128)
+	local matCW = LAY.cw(matCols)
 	-- 素材の入れ方: 1 いまの色を残す (Look) / 2 素材の色にする (LookRaw) / 3 素材だけ・色も光もそのまま (LookKeep)
 	local lookMode = 1
 	local LOOK_KIND = { "Look", "LookRaw", "LookKeep" }
@@ -9615,6 +10062,7 @@ do
 	local showInfo, favBtn, countSet
 	local catKey, query = "all", ""
 	local cards, matRow = {}, nil
+	local modeLbl, countLbl
 
 	e:title("素材 " .. #mats .. "種 (押すとその素材の見た目になる)")
 
@@ -9639,20 +10087,17 @@ do
 		updInfo()
 	end
 
-	e:title("素材の入れ方")
 	local MODE_TEXT = {
-		"🎨 色は残す: 自分で決めた色・グラデーションはそのままで、素材と質感だけ変わります。色をまだ決めていない板は、素材の色になります。",
-		"🧱 素材の色に: 素材ごとの色・質感・光にします。いまの色・グラデーションは消えます。",
-		"🔒 素材だけ: 色も光もそのまま、素材の模様と質感だけ変わります。",
+		"素材の入れ方 — 色は残す: いまの色はそのまま、素材と質感だけ変わります。",
+		"素材の入れ方 — 素材の色に: 素材の色・質感・光になります (いまの色は消えます)。",
+		"素材の入れ方 — 素材だけ: 色も光もそのまま、模様と質感だけ変わります。",
 	}
-	local modeNote = e:row(isMobile and 70 or 46)
-	local modeLbl = text(modeNote, MODE_TEXT[1], isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	modeLbl.TextWrapped = true
 	local modeMark = chipsRow(e, { "🎨 色は残す", "🧱 素材の色に", "🔒 素材だけ" }, function(i)
 		lookMode = i
 		modeLbl.Text = MODE_TEXT[i]
 		if curMat then pickLook(curMat) end   -- もう素材を選んでいたら、新しい入れ方でやり直す
 	end, 1)
+	modeLbl = e:note(MODE_TEXT[1])
 
 	-- 絞りこみ: 分類 / ★お気に入り / 🕒最近 / 名前でさがす
 	local function pass(m)
@@ -9686,7 +10131,7 @@ do
 				if b.LayoutOrder ~= want then b.LayoutOrder = want end
 			end
 		end
-		if matRow then matRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, matCols, 56, 8) or 0) end
+		if matRow then matRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, matCols, CH, 8) or 0) end
 		if countSet then
 			local msg = "表示 " .. n .. " / " .. #mats .. "種"
 			if n == 0 then
@@ -9695,6 +10140,7 @@ do
 				else msg = "見つかりません。ほかの言葉でさがしてね" end
 			end
 			countSet(msg)
+			if countLbl then countLbl.Visible = (n ~= #mats) end   -- しぼりこんでいない時は出さない (場所をあける)
 		end
 	end
 
@@ -9707,11 +10153,12 @@ do
 		CATKEYS[#CATKEYS + 1] = c[1]
 		catLabels[#catLabels + 1] = c[2]
 	end
-	local catMark = chipsGrid(e, catLabels, perRow, function(i)
+	local catMark = chipsFlow(e, catLabels, function(i)
 		catKey = CATKEYS[i]
 		refilter()
 	end, 1)
-	countSet = UIs.infoRow(e, isMobile and 42 or 30, "")
+	countLbl = e:note("")
+	countSet = function(t) countLbl.Text = t end
 	local btns = UIs.btnRow(e, {
 		{ "🎲 ランダムな素材 (出ている中から)", function()
 			local pool = {}
@@ -9737,15 +10184,15 @@ do
 		end },
 	})
 	favBtn = btns[2]
-	showInfo = UIs.infoRow(e, isMobile and 56 or 40, "素材を押すと、ここに説明が出ます。")
+	showInfo = UIs.infoRow(e, 44, "素材を押すと、ここに説明が出ます。")
 
 	-- 素材のカード (初めてこのページを開いた時に、少しずつ作る)
-	matRow = e:row(gridHeight(#mats, matCols, 56, 8))
-	grid(matRow, matCW, 56, 8, 8)
+	matRow = e:row(gridHeight(#mats, matCols, CH, 8))
+	grid(matRow, matCW, CH, 8, 8)
 	UIs.addLazy(2, function()
 		UIs.slice(#mats, isMobile and 5 or 8, function(i)
 			local m = mats[i]
-			local b = UIs.card(matRow, i, 56, m.label, m.c1, m.c2, false)
+			local b = UIs.card(matRow, i, CH, m.label, m.c1, m.c2, false)
 			b.Visible = pass(m)
 			cards[i] = b
 			marks.add(i, b)
@@ -9793,7 +10240,7 @@ do
 		if twoInfo then twoInfo(TM[i][2] .. " — " .. TM[i][3]) end
 		sendTwo()
 	end, 1)
-	twoInfo = UIs.infoRow(e, isMobile and 42 or 32, TM[1][2] .. " — " .. TM[1][3])
+	twoInfo = UIs.infoRow(e, 32, TM[1][2] .. " — " .. TM[1][3])
 	local twoColMark = chipsRow(e, { "その素材の色", "今の色のまま" }, function(i)
 		twoSame = (i == 2)
 		sendTwo()
@@ -9807,13 +10254,13 @@ do
 			twoIdx[id] = #twoList
 		end
 	end
-	local twoRow = e:row(gridHeight(#twoList, matCols, 56, 8))
-	grid(twoRow, matCW, 56, 8, 8)
+	local twoRow = e:row(gridHeight(#twoList, matCols, CH, 8))
+	grid(twoRow, matCW, CH, 8, 8)
 	local twoMarks = UIs.lazyMarks()
 	UIs.addLazy(2, function()
 		UIs.slice(#twoList, isMobile and 5 or 8, function(i)
 			local m = twoList[i]
-			local b = UIs.card(twoRow, i, 56, m.label, m.c1, m.c2, false)
+			local b = UIs.card(twoRow, i, CH, m.label, m.c1, m.c2, false)
 			twoMarks.add(i, b)
 			b.MouseButton1Click:Connect(function()
 				if twoMarks.sel == i then   -- もう一度押した = ツートンをやめる
@@ -9848,9 +10295,7 @@ do
 		twoMarks.mark(0)
 		send("TwoToneClear", nil)
 	end)
-	local mtip = e:row(isMobile and 58 or 40)
-	local mtipLbl = text(mtip, "素材のあとに色を変えても大丈夫です (素材は残ります)。光っているボタンをもう一度押すと、その素材をやめられます。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	mtipLbl.TextWrapped = true
+	e:note("素材のあとに色を変えても大丈夫です (素材は残ります)。光っているボタンをもう一度押すと、その素材をやめられます。")
 
 	UIs.set.TwoToneClear = function() twoMat = nil twoMarks.mark(0) end
 	onResettable(function()
@@ -9895,9 +10340,8 @@ do
 			idxOf[p.id] = #list
 		end
 	end
-	local presetCols = isMobile and 2 or 3
-	local presetCW = isMobile and 124 or 154
-	local perRow = isMobile and 3 or 4
+	local presetCols = LAY.cols(LAY.NARROW and 112 or 128)
+	local presetCW = LAY.cw(presetCols)
 	local marks = UIs.lazyMarks()
 	local cards, gridRow = {}, nil
 	local curId = nil
@@ -10088,7 +10532,7 @@ do
 	end
 
 	e:title("かんたん")
-	e:button("🎲 おまかせスタイル (ぜんぶランダム)", function()
+	UIs.btnRow(e, { { "🎲 おまかせスタイル (ぜんぶランダム)", function()
 		local m = targetModel()
 		if not m or not m.Parent then
 			Lib.notif(gui, "板を選んでください", 1.8)
@@ -10102,8 +10546,8 @@ do
 		sendBatch(ops)   -- (複数の板に同時に反映中なら、ほかの板にも同じものが入る。画面の表示も、決まった値に合わせる)
 		Lib.notif(gui, "おまかせスタイルにしました 🎲 (気に入らなければ、もう一度)", 2)
 		if UIs.afterLook then UIs.afterLook(true) end
-	end, ACCENT)
-	e:button("📋 この板の見た目を、ほかの全部の板にコピー", function()
+	end, ACCENT },
+	{ "📋 この板の見た目を、ほかの全部の板にコピー", function()
 		if UIs.pv.model then
 			Lib.notif(gui, "プレビュー中は使えません。プレビューを閉じてから押してね", 2)
 			return
@@ -10126,7 +10570,7 @@ do
 		end
 		selVisuals()
 		Lib.notif(gui, n > 0 and ("ほかの " .. n .. " 枚にコピーしました 📋") or "ほかの板がありません", 2)
-	end)
+	end } })
 	e:toggle("全部の板に同時に反映 (いまからの操作)", function(sv)
 		UIs.all = sv
 		selVisuals()
@@ -10139,14 +10583,13 @@ do
 		"🎨 見た目だけ: 色・素材・ツヤ・経年だけを入れかえます。いまの光・動き・効果はそのまま残ります。",
 		"💡 光と効果だけ: 光・明滅・縁取り・効果だけを入れます。いまの色・素材はそのまま残ります。",
 	}
-	local partNote = e:row(isMobile and 58 or 42)
-	local partLbl = text(partNote, PART_TEXT[1], isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	partLbl.TextWrapped = true
+	local partLbl
 	chipsRow(e, { "🎁 ぜんぶ", "🎨 見た目だけ", "💡 光と効果だけ" }, function(i)
 		partMode = i
 		partLbl.Text = PART_TEXT[i]
 		if curId then applyPreset(curId) end   -- もうプリセットを選んでいたら、新しい入れ方でやり直す
 	end, 1)
+	partLbl = e:note(PART_TEXT[1])
 	e:slider("色違い (色相)", 0, 1, function(v, r)
 		hueVal = v
 		if r and curId then applyPreset(curId) end   -- 離したところで、選んでいるプリセットを、その色相で入れなおす
@@ -10214,11 +10657,12 @@ do
 		CATKEYS[#CATKEYS + 1] = c[1]
 		catLabels[#catLabels + 1] = c[2]
 	end
-	local catMark = chipsGrid(e, catLabels, perRow, function(i)
+	local catMark = chipsFlow(e, catLabels, function(i)
 		catKey = CATKEYS[i]
 		refilter()
 	end, 1)
-	countSet = UIs.infoRow(e, isMobile and 42 or 30, "")
+	local countNote = e:note("")
+	countSet = function(t) countNote.Text = t end
 	local function step(dir)
 		local ids = visibleIds()
 		if #ids == 0 then return end
@@ -10250,13 +10694,13 @@ do
 			Lib.notif(gui, fv[curId] and "★ お気に入りに入れました" or "お気に入りから外しました", 1.2)
 		end },
 	})[1]
-	showInfo = UIs.infoRow(e, isMobile and 56 or 40, "プリセットを押すと、ここに説明が出ます。")
+	showInfo = UIs.infoRow(e, 44, "プリセットを押すと、ここに説明が出ます。")
 
 	-- カード (初めてこのページを開いた時に、少しずつ作る)
 	gridRow = e:row(gridHeight(#list, presetCols, 84, 8))
 	grid(gridRow, presetCW, 84, 8, 8)
 	UIs.addLazy(3, function()
-		UIs.slice(#list, isMobile and 4 or 6, function(i)
+		UIs.slice(#list, LAY.NARROW and 4 or 6, function(i)
 			local m = list[i]
 			local b = UIs.card(gridRow, i, 84, m.label, m.c1, m.c2, true)
 			b.Visible = pass(m)
@@ -10300,7 +10744,6 @@ do
 (function()
 	local CAT = ENG.CAT
 	local e = Lib.element(pages[4])
-	local perRow = isMobile and 3 or 4
 	local curRefl, wthVal = 0, 0
 	local refS, traS, varS, wthS, texT, quickMark, glossMark, axisMark
 	local skyMark, sheenS, scMark, edgeS, ecMark, wkMark, updateHint
@@ -10324,11 +10767,12 @@ do
 	local SETS = CAT.TEX_SETS
 	e:title("質感のセット " .. #SETS .. "種 (素材・色はそのまま。押すだけ)")
 	local sets = UIs.lazyMarks()
-	setInfo = UIs.infoRow(e, isMobile and 44 or 32, "セットを押すと、ここに説明が出ます。")
-	local setRow = e:row(gridHeight(#SETS, isMobile and 2 or 3, 48, 8))
-	grid(setRow, isMobile and 124 or 154, 48, 8, 8)
+	setInfo = UIs.infoRow(e, 32, "セットを押すと、ここに説明が出ます。")
+	local setCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local setRow = e:row(gridHeight(#SETS, setCols, LAY.CARD_H, 8))
+	grid(setRow, LAY.cw(setCols), LAY.CARD_H, 8, 8)
 	UIs.addLazy(4, function()
-		UIs.slice(#SETS, isMobile and 6 or 9, function(i)
+		UIs.slice(#SETS, LAY.NARROW and 6 or 9, function(i)
 			local st = SETS[i]
 			local b = UIs.card(setRow, i, 48, st[1], st[2], st[3], false)
 			sets.add(i, b)
@@ -10372,9 +10816,7 @@ do
 	})
 
 	e:title("反射・ツヤ (素材や木目はそのまま)")
-	local reflNote = e:row(isMobile and 78 or 54)
-	local reflLbl = text(reflNote, "", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	reflLbl.TextWrapped = true
+	local reflLbl = e:note("")
 	updateHint = function()
 		local t
 		if curRefl <= 0 then
@@ -10402,11 +10844,11 @@ do
 		setRefl(({ 0, 0.35, 1 })[i])
 	end, 1, 1)
 	e:title("ツヤの種類 (" .. #CAT.GLOSS .. "種類)")
-	glossMark = chipsGrid(e, CAT.GLOSS, perRow, function(i)
+	glossMark = chipsFlow(e, CAT.GLOSS, function(i)
 		glossInfo(CAT.GLOSS[i] .. " — " .. CAT.GLOSS_DESC[i])
 		send("GlossStyle", i)
 	end, 1, 1)
-	glossInfo = UIs.infoRow(e, isMobile and 44 or 32, CAT.GLOSS[1] .. " — " .. CAT.GLOSS_DESC[1])
+	glossInfo = UIs.infoRow(e, 32, CAT.GLOSS[1] .. " — " .. CAT.GLOSS_DESC[1])
 	e:title("ツヤの向き")
 	axisMark = chipsRow(e, { "横 (X)", "高さ (Y)", "奥 (Z)" }, function(i)
 		send("GlossAxis", ({ "X", "Y", "Z" })[i])
@@ -10431,9 +10873,9 @@ do
 
 	e:title("光が走る・角のきらめき")
 	sheenS = e:slider("光の走り", 0, 1, function(v, r) sendThrottled("Sheen", v, r) end, 0, Color3.fromRGB(70, 80, 190), Color3.fromRGB(255, 255, 255))
-	scMark = chipsGrid(e, CAT.SHEEN_COLS, perRow, function(i) send("SheenColor", i) end, 1, 1)
+	scMark = chipsFlow(e, CAT.SHEEN_COLS, function(i) send("SheenColor", i) end, 1, 1)
 	edgeS = e:slider("角の輝き", 0, 1, function(v, r) sendThrottled("Edge", v, r) end, 0, Color3.fromRGB(70, 80, 190), Color3.fromRGB(255, 255, 255))
-	ecMark = chipsGrid(e, CAT.EDGE_COLS, perRow, function(i) send("EdgeColor", i) end, 1, 1)
+	ecMark = chipsFlow(e, CAT.EDGE_COLS, function(i) send("EdgeColor", i) end, 1, 1)
 
 	e:title("見た目")
 	traS = e:slider("透明度", 0, 0.9, function(v, r) sendThrottled("Transparency", v, r) end, 0)
@@ -10442,7 +10884,7 @@ do
 		wthVal = v
 		sendThrottled("Weather", v, r)
 	end, 0, Color3.fromRGB(120, 100, 70), Color3.fromRGB(60, 50, 40))
-	wkMark = chipsGrid(e, CAT.WEATHER, perRow, function(i, released)
+	wkMark = chipsFlow(e, CAT.WEATHER, function(i, released)
 		if not released and wthVal <= 0 then   -- 経年劣化が0だと違いが見えないので、自動で少し付ける
 			wthVal = 0.5
 			wthS:set(0.5)
@@ -10451,7 +10893,7 @@ do
 		wkInfo(CAT.WEATHER[i] .. " — " .. CAT.WEATHER_DESC[i])
 		send("WeatherKind", i)
 	end, 1, 1)
-	wkInfo = UIs.infoRow(e, isMobile and 44 or 32, CAT.WEATHER[1] .. " — " .. CAT.WEATHER_DESC[1])
+	wkInfo = UIs.infoRow(e, 32, CAT.WEATHER[1] .. " — " .. CAT.WEATHER_DESC[1])
 	e:title("テクスチャ")
 	texT = e:toggle("元の木目テクスチャ", function(sv) send("Texture", sv) end, true)
 
@@ -10523,7 +10965,6 @@ do
 	local modeInfo, styleInfo, recInfo
 	local PULSE_IDS, MODE_IDS = CAT.PULSE_IDS, CAT.MODE_IDS
 	local SHAPE_IDS = { "Point", "Down", "Up" }
-	local perRow = isMobile and 3 or 4
 	local function idxOf(list, v)
 		for i, x in ipairs(list) do
 			if x == v then return i end
@@ -10580,7 +11021,7 @@ do
 	end
 	local rcKey = "all"
 	local rcCards, rcRow = {}, nil
-	local rcCols = isMobile and 2 or 3
+	local rcCols = LAY.cols(LAY.NARROW and 100 or 150)
 	local function rcFilter()
 		local n = 0
 		for i, r in ipairs(RECIPES) do
@@ -10589,18 +11030,18 @@ do
 			local b = rcCards[i]
 			if b and b.Visible ~= ok then b.Visible = ok end
 		end
-		if rcRow then rcRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, rcCols, 48, 8) or 0) end
+		if rcRow then rcRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, rcCols, LAY.CARD_H, 8) or 0) end
 	end
-	local rcMark = chipsGrid(e, rcLabels, perRow, function(i)
+	local rcMark = chipsFlow(e, rcLabels, function(i)
 		rcKey = rcKeys[i]
 		rcFilter()
 	end, 1)
-	recInfo = UIs.infoRow(e, isMobile and 44 or 32, "レシピを押すと、ここに説明が出ます。")
+	recInfo = UIs.infoRow(e, 32, "レシピを押すと、ここに説明が出ます。")
 	local rec = UIs.lazyMarks()
-	rcRow = e:row(gridHeight(#RECIPES, rcCols, 48, 8))
-	grid(rcRow, isMobile and 124 or 154, 48, 8, 8)
+	rcRow = e:row(gridHeight(#RECIPES, rcCols, LAY.CARD_H, 8))
+	grid(rcRow, LAY.cw(rcCols), LAY.CARD_H, 8, 8)
 	UIs.addLazy(5, function()
-		UIs.slice(#RECIPES, isMobile and 6 or 9, function(i)
+		UIs.slice(#RECIPES, LAY.NARROW and 6 or 9, function(i)
 			local r = RECIPES[i]
 			local b = UIs.card(rcRow, i, 48, r[1], r[3], r[4], false)
 			b.Visible = (rcKey == "all") or (r[2] == rcKey)
@@ -10685,7 +11126,7 @@ do
 	end)
 
 	e:title("光の色の動き (" .. #MODE_IDS .. "種類)")
-	modeMark = chipsGrid(e, CAT.MODE_NAMES, isMobile and 2 or 4, function(i)
+	modeMark = chipsGrid(e, CAT.MODE_NAMES, LAY.NARROW and 2 or 4, function(i)
 		if i > 1 then ensureGlow() end
 		if i == 5 and not c3Touched then   -- 3色めぐる: 3つ目の色が決まっていなければ、いまのスライダーの色で決める
 			send("GlowColor3", Color3.fromHSV(hue3S and hue3S.get and hue3S.get() or 0.75, satVal, 1), true)
@@ -10693,7 +11134,7 @@ do
 		modeInfo(infoTxt(CAT.MODE_NAMES, CAT.MODE_DESC, i))
 		send("GlowMode", MODE_IDS[i])
 	end, 1, 1)
-	modeInfo = UIs.infoRow(e, isMobile and 44 or 32, infoTxt(CAT.MODE_NAMES, CAT.MODE_DESC, 1))
+	modeInfo = UIs.infoRow(e, 32, infoTxt(CAT.MODE_NAMES, CAT.MODE_DESC, 1))
 	hue2S = e:slider("2つ目の色", 0, 1, function(v, r) sendThrottled("GlowHue2", v, r) end, 0.08, nil, nil, hueSeq())
 	local hue3Val = 0.75
 	hue3S = e:slider("3つ目の色", 0, 1, function(v, r)
@@ -10711,11 +11152,11 @@ do
 		pulseS:set(v)
 		pulseTo(v, true)
 	end, 0, 0)
-	styleMark = chipsGrid(e, CAT.PULSE_NAMES, isMobile and 3 or 5, function(i)
+	styleMark = chipsGrid(e, CAT.PULSE_NAMES, LAY.NARROW and 3 or 5, function(i)
 		styleInfo(infoTxt(CAT.PULSE_NAMES, CAT.PULSE_DESC, i))
 		send("PulseStyle", PULSE_IDS[i])
 	end, 1, 1)
-	styleInfo = UIs.infoRow(e, isMobile and 44 or 32, infoTxt(CAT.PULSE_NAMES, CAT.PULSE_DESC, 1))
+	styleInfo = UIs.infoRow(e, 32, infoTxt(CAT.PULSE_NAMES, CAT.PULSE_DESC, 1))
 	depthS = e:slider("明滅の深さ", 0, 1, function(v, r) sendThrottled("PulseDepth", v, r) end, 1)
 	bodyT = e:toggle("板も一緒に明滅 (板の明るさも変わる)", function(sv)
 		bodyOn = sv
@@ -10865,7 +11306,6 @@ do
 	local CAT = ENG.CAT
 	local e = Lib.element(pages[6])
 	local FXL = CAT.FX_LIST
-	local perRow = isMobile and 3 or 4
 	local FXKIND, kindIdx, fxLabels = {}, {}, {}
 	for i, f in ipairs(FXL) do
 		FXKIND[f[1]] = f[2]   -- id -> 命令の名前 (Fire など)
@@ -10890,15 +11330,15 @@ do
 				b.BackgroundColor3, b.BackgroundTransparency = goal.BackgroundColor3, goal.BackgroundTransparency
 			end
 		end
-		local n, i = #labels, 0
-		for _ = 1, math.ceil(n / per) do
-			local r = e:row(isMobile and 34 or 32)
-			mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
-			for _ = 1, math.min(per, n - i) do
-				i = i + 1
-				local k = i
-				local b = mk("TextButton", { AutoButtonColor = false, Text = labels[k], TextSize = isMobile and 12 or 14, FontFace = FONT, TextColor3 = WHITE, TextWrapped = true, LayoutOrder = k, Size = UDim2.new(1 / per, -5, 1, 0) }, r)
-				Lib.glass(b, 0.88, 10)
+		local n = #labels
+		do
+			local r = e:row(0)
+			r.AutomaticSize = Enum.AutomaticSize.Y
+			mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
+			for k = 1, n do
+				local b = mk("TextButton", { AutoButtonColor = false, Text = labels[k], TextSize = LAY.NARROW and 13 or 14, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = k, Size = UDim2.fromOffset(0, LAY.NARROW and 36 or 32), AutomaticSize = Enum.AutomaticSize.X }, r)
+				Lib.glass(b, 0.88, 12)
+				mk("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, b)
 				Lib.juice(b)
 				b.MouseButton1Click:Connect(function()
 					local m = targetModel()
@@ -10945,13 +11385,13 @@ do
 		return ops
 	end
 	e:title("効果のレシピ " .. #RECIPES .. "種 (押すだけで、効果が一式で変わる)")
-	recInfo = UIs.infoRow(e, isMobile and 44 or 32, "レシピを押すと、ここに説明が出ます。")
+	recInfo = UIs.infoRow(e, 32, "レシピを押すと、ここに説明が出ます。")
 	local rec = UIs.lazyMarks()
-	local recCols = isMobile and 2 or 3
-	local recRow = e:row(gridHeight(#RECIPES, recCols, 48, 8))
-	grid(recRow, isMobile and 124 or 154, 48, 8, 8)
+	local recCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local recRow = e:row(gridHeight(#RECIPES, recCols, LAY.CARD_H, 8))
+	grid(recRow, LAY.cw(recCols), LAY.CARD_H, 8, 8)
 	UIs.addLazy(6, function()
-		UIs.slice(#RECIPES, isMobile and 6 or 9, function(i)
+		UIs.slice(#RECIPES, LAY.NARROW and 6 or 9, function(i)
 			local r = RECIPES[i]
 			local b = UIs.card(recRow, i, 48, r[1], r[2], r[3], false)
 			rec.add(i, b)
@@ -10976,9 +11416,9 @@ do
 
 	-- 効果を選ぶ
 	e:title("効果 " .. #FXL .. "種 (いくつでも同時に出せます)")
-	fxInfo = UIs.infoRow(e, isMobile and 44 or 32, "効果を押すと、ここに説明が出ます。")
+	fxInfo = UIs.infoRow(e, 32, "効果を押すと、ここに説明が出ます。")
 	local fxStateRef
-	setChip, fxStateRef = multiChips(fxLabels, perRow, function(k, on)
+	setChip, fxStateRef = multiChips(fxLabels, nil, function(k, on)
 		fxInfo(FXL[k][3] .. " — " .. FXL[k][4])
 		rec.mark(0)
 		send(FXL[k][2], on)
@@ -11019,9 +11459,7 @@ do
 	speedS = e:slider("効果の速さ", 0.3, 3, function(v, r) sendThrottled("FxSpeed", v, r) end, 1, Color3.fromRGB(99, 102, 241), CYAN)
 	local TINT = {}
 	for i, t in ipairs(CAT.FX_TINTS) do TINT[i] = { t[2], t[1] } end
-	local tintNote = e:row(isMobile and 44 or 30)
-	local tintLbl = text(tintNote, "効果の色 (全部の効果を、この色にそめます。もう一度押すと元の色)", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	tintLbl.TextWrapped = true
+	e:note("効果の色 (全部の効果を、この色にそめます。もう一度押すと元の色)")
 	tintMark = UIs.swatches(e, TINT, function(i)
 		send("FxColor", TINT[i][1])
 	end, function()
@@ -11031,18 +11469,18 @@ do
 	-- 炎
 	e:title("🔥 炎 (板の向きに関係なく、必ず上へ昇ります)")
 	fireSizeS = e:slider("炎の大きさ", 2, 30, function(v, r) setChip(kindIdx.Fire, true) sendThrottled("FireSize", v, r) end, 6, Color3.fromRGB(120, 40, 10), Color3.fromRGB(255, 190, 60))
-	fireMark = chipsGrid(e, CAT.FIRE_COLORS, isMobile and 5 or 5, function(i)
+	fireMark = chipsGrid(e, CAT.FIRE_COLORS, 6, function(i)
 		setChip(kindIdx.Fire, true)   -- (炎の色を決めると、サーバー側で炎も出るので、スイッチも合わせる)
 		send("FireColor", i)
 	end, 1, 1)
 	-- 煙・紙吹雪
 	e:title("💨 煙の色")
-	smokeMark = chipsGrid(e, CAT.SMOKE_COLORS, isMobile and 4 or 7, function(i)
+	smokeMark = chipsGrid(e, CAT.SMOKE_COLORS, 6, function(i)
 		setChip(kindIdx.Smoke, true)
 		send("SmokeColor", i)
 	end, 1, 1)
 	e:title("🎊 紙吹雪の色")
-	confMark = chipsGrid(e, CAT.CONF_COLORS, isMobile and 3 or 6, function(i)
+	confMark = chipsGrid(e, CAT.CONF_COLORS, 6, function(i)
 		setChip(kindIdx.Confetti, true)
 		send("ConfettiColor", i)
 	end, 1, 1)
@@ -11338,16 +11776,14 @@ do
 			put(L, "ColorShift_Top", tintC(origOf(L, "ColorShift_Top", BLACK):Lerp(v.top, w * 0.5), 0.5))
 
 			-- 空気 (Atmosphere)
-			-- 画像の空を出している間は、空気(もや)を0にする。空気の層が空の画像の手前にかぶさって、画像が暗く・白っぽく隠れてしまうため
-			local A = (needAtm or st.faces ~= nil or cache.Atmosphere) and part("Atmosphere") or nil
+			local A = (needAtm or cache.Atmosphere) and part("Atmosphere") or nil
 			if A then
-				local clearAir = st.faces ~= nil
 				put(A, "Color", tintC(origOf(A, "Color", WHITE):Lerp(v.ac, w), 0.9))
 				put(A, "Decay", tintD(origOf(A, "Decay", BLACK):Lerp(v.ad, w), 0.5, 0.8))
-				put(A, "Density", clearAir and 0 or clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
+				put(A, "Density", clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
 				put(A, "Offset", clamp(mixN(origOf(A, "Offset", 0), v.off, w), 0, 1))
-				put(A, "Glare", clearAir and 0 or clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
-				put(A, "Haze", clearAir and 0 or clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
+				put(A, "Glare", clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
+				put(A, "Haze", clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
 			end
 
 			-- 空 (Sky): 星・太陽・月・空の画像
@@ -11584,9 +12020,7 @@ do
 	-- ===== 時刻 =====
 	-- (時刻のスライダー・朝/昼/夕方/夜・もとの時刻にもどす は、これまで「光」ページにあったものを、そのままここへ移した)
 	e:title("時刻 (この画面だけ)")
-	local clockNote = e:row(isMobile and 58 or 40)
-	local clockLbl = text(clockNote, "ゲームの時刻を、この画面だけで変えます。「夜だけ光る」の確認に便利です。サーバーが時刻を変えた時は、そちらが優先されます。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	clockLbl.TextWrapped = true
+	local clockLbl = e:note("ゲームの時刻を、この画面だけで変えます。「夜だけ光る」の確認に便利です。サーバーが時刻を変えた時は、そちらが優先されます。")
 	local readRow = e:glass(isMobile and 40 or 36)
 	local readout = text(readRow, "", isMobile and 16 or 18, UDim2.fromOffset(12, 0), UDim2.new(1, -24, 1, 0), Enum.TextXAlignment.Center)
 	local clockS, lapseT, phaseMark, quickMark
@@ -11656,9 +12090,7 @@ do
 		{ "+10分", function() stepTime(1 / 6) end },
 		{ "+1時間", function() stepTime(1) end },
 	})
-	local fineNote = e:row(isMobile and 40 or 28)
-	local fineLbl = text(fineNote, "スライダーの右の数字を直接入れると、17.5 = 17時30分のように細かく決められます。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	fineLbl.TextWrapped = true
+	local fineLbl = e:note("スライダーの右の数字を直接入れると、17.5 = 17時30分のように細かく決められます。")
 	local PH = {
 		{ "🌌 真夜中 0:00", 0 }, { "🌠 明け方前 4:30", 4.5 }, { "🌄 夜明け 5:42", 5.7 }, { "🌅 日の出 6:24", 6.4 },
 		{ "🌞 朝 8:00", 8 }, { "☀️ 正午 12:00", 12 }, { "🌤 午後 15:30", 15.5 }, { "🌇 夕方 17:15", 17.25 },
@@ -11688,9 +12120,7 @@ do
 		BG.st.nightClear = s
 		BG.refresh()
 	end, true)
-	local lapseNote = e:row(isMobile and 70 or 40)
-	local lapseLbl = text(lapseNote, "夕方は赤みのある色、夜は星が出ます。「夜は空の画像をはずす」は、ゲームが自分の空の画像を使っている時に、夜だけ星を見せます。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	lapseLbl.TextWrapped = true
+	local lapseLbl = e:note("夕方は赤みのある色、夜は星が出ます。「夜は空の画像をはずす」は、ゲームが自分の空の画像を使っている時に、夜だけ星を見せます。")
 
 	e:title("時間のながれ")
 	local lapseS
@@ -11785,8 +12215,8 @@ do
 	end
 
 	e:title("背景スタイル")
-	local scCols = isMobile and 2 or 4
-	local scCW = isMobile and 124 or 118
+	local scCols = LAY.cols(LAY.NARROW and 100 or 110)
+	local scCW = LAY.cw(scCols)
 	local scRow = e:row(gridHeight(#SC, scCols, 66, 8))
 	grid(scRow, scCW, 66, 8, 8)
 	sceneGrp = markGroup("card")
@@ -12210,8 +12640,8 @@ do
 		IMG.anims = {}
 		IMG.cur = nil
 		local n = #IMG.items
-		local cols = isMobile and 2 or 4
-		local cw = isMobile and 124 or 118
+		local cols = LAY.cols(LAY.NARROW and 100 or 110)
+		local cw = LAY.cw(cols)
 		local ch = 98
 		cardRow.Size = UDim2.new(1, 0, 0, gridHeight(math.max(n, 1), cols, ch, 8))
 		if not cardRow:FindFirstChildOfClass("UIGridLayout") then grid(cardRow, cw, ch, 8, 8) end
@@ -12389,9 +12819,7 @@ end
 do
 	local e = Lib.element(pages[8])
 	e:title("マップを軽くする")
-	local note = e:row(isMobile and 70 or 44)
-	local noteLbl = text(note, "マップだけを軽くします。板・キャラにはさわりません。1個ずつ順番に実行するので重くなりにくく、OFFで元に戻ります。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	noteLbl.TextWrapped = true
+	local noteLbl = e:note("マップだけを軽くします。板・キャラにはさわりません。1個ずつ順番に実行するので重くなりにくく、OFFで元に戻ります。")
 	-- 進行状況
 	local prog = e:glass(isMobile and 58 or 52)
 	local progLbl = text(prog, "待機中", isMobile and 13 or 14, UDim2.fromOffset(12, 6), UDim2.new(1, -24, 0, 22))
@@ -12426,9 +12854,7 @@ do
 			Opt.set(key, false)
 		end
 	end)
-	local tip = e:row(isMobile and 150 or 96)
-	local tipLbl = text(tip, "「ぼかし系を切る」はブルーム(光のにじみ)を残すので、板のネオンの光り方は変わりません。「ブルーム・色補正を切る」を選ぶと、ネオンのにじみも消えます。「半透明の物を消す」「素材を単純化」「高画質テクスチャを外す」「メッシュを簡単に」「看板・名札を消す」「ループ音を止める」「画質を最低にする」は、見た目や音がだいぶ変わります。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	tipLbl.TextWrapped = true
+	local tipLbl = e:note("「ぼかし系を切る」はブルーム(光のにじみ)を残すので、板のネオンの光り方は変わりません。「ブルーム・色補正を切る」を選ぶと、ネオンのにじみも消えます。「半透明の物を消す」「素材を単純化」「高画質テクスチャを外す」「メッシュを簡単に」「看板・名札を消す」「ループ音を止める」「画質を最低にする」は、見た目や音がだいぶ変わります。")
 
 	-- このスクリプト自身の動き (板の色の流れ・光の帯) を、この画面だけ軽くする。板そのものは変えない
 	e:title("板の動きを軽くする (この画面だけ)")
@@ -12444,9 +12870,7 @@ do
 	e:toggle("流れ・光の更新を控えめに", function(sv) animOn.eco = sv applyAnimCfg() end, false)
 	e:toggle("流れる色を止める (いちばん軽い)", function(sv) animOn.still = sv applyAnimCfg() end, false)
 	e:toggle("光の帯を止める", function(sv) animOn.noSheen = sv applyAnimCfg() end, false)
-	local tip2 = e:row(isMobile and 92 or 60)
-	local tip2Lbl = text(tip2, "「控えめに」は、遠い板や数の多い板の流れ・光の更新を減らします。「流れる色を止める」は、流れる色が止まって見えます (板は元のまま)。", isMobile and 12 or 13, UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), nil, SOFT)
-	tip2Lbl.TextWrapped = true
+	local tip2Lbl = e:note("「控えめに」は、遠い板や数の多い板の流れ・光の更新を減らします。「流れる色を止める」は、流れる色が止まって見えます (板は元のまま)。")
 end
 
 -- 9: UI設定 (「その他」タブの中の3つめ)
@@ -12471,9 +12895,9 @@ do
 	end, 1)
 
 	e:title("テーマ色")
-	local accCols = isMobile and 4 or 8
+	local accCols = LAY.swCols
 	local accRow = e:row(gridHeight(#ACCENTS, accCols, 34, 8))
-	grid(accRow, 53, 34, 8, 8)
+	grid(accRow, LAY.cw(accCols), 34, 8, 8)
 	local accStrokes = {}
 	for i, a in ipairs(ACCENTS) do
 		local b = mk("TextButton", { AutoButtonColor = false, BorderSizePixel = 0, Text = "", BackgroundColor3 = WHITE, LayoutOrder = i }, accRow)
@@ -12493,8 +12917,8 @@ do
 	end, 0.58, nil, nil, hueSeq())
 
 	e:title("背景スタイル")
-	local stCols = isMobile and 2 or 4
-	local stCW = isMobile and 124 or 118
+	local stCols = LAY.cols(LAY.NARROW and 100 or 110)
+	local stCW = LAY.cw(stCols)
 	local stRow = e:row(gridHeight(#STYLES, stCols, 66, 8))
 	grid(stRow, stCW, 66, 8, 8)
 	local styleStrokes = {}
@@ -12620,13 +13044,13 @@ mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UD
 local subBtns = {}
 local curTab, curSub = 1, 1
 
--- 10: ホーム (プレイヤーのアイコンと @ID / 見るフォルダ / プレビュー・ヘルプのボタン)
+-- 10: ホーム (プレイヤーのアイコンと @ID / 見るフォルダ・見つかった板 / プレビュー・ヘルプのボタン / はじめかた)
 do
 	local e = Lib.element(pages[10])
-	local CARD_H = isMobile and 96 or 108
+	local CARD_H = LAY.NARROW and 88 or 96
 	local card = e:row(CARD_H)
 	Lib.glass(card, 0.82, 18)
-	local AV = isMobile and 68 or 80
+	local AV = LAY.NARROW and 60 or 68
 	local avFrame = mk("Frame", { BackgroundColor3 = WHITE, BackgroundTransparency = 0.75, BorderSizePixel = 0, Position = UDim2.fromOffset(14, (CARD_H - AV) / 2), Size = UDim2.fromOffset(AV, AV) }, card)
 	corner(avFrame, AV / 2)
 	local avStroke = stroke(avFrame, 0, ACCENT, 3)
@@ -12636,11 +13060,12 @@ do
 	local avImg = mk("ImageLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, ImageTransparency = 1 }, avFrame)
 	corner(avImg, AV / 2)
 	local nameX = 14 + AV + 14
-	local dispLbl = text(card, lp.DisplayName, isMobile and 19 or 23, UDim2.fromOffset(nameX, isMobile and 14 or 18), UDim2.new(1, -nameX - 12, 0, 30))
+	local nameY = LAY.NARROW and 11 or 12
+	local dispLbl = text(card, lp.DisplayName, LAY.NARROW and 19 or 22, UDim2.fromOffset(nameX, nameY), UDim2.new(1, -nameX - 12, 0, 28))
 	dispLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	local idLbl = text(card, "@" .. lp.Name, isMobile and 15 or 17, UDim2.fromOffset(nameX, isMobile and 44 or 50), UDim2.new(1, -nameX - 12, 0, 22), nil, CYAN)
+	local idLbl = text(card, "@" .. lp.Name, LAY.NARROW and 14 or 16, UDim2.fromOffset(nameX, nameY + 29), UDim2.new(1, -nameX - 12, 0, 20), nil, CYAN)
 	idLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	text(card, "UserId " .. tostring(lp.UserId), 12, UDim2.fromOffset(nameX, isMobile and 68 or 76), UDim2.new(1, -nameX - 12, 0, 18), nil, SOFT)
+	text(card, "UserId " .. tostring(lp.UserId), 12, UDim2.fromOffset(nameX, nameY + 51), UDim2.new(1, -nameX - 12, 0, 16), nil, SOFT)
 	task.spawn(function()
 		for _ = 1, 6 do
 			local ok, img, ready = pcall(function()
@@ -12657,34 +13082,59 @@ do
 	end)
 
 	e:title("板の検出")
-	local r = e:glass(isMobile and 40 or 36)
-	text(r, "見るフォルダ", isMobile and 13 or 14, UDim2.fromOffset(12, 0), UDim2.new(0.38, 0, 1, 0), nil, SOFT)
-	local vFolder = text(r, toyFolderName(), isMobile and 13 or 14, UDim2.new(0.38, 0, 0, 0), UDim2.new(0.62, -12, 1, 0), Enum.TextXAlignment.Right)
+	local rowH = isMobile and 40 or 36
+	local r = e:glass(rowH)
+	text(r, "見るフォルダ", LAY.NARROW and 13 or 14, UDim2.fromOffset(12, 0), UDim2.new(0.34, 0, 1, 0), nil, SOFT)
+	local vFolder = text(r, toyFolderName(), LAY.NARROW and 13 or 14, UDim2.new(0.34, 0, 0, 0), UDim2.new(0.66, -12, 1, 0), Enum.TextXAlignment.Right)
 	vFolder.TextTruncate = Enum.TextTruncate.AtEnd
-	homeInfo = function() vFolder.Text = toyFolderName() end
+	local r2 = e:glass(rowH)
+	text(r2, "見つかった板", LAY.NARROW and 13 or 14, UDim2.fromOffset(12, 0), UDim2.new(0.34, 0, 1, 0), nil, SOFT)
+	local vBoards = text(r2, "", LAY.NARROW and 13 or 14, UDim2.new(0.34, 0, 0, 0), UDim2.new(0.66, -12, 1, 0), Enum.TextXAlignment.Right)
+	vBoards.TextTruncate = Enum.TextTruncate.AtEnd
+	homeInfo = function()
+		vFolder.Text = toyFolderName()
+		local n = 0
+		for _ in pairs(seenMap) do n = n + 1 end
+		vBoards.Text = n > 0 and (n .. " 枚") or "まだありません"
+		vBoards.TextColor3 = n > 0 and Color3.fromRGB(110, 231, 183) or Color3.fromRGB(253, 224, 71)
+	end
+	homeInfo()
 
 	-- プレビュー と ヘルプ の大きなボタン (中身は、下で作る Preview / Help が受け持つ)
 	e:title("つかう")
-	local brow = e:row(isMobile and 96 or 100)
+	local brow = e:row(LAY.NARROW and 120 or 88)   -- (せまい画面は、上から アイコン / 名前 / 説明 の順にならべる)
 	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, brow)
 	local function bigBtn(order, icon, name, sub, cb)
 		local b = mk("TextButton", { Name = name, AutoButtonColor = false, Text = "", LayoutOrder = order, Size = UDim2.new(0.5, -5, 1, 0) }, brow)
 		Lib.glass(b, 0.8, 16)
 		local grad = mk("UIGradient", { Rotation = 35, Color = ColorSequence.new(Lib.ACCENT, Lib.ACCENT2), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.82) }) }, b)
 		Lib.onTheme(function(x, y) grad.Color = ColorSequence.new(x, y) end)
-		text(b, icon, isMobile and 28 or 32, UDim2.fromOffset(12, 8), UDim2.fromOffset(44, 40), Enum.TextXAlignment.Center)
-		local nameLbl = text(b, name, isMobile and 16 or 18, UDim2.fromOffset(isMobile and 12 or 58, isMobile and 50 or 12), UDim2.new(1, isMobile and -20 or -66, 0, 26))
+		local nameLbl, subLbl
+		if LAY.NARROW then
+			text(b, icon, 24, UDim2.fromOffset(10, 6), UDim2.fromOffset(30, 30), Enum.TextXAlignment.Center)
+			nameLbl = text(b, name, 16, UDim2.fromOffset(12, 36), UDim2.new(1, -20, 0, 24))
+			subLbl = text(b, sub, 12, UDim2.fromOffset(12, 62), UDim2.new(1, -24, 0, 54), nil, SOFT)
+		else
+			text(b, icon, 30, UDim2.fromOffset(8, 6), UDim2.fromOffset(40, 38), Enum.TextXAlignment.Center)
+			nameLbl = text(b, name, 18, UDim2.fromOffset(56, 10), UDim2.new(1, -64, 0, 26))
+			subLbl = text(b, sub, 12, UDim2.fromOffset(12, 46), UDim2.new(1, -24, 0, 36), nil, SOFT)
+		end
 		nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-		local subLbl = text(b, sub, isMobile and 11 or 12, UDim2.fromOffset(12, isMobile and 72 or 56), UDim2.new(1, -24, 0, isMobile and 20 or 38), nil, SOFT)
 		subLbl.TextWrapped = true
 		subLbl.TextYAlignment = Enum.TextYAlignment.Top
 		Lib.juice(b)
 		b.MouseButton1Click:Connect(function() pcall(cb) end)
 		return nameLbl
 	end
-	local pvName = bigBtn(1, "👁", "プレビュー", "板の3Dモデルを見ながら、色や素材を試せます", function() if UIs.togglePreview then UIs.togglePreview() end end)
-	bigBtn(2, "❓", "ヘルプ", "各ページの説明と、ボタンひとつずつの使い方", function() if UIs.openHelp then UIs.openHelp() end end)
-	UIs.homePreviewLabel = function(open) pvName.Text = open and "プレビューを閉じる" or "プレビュー" end
+	local pvName = bigBtn(1, "👁", "プレビュー", "板の3Dモデルで、色や素材を試せます。", function() if UIs.togglePreview then UIs.togglePreview() end end)
+	bigBtn(2, "❓", "ヘルプ", "ページごとの説明と、ボタンの使い方。", function() if UIs.openHelp then UIs.openHelp() end end)
+	UIs.homePreviewLabel = function(open)
+		pvName.Text = open and (LAY.NARROW and "閉じる" or "プレビューを閉じる") or "プレビュー"
+		if UIs.top and UIs.top.pv and not LAY.SHORT then UIs.top.pv.Text = open and "👁 閉じる" or "👁 プレビュー" end
+	end
+
+	e:title("はじめかた")
+	e:note("① 下のバーで、変える板を選ぶ (板を出すと「板1」が出ます)\n② 左のページで、色・素材・光などのボタンを押す。押した瞬間に板へ反映されます\n③ 気に入ったら「📌 永久保存」。これから出す板にも自動で付きます", Color3.fromRGB(233, 228, 255))
 end
 local function showSub(k)
 	curSub = k
@@ -12740,12 +13190,28 @@ Lib.onTheme(function(a, b)
 		if c.active then c.btn.BackgroundColor3 = a end
 	end
 end)
+-- ページ一覧のボタン (PC = 絵文字+名前を横に / 縦持ちスマホ = 絵文字の下に小さく名前 / 横持ちスマホ = 上の帯に横ならび)
+local stripIcons = false   -- 横持ちスマホ: 絵文字つきで、ぜんぶの名前が帯に入る時だけ、絵文字を出す (入らない時は名前だけ)
+if LAY.SHORT then
+	local total = 0
+	for _, t in ipairs(tabs) do total = total + math.floor(Lib.textW(t[1] .. " " .. t[2], 13)) + 26 + 4 end
+	stripIcons = total <= LAY.STRIP_W
+end
 for i, t in ipairs(tabs) do
-	local tabText = isMobile and t[1] or (t[1] .. "  " .. t[2])
-	local b = mk("TextButton", { Name = "Tab" .. i, AutoButtonColor = false, Text = tabText, TextSize = isMobile and 22 or 16, FontFace = FONT, TextColor3 = WHITE, TextXAlignment = isMobile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left, LayoutOrder = i, Size = UDim2.new(1, 0, 0, isMobile and 48 or 34) }, side)
-	Lib.glass(b, 0.9, 13)
-	if not isMobile then
-		mk("UIPadding", { PaddingLeft = UDim.new(0, 14) }, b)
+	local b
+	if LAY.SHORT then
+		local label = stripIcons and (t[1] .. " " .. t[2]) or t[2]
+		b = mk("TextButton", { Name = "Tab" .. i, AutoButtonColor = false, Text = label, TextSize = 13, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = i, Size = UDim2.fromOffset(math.floor(Lib.textW(label, 13)) + 26, 32) }, side)
+		Lib.glass(b, 0.9, 16)
+	elseif LAY.NARROW then
+		b = mk("TextButton", { Name = "Tab" .. i, AutoButtonColor = false, Text = "", LayoutOrder = i, Size = UDim2.new(1, 0, 0, LAY.TAB_H) }, side)
+		Lib.glass(b, 0.9, 12)
+		text(b, t[1], 20, UDim2.fromOffset(0, 3), UDim2.new(1, 0, 0, 24), Enum.TextXAlignment.Center)
+		text(b, t[2], 11, UDim2.fromOffset(0, 29), UDim2.new(1, 0, 0, 16), Enum.TextXAlignment.Center)
+	else
+		b = mk("TextButton", { Name = "Tab" .. i, AutoButtonColor = false, Text = t[1] .. "  " .. t[2], TextSize = 15, FontFace = FONT, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i, Size = UDim2.new(1, 0, 0, LAY.TAB_H) }, side)
+		Lib.glass(b, 0.9, 12)
+		mk("UIPadding", { PaddingLeft = UDim.new(0, 12) }, b)
 	end
 	Lib.juice(b)
 	b.MouseButton1Click:Connect(function() showTab(i) end)
@@ -12755,7 +13221,8 @@ end
 -- 開閉
 fit = function()
 	local vp = gui.AbsoluteSize
-	local base = math.clamp(math.min((vp.X - 48) / W, (vp.Y - 48) / H), 0.4, 1)
+	local mg = isMobile and 12 or 48   -- (スマホは画面がせまいので、まわりの余白を小さくして、文字を大きく保つ)
+	local base = math.clamp(math.min((vp.X - mg) / W, (vp.Y - mg) / H), 0.4, 1)
 	local cap = math.max(math.min((vp.X - 16) / W, (vp.Y - 16) / H), base)   -- 画面に収まる最大
 	fitScale = math.clamp(base * uiCfg.size, 0.3, cap)
 end
@@ -12797,7 +13264,6 @@ end
 Lib.drag(toggle, toggle, function() if UIs.helpOpen then return end setOpen(not isOpen) end)
 Lib.drag(topbar, win)
 closeBtn.MouseButton1Click:Connect(function() setOpen(false) end)
-minBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 resetBtn.MouseButton1Click:Connect(function()
 	send("Reset", nil)
 	for _, fn in ipairs(resetters) do pcall(fn) end
@@ -13368,21 +13834,21 @@ return {
 	{ id = "start", icon = "🔰", name = "はじめに", sum = "基本の使いかたと、画面の見かた",
 		intro = {
 			"このスクリプトは、あなたの板 (PalletLightBrown) の見た目を、ボタンやスライダーで自由に変えるためのものです。",
-			"使いかたは3ステップ。①下のバーで板を選ぶ → ②左のページを選ぶ → ③ボタンやスライダーを動かす。動かした瞬間に、板へ反映されます。",
+			"使いかたは3ステップ。①下のバーで板を選ぶ → ②ページを選ぶ (左の一覧。スマホを横に持った時は上の帯) → ③ボタンやスライダーを動かす。動かした瞬間に、板へ反映されます。",
 			"ボタンを押すと、そのボタンが光ります (選んだ印)。もう一度同じボタンを押すと、その設定をやめられます。",
 		},
 		groups = {
 			{ "画面の見かた", {
 				{ "🎨 丸いボタン", "押すと、この画面が開きます。もう一度押すと閉じます。ドラッグすると、好きな場所へ動かせます。" },
-				{ "上のバー (— と ✕)", "どちらも画面を閉じます。板の見た目は変わりません。バーをドラッグすると、画面ごと動かせます。「選択中: 板○」は、いま選んでいる板です。" },
-				{ "左のページ一覧", "ホーム / 色 / 素材 / プリセット / 質感 / 光 / 効果 / 背景 / その他 を切り替えます。「その他」の中に、視野・軽量化・UI設定があります。" },
-				{ "左の「プリセット1・2…」", "プレビューの「メイン保存」で保存した見た目が、「その他」の下に並びます。押すと、選んでいる板がその見た目になります。" },
+				{ "上のバー (ヘルプ・プレビュー・✕)", "「ヘルプ」「プレビュー」は、ホームのボタンと同じです (どのページからでも押せます)。✕ は画面を閉じます。板の見た目は変わりません。バーをドラッグすると、画面ごと動かせます。「選択中: 板○」は、いま選んでいる板です。" },
+				{ "左のページ一覧", "ホーム / 色 / 素材 / プリセット / 質感 / 光 / 効果 / 背景 / その他 を切り替えます。「その他」の中に、視野・軽量化・UI設定があります。スマホを横に持った時は、上の帯に並びます。" },
+				{ "左の「プリセット1・2…」", "プレビューの「メイン保存」で保存した見た目が、「その他」の下に並びます。押すと、選んでいる板がその見た目になります (スマホを横に持った時は、上の帯の右はしに並びます)。" },
 			} },
 			{ "下のバー", {
 				{ "板1・板2…", "出している板が、出した順に並びます。押すと、その板が選ばれて、板のまわりに青い枠が一瞬光ります。変える前に、必ず板を選んでください。別の板を選ぶと、スライダーやボタンの表示だけ初期の位置に戻ります (板そのものは変わりません)。" },
 				{ "↺ 元に戻す", "選んでいる板を、何も変えていない最初の見た目に戻します。画面のスライダーやボタンも初期の位置に戻ります。" },
 				{ "📌 永久保存", "押すと「永久保存中」(緑) になり、いまの板の設定が、これから出す板にも自動で付きます。もう一度押すと解除です。先に色や素材を変えてから押してください。" },
-				{ "💾 保存", "板を変えると右に出るボタンです。押すと「保存しました」となり、青い枠が消えます。板の見た目は、押す前からすでに反映されています。" },
+				{ "💾 保存", "板を変えると、板のボタンの右に出るボタンです。押すと「保存しました」となり、青い枠が消えます。板の見た目は、押す前からすでに反映されています。" },
 			} },
 			{ "選んだボタンと、もう一度押す解除", {
 				{ "光ったボタン", "素材・色・プリセット・質感のセット・光のレシピなどのボタンは、押すと光って「いま選んでいるもの」が分かります。" },
@@ -13400,10 +13866,14 @@ return {
 			} },
 			{ "板の検出", {
 				{ "見るフォルダ", "このスクリプトが板を探すフォルダの名前です。Workspace の「@ID + SpawnedInToys」フォルダの直下にある PalletLightBrown だけが、「板1・板2…」として出ます。他の人のフォルダや、フォルダの外の板は見ません。" },
+				{ "見つかった板", "いま見つかっている板の数です。板を出すと数が増えます。「まだありません」の時は、見るフォルダの中に板が出ているか確かめてください。" },
 			} },
 			{ "つかう", {
 				{ "プレビュー", "押すと、画面の左に小さなウィンドウが開いて、板の3Dモデルが表示されます。本体の画面は閉じません。本体で色や素材を変えると、プレビューの板に反映されます (本物の板は変わりません)。もう一度押すと閉じます。くわしくは「プレビュー」の説明を見てください。" },
 				{ "ヘルプ", "いま見ているこの画面です。押すと本体が閉じて、ヘルプが開きます。ヘルプを閉じると、本体が自動でもう一度開きます。" },
+			} },
+			{ "はじめかた", {
+				{ "はじめかた", "①下のバーで、変える板を選ぶ ②左のページで、色・素材・光などのボタンを押す ③気に入ったら「📌 永久保存」を押す、の3ステップです。押した瞬間に板へ反映されます。" },
 			} },
 		} },
 
@@ -14875,11 +15345,12 @@ return PVM
 	end
 
 	local function addPresetButton(pr)
-		local H = isMobile and 48 or 34
-		local b = mk("TextButton", { Name = "Preset" .. pr.n, AutoButtonColor = false, Text = "", LayoutOrder = 100 + pr.n, Size = UDim2.new(1, 0, 0, H) }, side)
+		local H = LAY.NARROW and 48 or 34
+		local b = mk("TextButton", { Name = "Preset" .. pr.n, AutoButtonColor = false, Text = "", LayoutOrder = 100 + pr.n, Size = UIs.presetBtnSize or UDim2.new(1, 0, 0, H) }, side)
 		Lib.glass(b, 0.8, 13)
 		mk("UIGradient", { Rotation = 30, Color = ColorSequence.new(Lib.ACCENT, Lib.ACCENT2), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.85) }) }, b)
-		local lab = text(b, isMobile and ("⭐" .. pr.n) or ("⭐ プリセット" .. pr.n), isMobile and 16 or 15, UDim2.fromOffset(isMobile and 0 or 12, 0), UDim2.new(1, isMobile and 0 or -38, 1, 0), isMobile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left)
+		local cmp = LAY.NARROW   -- 縦持ちスマホは、細い列に入るように「⭐1」だけにする
+		local lab = text(b, cmp and ("⭐" .. pr.n) or ("⭐ プリセット" .. pr.n), cmp and 16 or 15, UDim2.fromOffset(cmp and 0 or 12, 0), UDim2.new(1, cmp and 0 or -38, 1, 0), cmp and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left)
 		lab.TextTruncate = Enum.TextTruncate.AtEnd
 		Lib.juice(b)
 		-- ✕ (1回目で赤くなり、2.5秒以内にもう1回押すと消える)
@@ -14911,7 +15382,7 @@ return PVM
 			TweenService:Create(sc, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		end
 		task.delay(0.1, function()   -- 新しいボタンが見えるところまで、リストを下げる
-			pcall(function() side.CanvasPosition = Vector2.new(0, 100000) end)
+			pcall(function() side.CanvasPosition = UIs.sideEnd or Vector2.new(0, 100000) end)
 		end)
 	end
 
@@ -14955,135 +15426,6 @@ return PVM
 	-- テストや点検のための窓口
 	UIs.pvDbg = { presets = presets, save = function() savePreset() end, apply = applyPreset, state = function() return P end, ui = function() return UI end, math = PVM, mir = Mir }
 end)()
--- 起動時: 右下に "make by aino" を表示する。丸いエンブレムがポンと出て、横にのびて文字が下からせり上がる。
--- 終わったら丸に戻って右へ消え、そのあと開閉ボタンが出る (revealToggle)。
-local function playCredit()
-	local TextService = game:GetService("TextService")
-	local EXP, QUINT, SINE, LINEAR = Enum.EasingStyle.Exponential, Enum.EasingStyle.Quint, Enum.EasingStyle.Sine, Enum.EasingStyle.Linear
-	local OUT, IN, INOUT = Enum.EasingDirection.Out, Enum.EasingDirection.In, Enum.EasingDirection.InOut
-	local function tw(o, t, props, style, dir)
-		local x = TweenService:Create(o, TweenInfo.new(t, style or QUINT, dir or OUT), props)
-		x:Play()
-		return x
-	end
-
-	local cg = mk("ScreenGui", { Name = "PalletStudioCredit", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2147483646, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp:WaitForChild("PlayerGui"))
-	local creditY = isMobile and -110 or -28   -- スマホはジャンプボタンと重ならない高さ
-	local MARGIN = 28
-	local PH, EMB, FS = 56, 56, 22             -- ピルの高さ / 右端のエンブレム領域 / 文字サイズ
-	local str = "make by aino"
-
-	-- 1文字ずつの幅を測って、全体の幅を決める
-	local widths, textW = {}, 0
-	for i = 1, #str do
-		local ch = str:sub(i, i)
-		local w = 7
-		if ch ~= " " then
-			local ok, sz = pcall(function() return TextService:GetTextSize(ch, FS, Enum.Font.FredokaOne, Vector2.new(200, 30)) end)
-			w = (ok and sz) and (math.ceil(sz.X) + 1) or 13
-		end
-		widths[i] = w
-		textW = textW + w
-	end
-	local PW = 22 + textW + 4 + EMB
-
-	-- ピル本体: 最初は丸(エンブレムだけ)の大きさ。右端を基準に左へのびる
-	local pill = mk("CanvasGroup", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 50, 1, creditY + 8), Size = UDim2.fromOffset(PH, PH), BackgroundTransparency = 1, GroupTransparency = 1, BorderSizePixel = 0 }, cg)
-	corner(pill, PH / 2)
-	local edge = stroke(pill, 0.15, WHITE, 1.6)
-	local edgeGrad = mk("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, WHITE), ColorSequenceKeypoint.new(0.35, PINK), ColorSequenceKeypoint.new(0.7, CYAN), ColorSequenceKeypoint.new(1, WHITE) }) }, edge)
-	local sc = mk("UIScale", { Scale = 0.7 }, pill)
-	local bgf = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, pill)
-	local bgGrad = mk("UIGradient", { Rotation = 20, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 27, 90)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(101, 31, 190)), ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 100, 180)) }) }, bgf)
-
-	-- 右端のエンブレム (くるっと回って止まる)
-	local emb = mk("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -EMB / 2, 0.5, 0), Size = UDim2.fromOffset(38, 38), BackgroundColor3 = WHITE, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, pill)
-	corner(emb, 19)
-	stroke(emb, 0.55, WHITE, 1)
-	local star = mk("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Text = "✦", TextSize = 24, FontFace = FONT, TextColor3 = WHITE, Rotation = -180 }, emb)
-	mk("UIGradient", { Color = ColorSequence.new(PINK, CYAN), Rotation = 45 }, star)
-
-	-- 文字: 1文字ずつ枠で切って、下からせり上がらせる
-	local holder = mk("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(EMB + 2), 0.5, 0), Size = UDim2.fromOffset(textW, 30) }, pill)
-	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, holder)
-	local letters = {}
-	local nAino = 4   -- "aino" の4文字だけ色グラデーション
-	for i = 1, #str do
-		local ch = str:sub(i, i)
-		local wrap = mk("Frame", { BackgroundTransparency = 1, LayoutOrder = i, Size = UDim2.fromOffset(widths[i], 30), ClipsDescendants = true }, holder)
-		local lb = mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 30), Size = UDim2.fromScale(1, 1), Text = ch, TextSize = FS, FontFace = FONT, TextColor3 = SOFT, TextTransparency = 0.6 }, wrap)
-		local k = i - (#str - nAino)
-		if k >= 1 then
-			lb.TextColor3 = WHITE
-			mk("UIGradient", { Color = ColorSequence.new(PINK:Lerp(CYAN, (k - 1) / nAino), PINK:Lerp(CYAN, k / nAino)), Rotation = 0 }, lb)
-		end
-		letters[i] = lb
-	end
-
-	-- 光が横切る / 下の細い線がのびる
-	local shine = mk("Frame", { BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(-0.2, 0, 0.5, 0), Size = UDim2.fromOffset(30, 110), Rotation = 20, ZIndex = 5 }, pill)
-	mk("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, shine)
-	local line = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0, 0, 0, 3), ZIndex = 4 }, pill)
-	mk("UIGradient", { Color = ColorSequence.new(PINK, CYAN) }, line)
-
-	-- 火花: ピルの外まで飛ぶので、ピルではなく画面側に置く
-	local function burst()
-		local cx, cy = -(MARGIN + EMB / 2), creditY - PH / 2
-		for i = 1, 8 do
-			local ang = (i / 8) * math.pi * 2 + math.random() * 0.5
-			local d = 26 + math.random() * 16
-			local dot = mk("Frame", { BackgroundColor3 = (i % 2 == 0) and PINK or CYAN, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, cx, 1, cy), Size = UDim2.fromOffset(5, 5) }, cg)
-			corner(dot, 3)
-			tw(dot, 0.8, { Position = UDim2.new(1, cx + math.cos(ang) * d, 1, cy + math.sin(ang) * d), BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1) }, EXP, OUT)
-			task.delay(0.9, function() dot:Destroy() end)
-		end
-	end
-
-	-- 1) 登場: 丸が右下からふわっと出てくる
-	tw(pill, 0.9, { Position = UDim2.new(1, -MARGIN, 1, creditY) }, EXP, OUT)
-	tw(pill, 0.5, { GroupTransparency = 0 }, QUINT, OUT)
-	tw(sc, 0.9, { Scale = 1 }, EXP, OUT)
-	tw(star, 1.3, { Rotation = 0 }, EXP, OUT)
-	TweenService:Create(edgeGrad, TweenInfo.new(2.4, LINEAR, IN, -1), { Rotation = 360 }):Play()
-	TweenService:Create(bgGrad, TweenInfo.new(6, LINEAR, IN, -1), { Rotation = 380 }):Play()
-	task.delay(0.35, burst)
-	-- 2) 横にのびる
-	task.delay(0.55, function() tw(pill, 0.95, { Size = UDim2.fromOffset(PW, PH) }, QUINT, OUT) end)
-	-- 3) 文字が1つずつせり上がる
-	for i, lb in ipairs(letters) do
-		task.delay(0.95 + i * 0.045, function()
-			if lb.Parent then tw(lb, 0.7, { Position = UDim2.fromOffset(0, 0), TextTransparency = 0 }, EXP, OUT) end
-		end)
-	end
-	-- 4) 光が横切り、下の線がのびていく
-	task.delay(1.0, function()
-		if line.Parent then tw(line, 2.2, { Size = UDim2.new(1, 0, 0, 3) }, LINEAR, OUT) end
-	end)
-	task.delay(1.7, function()
-		if shine.Parent then tw(shine, 1.0, { Position = UDim2.new(1.2, 0, 0.5, 0) }, SINE, INOUT) end
-	end)
-	task.wait(3.4)
-
-	-- 5) 退場: 文字が上へ抜ける → 丸に戻る → 右へ消える
-	for i = #letters, 1, -1 do
-		local lb = letters[i]
-		task.delay((#letters - i) * 0.02, function()
-			if lb.Parent then tw(lb, 0.35, { Position = UDim2.fromOffset(0, -30), TextTransparency = 1 }, QUINT, IN) end
-		end)
-	end
-	tw(line, 0.3, { BackgroundTransparency = 1 }, QUINT, OUT)
-	task.wait(0.35)
-	tw(pill, 0.55, { Size = UDim2.fromOffset(PH, PH) }, QUINT, INOUT)
-	task.wait(0.45)
-	tw(pill, 0.6, { Position = UDim2.new(1, 60, 1, creditY), GroupTransparency = 1 }, QUINT, IN)
-	tw(sc, 0.6, { Scale = 0.75 }, QUINT, IN)
-	task.wait(0.65)
-	cg:Destroy()
-end
-
--- 演出が終わったら (途中でエラーになっても) 開閉ボタンを出す
-task.spawn(function()
-	local ok, err = pcall(playCredit)
-	if not ok then warn("[PalletStudio] 起動演出でエラー: " .. tostring(err)) end
-	revealToggle()
-end)
+Lib.paceDone()
+UIs.ready = true
+if UIs.wantReveal then revealToggle() end
