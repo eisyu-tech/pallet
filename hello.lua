@@ -2,7 +2,10 @@
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
 --       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない (サーバー側も同じ条件の板しか受け付けない)。
 -- 起動時に必ず、サーバー用コードを CodeLoader (ServerScriptService) へ送る。サーバー側が無ければ、この画面だけに直接反映する。
--- タブ: ホーム / 色(単色・2〜3色グラデ・流れるグラデ) / 素材(152種・名前検索・お気に入り・最近・ツートン16種) / プリセット(105種・入れ方3種・色違い・前へ/次へ・ランダム・全部の板に同時に反映・他の板へコピー) / 質感(質感セット38種・ツヤ20種・映り込む空14種・光が走る・角の輝き・経年劣化12種) / 光(光のレシピ45種・色の動き7種・明滅18種・深さ/波・夜だけ・スポット幅・縁取り・オーラ・影) / 効果(効果18種・効果のレシピ18種・炎/煙/紙吹雪の色・全体の量/大きさ/速さ/色・レインボー) / 背景(空のシェーダー50種[銀河・オーロラ・キャンディ王国・フルティガーエアロなど。空の色と、空にうかぶ星・雲・山・お菓子などの飾りをひとまとめで変える]・時刻・細かい時間帯12種・夕焼けと星空・背景スタイル24種・好きな色合い・空のこまかい調整・GitHubの画像/GIF) / その他(視野・軽量化・UI設定)
+-- タブ: ホーム / 色(単色・2〜3色グラデ・流れるグラデ) / 素材(152種・名前検索・お気に入り・最近・ツートン16種) / プリセット(105種・入れ方3種・色違い・前へ/次へ・ランダム・全部の板に同時に反映・他の板へコピー) / 質感(質感セット38種・ツヤ20種・映り込む空14種・光が走る・角の輝き・経年劣化12種) / 光(光のレシピ45種・色の動き7種・明滅18種・深さ/波・夜だけ・スポット幅・縁取り・オーラ・影) / 効果(効果18種・効果のレシピ18種・炎/煙/紙吹雪の色・全体の量/大きさ/速さ/色・レインボー) / 背景(空のシェーダー50種[銀河・オーロラ・キャンディ王国・フルティガーエアロなど。空の色と、空にうかぶ星・雲・山・お菓子などの飾りをひとまとめで変える]・時刻・細かい時間帯12種・夕焼けと星空・背景スタイル24種・好きな色合い・空のこまかい調整・GitHubの画像/GIF) / シェーダー(Workspace の Map の BaseGround の中にある Grass をすべて見つけて、色の変更・シェーダー10種[つるつる・ミラー(空・まわりの物・プレイヤーをうつす)・水たまり・雨あがり・氷のリンク・ガラスの床・大理石・ネオンの床・雪原・朝つゆ]・模様(素材)15種[芝・草むら・土・砂・泥・石畳・レンガ・岩・玄武岩・大理石・タイル・木の床・雪・氷・溶岩]。Workspace に新しい物は増やさない) / その他(視野・軽量化・高画質化・UI設定)
+-- 検索バー: 右の画面の上に、文字を入れる欄がある。いま開いているページの中の機能だけをさがし、名前がぴったりでなくても(言いかえ・打ちまちがい・ひらがな/カタカナ/英語)近いものを必ず出す。「その他」は、中の4ページをまとめてさがす。
+-- 左のページ一覧は、10個ならんでいてスクロールできる。「その他」の中は、視野 / 軽量化 / 高画質化 / UI設定 を、横にスクロールして切り替える。
+-- 高画質化: Roblox本体のグラフィック設定が 1〜3 でも、ほとんど重くならずに、色の深みや質感をきれいにする(軽量化と重ねがけもできる)。
 -- 反射・ツヤは、素材やテクスチャを変えずに、光の帯と空の映り込みを重ねて出す。明滅・色の動き・光の走り・レインボー・グラデの流れは、この画面で毎フレームなめらかに動く(この画面を入れていない人には、止まった見た目で出る)。
 -- 📌 永久保存: 押すと保存、もう一度押すと解除。保存中は、これから出す板に自動でまとめて反映する。
 --       板が出た同じ瞬間に、色・素材・反射などの軽い設定が付く。グラデ/ツヤの重ね貼りは、数を絞って1フレームに少しずつ作る(数フレーム=約0.05秒で出来あがる)ので、出現がカクつかない。
@@ -3184,7 +3187,7 @@ end)
 --   ③ HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにする (サーバーが読んで中継する。読むだけ・何も保存しない)。
 --      実行ツールの HttpGet が使える環境なら、それを先に使う。
 local PALLET_BG = {
-	repo = "eisyu-tech/pallet",             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
+	repo = "",                             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
 	branch = "main",
 	file = "pallet-backgrounds.json",
 }
@@ -3417,6 +3420,8 @@ local Lib = (function()
 
 	-- ページの中身の幅 (px)。client.lua が、ウィンドウの大きさを決めたあとに入れる (部品の高さを決める目安に使う)
 	M.PAGE_W = 500
+	-- 検索のための目印。ページに並べた「行」ごとに、種類 (title / note / info / toggle / slider / button) と名前を覚えておく (検索バーが読む。部品がなくなれば自動で消える)
+	M.meta = setmetatable({}, { __mode = "k" })
 	M.SOFT = Color3.fromRGB(221, 214, 254)
 	M.ON = Color3.fromRGB(52, 211, 153)
 	M.OFF = Color3.fromRGB(112, 108, 152)
@@ -3448,6 +3453,7 @@ local Lib = (function()
 			local two = estLines(n, TS, M.PAGE_W - 13) > 1   -- 名前が1行に入らない時は、2行にする
 			local th = two and 40 or 24
 			local f = newRow((first and 0 or 8) + th + 2)
+			M.meta[f] = { k = "title", t = n }
 			local y0 = first and 0 or 8
 			local bar = mk("Frame", { BorderSizePixel = 0, BackgroundColor3 = M.ACCENT, Position = UDim2.fromOffset(1, y0 + 5), Size = UDim2.fromOffset(4, th - 10) }, f)
 			M.corner(bar, 2)
@@ -3468,6 +3474,7 @@ local Lib = (function()
 				TextSize = 13, FontFace = M.FONT, TextColor3 = color or M.SOFT, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 			}, parent)
 			mk("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) }, l)
+			M.meta[l] = { k = "note" }
 			return l
 		end
 
@@ -3481,11 +3488,13 @@ local Lib = (function()
 			M.glass(l, 0.9, 10)
 			mk("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7) }, l)
 			if minH then mk("UISizeConstraint", { MinSize = Vector2.new(0, minH) }, l) end
+			M.meta[l] = { k = "info" }
 			return l
 		end
 
 		function b:button(n, cb, accent)
 			local f = glassRow(isMobile and 44 or 40)
+			M.meta[f] = { k = "button", t = n }
 			if accent then
 				f.BackgroundColor3 = accent
 				f.BackgroundTransparency = 0.35
@@ -3505,6 +3514,7 @@ local Lib = (function()
 			local lblW = M.PAGE_W - 12 - SW_W - 24
 			local lines = math.min(3, estLines(n, TS, lblW))
 			local f = glassRow(math.max(isMobile and 48 or 42, lines * (TS + 4) + 16))
+			M.meta[f] = { k = "toggle", t = n }
 			local hit = mk("TextButton", { AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, f)
 			mk("TextLabel", {
 				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -(12 + SW_W + 24), 1, 0), Text = n, TextSize = TS, FontFace = M.FONT,
@@ -3544,6 +3554,7 @@ local Lib = (function()
 			local top = 7 + lines * (LS + 4)
 			local hitH = isMobile and 36 or 26
 			local f = glassRow(top + hitH + 5)
+			M.meta[f] = { k = "slider", t = n }
 			mk("TextLabel", {
 				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -(12 + NUM_W + 22), 0, lines * (LS + 4)), Text = n, TextSize = LS, FontFace = M.FONT,
 				TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true,
@@ -3636,6 +3647,463 @@ local Lib = (function()
 		end
 
 		return b
+	end
+
+	return M
+end)()
+---------------------------------------------------------------------
+-- 検索の頭脳 (画面の上の検索バーが使う。画面の部品にはさわらない = 文字の採点だけ)
+--  ・かな/カナ・全角/半角・大文字/小文字・記号・絵文字のちがいは、ぜんぶ同じものとして数える
+--  ・同じ意味の言葉 (ゴールド=金=gold / きらきら=ラメ=glitter / 高量化=高画質化 など) も、見つける
+--  ・文字がすこしちがう (打ちまちがい・一部だけ同じ) ものにも点をつける。ぴったりが無くても、近いものを必ず出せるように、全部に点をつける
+--  ・採点は 0〜1。1 = まったく同じ / 0.9 = ふくんでいる / 0.5〜0.9 = 近い / それより下 = 少し似ている
+---------------------------------------------------------------------
+Lib.Search = (function()
+	local M = {}
+	local find, max, min, floor, abs = string.find, math.max, math.min, math.floor, math.abs
+
+	---------------------------------------------------------------
+	-- 文字をそろえる
+	---------------------------------------------------------------
+	-- 半角カタカナ (ｦ〜ﾝ) → ひらがな。濁点・半濁点の記号は、区切りとして落とす
+	local HKT = {}
+	do
+		local HK = "をぁぃぅぇぉゃゅょっーあいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん"
+		local i = 0
+		for _, cc in utf8.codes(HK) do
+			HKT[0xFF66 + i] = cc
+			i = i + 1
+		end
+	end
+	local function fold(c)
+		if c >= 0xFF01 and c <= 0xFF5E then c = c - 0xFEE0 end                -- 全角の英数字・記号 → 半角
+		if c >= 65 and c <= 90 then c = c + 32 end                           -- 大文字 → 小文字
+		if c >= 0x30A1 and c <= 0x30F6 then c = c - 0x60 end                 -- カタカナ → ひらがな
+		if c == 0x30FD or c == 0x30FE then c = c - 0x60 end                  -- ヽ ヾ
+		return HKT[c] or c
+	end
+	-- 区切り・記号・絵文字など、さがす時にじゃまな文字 (単語の切れ目にもなる)
+	local function isSep(c)
+		if c <= 32 or c == 127 or c == 0xA0 or c == 0x3000 then return true end
+		if c < 128 then
+			return (c >= 33 and c <= 47) or (c >= 58 and c <= 64) or (c >= 91 and c <= 96) or (c >= 123 and c <= 126)
+		end
+		if c == 0x30FB or c == 0xFF65 or c == 0x301C or c == 0xFF5E or c == 0xFF9E or c == 0xFF9F then return true end   -- ・ ･ 〜 ～ ﾞ ﾟ
+		if c >= 0x2000 and c <= 0x206F then return true end                  -- 空白・句読点・ゼロ幅
+		if c >= 0x2190 and c <= 0x2BFF then return true end                  -- 矢印・記号 (✨ ★ ☆ ✔ ☀ など)
+		if c >= 0x3001 and c <= 0x3003 then return true end                  -- 、。々の前
+		if c >= 0x3008 and c <= 0x3011 then return true end                  -- かっこ
+		if c >= 0xFE00 and c <= 0xFE0F then return true end                  -- 絵文字の付属
+		if c >= 0x1F000 then return true end                                 -- 絵文字
+		return false
+	end
+
+	-- 濁点・半濁点をはずした字 (が → か, ぱ → は)。「るひー」(濁点わすれ) でも「ルビー」を見つけるため
+	local DAK = {}
+	do
+		for _, grp in ipairs({ "かが", "きぎ", "くぐ", "けげ", "こご", "さざ", "しじ", "すず", "せぜ", "そぞ", "ただ", "ちぢ", "つづ", "てで", "とど", "はばぱ", "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ", "うゔ" }) do
+			local base
+			for _, cc in utf8.codes(grp) do
+				if not base then base = cc else DAK[cc] = base end
+			end
+		end
+	end
+
+	local cache, cacheN = {}, 0
+	-- 文字列を、さがしやすい形にする (同じ文字列は、1回だけ作る)
+	local function prepare(text)
+		text = tostring(text or "")
+		local hit = cache[text]
+		if hit then return hit end
+		local cps, words, cur = {}, {}, {}
+		local ok = pcall(function()
+			for _, c in utf8.codes(text) do
+				c = fold(c)
+				if isSep(c) then
+					if #cur > 0 then words[#words + 1] = cur cur = {} end
+				else
+					cps[#cps + 1] = c
+					cur[#cur + 1] = c
+				end
+			end
+		end)
+		if not ok then   -- 読めない文字がまざっている時は、読めたところまでで進める
+			cps, words, cur = {}, {}, {}
+		end
+		if #cur > 0 then words[#words + 1] = cur end
+		local parts, fparts = {}, {}
+		for i, c in ipairs(cps) do
+			parts[i] = utf8.char(c)
+			fparts[i] = utf8.char(DAK[c] or c)
+		end
+		local p = { str = table.concat(parts), fstr = table.concat(fparts), cps = cps, n = #cps, words = words, bi = {}, nb = 0, uni = {}, nu = 0 }
+		for i, c in ipairs(cps) do
+			if not p.uni[c] then p.uni[c] = true p.nu = p.nu + 1 end
+			local d = cps[i + 1]
+			if d then
+				local k = c * 2097152 + d
+				if not p.bi[k] then p.bi[k] = true p.nb = p.nb + 1 end
+			end
+		end
+		if cacheN > 6000 then cache, cacheN = {}, 0 end
+		cache[text] = p
+		cacheN = cacheN + 1
+		return p
+	end
+	M.prepare = prepare
+	function M.norm(s) return prepare(s).str end
+
+	---------------------------------------------------------------
+	-- 同じ意味の言葉 (どれか1つに当たったら、同じ組の言葉もさがす)。かな・カナ・英語・よくある書きまちがいも入れる
+	---------------------------------------------------------------
+	local GROUPS = {
+		"光 ひかり ひかる ライト light 発光 はっこう glow グロー ネオン neon 輝く かがやく ぴかぴか 点灯 てんとう",
+		"色 いろ カラー color colour 彩色 着色 塗る ぬる 色を変える",
+		"単色 たんしょく ワンカラー 一色 ひとつの色",
+		"グラデ グラデーション gradient 2色 3色 二色 三色 色の変化 ふたつの色",
+		"虹 にじ レインボー rainbow 七色 なないろ ゲーミング gaming",
+		"速さ はやさ スピード speed 速度 そくど 速い はやい 遅い おそい ゆっくり",
+		"流れ ながれ 流れる ながれる フロー flow アニメ アニメーション animation 動き うごき 動く うごく",
+		"明るさ あかるさ 明度 めいど brightness 暗さ くらさ 暗い くらい 明るい あかるい",
+		"彩度 さいど あざやか 鮮やか 鮮やかさ saturation 鮮明 せんめい くすみ",
+		"色相 しきそう hue 色合い いろあい",
+		"透明 とうめい 透け すけすけ transparent transparency alpha 半透明 はんとうめい 透過 とうか",
+		"反射 はんしゃ 映り込み うつりこみ 映る うつる 鏡 かがみ ミラー mirror reflect reflection リフレクション 水面 すいめん",
+		"ツヤ つや 艶 光沢 こうたく gloss glossy shiny shine シャイン てかてか つるつる smooth なめらか 滑らか",
+		"きらきら キラキラ ラメ glitter sparkle スパークル きらめき 輝き 星屑 ほしくず パウダー",
+		"影 かげ シャドウ shadow 陰 日陰 ひかげ 暗がり",
+		"水 みず ウォーター water 水たまり みずたまり puddle 池 いけ 海 うみ 川 かわ 雨 あめ レイン rain",
+		"草 くさ グラス grass 芝 しば 芝生 しばふ 植物 しょくぶつ 緑 みどり green",
+		"空 そら スカイ sky 背景 はいけい background 天気 てんき 天空 てんくう",
+		"星 ほし スター star 星空 ほしぞら 銀河 ぎんが galaxy 宇宙 うちゅう スペース space 夜空 よぞら",
+		"夜 よる ナイト night 夜景 やけい 夜だけ",
+		"朝 あさ 朝焼け あさやけ 日の出 ひので サンライズ sunrise dawn 夕焼け ゆうやけ 夕方 ゆうがた サンセット sunset dusk 黄昏 たそがれ",
+		"雲 くも クラウド cloud 曇り くもり",
+		"雪 ゆき スノー snow 氷 こおり アイス ice 冷たい つめたい 凍る こおる フロスト frost 冬 ふゆ",
+		"火 炎 ほのお ファイア fire 燃える もえる フレイム flame 熱い あつい",
+		"煙 けむり スモーク smoke 霧 きり ミスト mist fog もや",
+		"紙吹雪 かみふぶき コンフェッティ confetti パーティ party お祝い おいわい 花火 はなび firework",
+		"雷 かみなり 稲妻 いなずま サンダー thunder lightning 電気 でんき 電撃 でんげき スパーク spark",
+		"金 きん ゴールド gold 黄金 おうごん 金色 きんいろ",
+		"銀 ぎん シルバー silver 銀色 ぎんいろ",
+		"銅 どう コッパー copper ブロンズ bronze",
+		"宝石 ほうせき ジェム gem ジュエル jewel ルビー ruby エメラルド emerald サファイア sapphire ダイヤ ダイヤモンド diamond 水晶 すいしょう クリスタル crystal アメジスト amethyst",
+		"ガラス glass 硝子 ステンドグラス",
+		"金属 きんぞく メタル metal 鉄 てつ iron スチール steel 鋼 はがね アルミ aluminum チタン titanium",
+		"木 ウッド wood 木材 もくざい 木目 もくめ 丸太 まるた oak 樫",
+		"石 ストーン stone 岩 いわ rock 大理石 だいりせき marble レンガ brick コンクリート concrete 砂利 じゃり",
+		"砂 すな サンド sand 砂漠 さばく 土 つち ダート dirt 泥 どろ mud",
+		"布 ぬの ファブリック fabric cloth 生地 きじ レザー leather 革 かわ デニム denim 毛糸 けいと",
+		"プラスチック plastic ゴム rubber ビニール vinyl",
+		"元に戻す もとにもどす 戻す もどす リセット reset 初期 しょき 初期化 しょきか クリア clear やめる 解除 かいじょ 取り消し とりけし 消す けす",
+		"保存 ほぞん セーブ save 永久 えいきゅう 記録 きろく 固定 こてい ピン pin",
+		"ランダム random おまかせ お任せ ガチャ サイコロ ダイス dice 適当",
+		"お気に入り おきにいり favorite fav ブックマーク bookmark",
+		"最近 さいきん 履歴 りれき recent history 最近使った",
+		"大きさ おおきさ サイズ size 拡大 かくだい 縮小 しゅくしょう 大きい おおきい 小さい ちいさい スケール scale 倍率 ばいりつ",
+		"透明度 とうめいど 不透明 ふとうめい 透過度",
+		"軽量化 けいりょうか 軽い かるい 軽く 最適化 さいてきか lag ラグ 重い おもい fps フレームレート 負荷 ふか 高速 こうそく 快適 かいてき 低スペ ていすぺ 軽量 けいりょう",
+		"高画質化 こうがしつか 高画質 こうがしつ 高量化 こうりょうか 高量 画質 がしつ きれい 綺麗 キレイ クオリティ quality hd 美しい うつくしい graphics グラフィック 画質アップ 高品質 こうひんしつ 質感アップ",
+		"視野 しや fov 画角 がかく 視点 してん ズーム zoom カメラ camera 広角 こうかく",
+		"プレビュー preview 見本 みほん 3d 3dモデル モデル 試す ためす 試着 しちゃく",
+		"ヘルプ help 説明 せつめい 使い方 つかいかた 説明書 せつめいしょ マニュアル manual 質問 しつもん 困った こまった",
+		"テーマ theme テーマ色 アクセント accent スタイル style デザイン ui 見た目 みため 外観 がいかん 背景色 ぼかし blur",
+		"回転 かいてん 回る まわる スピン spin ローテーション rotate ぐるぐる",
+		"波 なみ ウェーブ wave 揺れ ゆれ 揺らぐ ゆらぐ パルス pulse 脈動 みゃくどう 明滅 めいめつ 点滅 てんめつ ブリンク blink フラッシュ flash ちかちか",
+		"オーラ aura 縁取り ふちどり 輪郭 りんかく アウトライン outline 枠 わく 縁 ふち エッジ edge 角 かど 角の輝き",
+		"深さ ふかさ 深み 立体 りったい 奥行き おくゆき 厚み あつみ depth",
+		"スポット spot スポットライト 照明 しょうめい ランプ lamp 懐中電灯 かいちゅうでんとう 光源 こうげん",
+		"経年劣化 けいねんれっか 古い ふるい さび 錆 汚れ よごれ ぼろぼろ 傷 きず ダメージ damage 劣化 れっか アンティーク antique ヴィンテージ vintage 風化 ふうか",
+		"桜 さくら 花 はな フラワー flower 花びら はなびら blossom cherry 春 はる",
+		"お菓子 おかし キャンディ candy スイーツ sweets ケーキ cake チョコ chocolate 甘い あまい クッキー cookie ドーナツ donut",
+		"ネオン neon サイバー cyber 蛍光 けいこう ブラックライト",
+		"太陽 たいよう サン sun 日光 にっこう 日差し ひざし 昼 ひる 朝日 あさひ 光線 こうせん レイ ray rays 筋 すじ 光芒 こうぼう 太陽光",
+		"ブルーム bloom にじみ 滲み ふんわり ソフト soft ぼやけ ボケ",
+		"ふち ビネット vignette 周辺減光 しゅうへんげんこう 暗く くらく",
+		"足もと あしもと 足元 接地 せっち 丸影 まるかげ ブロブ blob",
+		"補正 ほせい 色補正 しきほせい カラコレ コントラスト contrast くっきり シャープ sharp",
+		"時間 じかん 時刻 じこく タイム time 昼夜 ちゅうや 時間帯 じかんたい 日時 にちじ",
+		"画面 がめん ウィンドウ window 窓 まど 表示 ひょうじ ボタン button 閉じる とじる 開く ひらく 位置 いち",
+		"板 いた ボード board パレット pallet 選択 せんたく 全部の板 ぜんぶのいた 全板",
+		"同時 どうじ 全部 ぜんぶ すべて 全て まとめて 一括 いっかつ all",
+		"コピー copy 複製 ふくせい 他の板 ほかのいた 貼り付け はりつけ ペースト paste",
+		"色違い いろちがい バリエーション variation 別の色 べつのいろ 配色 はいしょく palette カラーパレット",
+		"ツートン 2トーン twotone 重ね かさね 上下 うえした 半分 はんぶん",
+		"赤 あか レッド red 赤い あかい 紅 べに くれない 朱 あけ 赤色 あかいろ",
+		"青 あお ブルー blue 青い あおい 藍 あい 紺 こん 青色 あおいろ",
+		"緑 みどり グリーン green 緑色 みどりいろ 深緑 ふかみどり 若草 わかくさ",
+		"黄 黄色 きいろ イエロー yellow 黄色い きいろい 黄金色",
+		"橙 だいだい オレンジ orange 橙色 だいだいいろ 蜜柑色 みかんいろ",
+		"紫 むらさき パープル purple バイオレット violet 紫色 むらさきいろ",
+		"桃 もも ピンク pink 桃色 ももいろ 薄紅 うすべに",
+		"白 しろ ホワイト white 白い しろい 白色 はくしょく 純白 じゅんぱく",
+		"黒 くろ ブラック black 黒い くろい 黒色 こくしょく 漆黒 しっこく",
+		"灰 はい グレー gray grey 灰色 はいいろ 鼠色 ねずみいろ",
+		"茶 ちゃ ブラウン brown 茶色 ちゃいろ 焦げ茶 こげちゃ",
+		"水色 みずいろ シアン cyan アクア aqua ターコイズ turquoise 空色 そらいろ 青緑 あおみどり",
+		"シェーダー shader シェーダ 描画 びょうが 見た目の仕組み",
+		"模様 もよう パターン pattern 柄 がら 縞 しま ストライプ stripe 水玉 みずたま ドット dot 格子 こうし チェック check 市松 いちまつ 柄物",
+		"素材 そざい マテリアル material テクスチャ texture 質感 しつかん 生地 きじ",
+	}
+	local gWords = {}   -- gWords[組番号] = { そろえた言葉, ... }
+	local gLen = {}     -- gLen[組番号][i] = その言葉の文字数
+	local byWord = {}   -- byWord[そろえた言葉] = { 組番号, ... }
+	for gi, line in ipairs(GROUPS) do
+		local list = {}
+		for w in string.gmatch(line, "%S+") do
+			local s = prepare(w).str
+			-- 1文字のかな (ひ・き など) は、あまりに何にでも当たるので、組に入れない。漢字・英数字の1文字は入れる
+			local c1 = utf8.codepoint(s, 1)
+			if s ~= "" and not (utf8.len(s) == 1 and c1 >= 0x3041 and c1 <= 0x3096) then
+				list[#list + 1] = s
+				byWord[s] = byWord[s] or {}
+				table.insert(byWord[s], gi)
+			end
+		end
+		gWords[gi] = list
+		local lens = {}
+		for i, w in ipairs(list) do lens[i] = utf8.len(w) or 0 end
+		gLen[gi] = lens
+	end
+
+	-- 言葉 qs に当たる組を見つけ、同じ意味の言葉 { 言葉, 重み } を返す
+	local function synonyms(qs, qn)
+		local trig = {}   -- 組番号 → 重み
+		local eq = byWord[qs]
+		if eq then
+			for _, gi in ipairs(eq) do trig[gi] = 1 end
+		end
+		for gi, list in ipairs(gWords) do
+			if not trig[gi] then
+				local lens = gLen[gi]
+				for wi, w in ipairs(list) do
+					local wl = lens[wi]
+					if qn >= 2 and wl > qn and string.sub(w, 1, #qs) == qs then   -- 打っている途中 (ひか → ひかり)
+						trig[gi] = 0.9
+						break
+					elseif wl >= 2 and wl < qn and find(qs, w, 1, true) then      -- 言葉の中に入っている (ネオンの光 → ネオン)
+						trig[gi] = 0.8
+						break
+					end
+				end
+			end
+		end
+		local out, seen = {}, { [qs] = true }
+		for gi, wt in pairs(trig) do
+			for _, w in ipairs(gWords[gi]) do
+				if not seen[w] then
+					seen[w] = true
+					out[#out + 1] = { w, 0.92 * wt }   -- 同じ意味 = ほぼ「ぴったり」(0.9をこえる)。打っている途中・言葉の中に入っている時は、少し下げる
+				end
+			end
+		end
+		return out
+	end
+
+	---------------------------------------------------------------
+	-- つづりの近さ (打ちまちがい)。a, b = 文字コードの並び。cap をこえたら cap+1
+	---------------------------------------------------------------
+	local function editDist(a, b, cap)
+		local na, nb = #a, #b
+		if abs(na - nb) > cap then return cap + 1 end
+		local p2, p1, cur = {}, {}, {}
+		for j = 0, nb do p1[j] = j end
+		for i = 1, na do
+			cur[0] = i
+			local rowMin = i
+			for j = 1, nb do
+				local v = min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + ((a[i] == b[j]) and 0 or 1))
+				if i > 1 and j > 1 and a[i] == b[j - 1] and a[i - 1] == b[j] then v = min(v, p2[j - 2] + 1) end   -- 2文字の入れちがい
+				cur[j] = v
+				if v < rowMin then rowMin = v end
+			end
+			if rowMin > cap then return cap + 1 end
+			p2, p1, cur = p1, cur, p2
+		end
+		return p1[nb]
+	end
+
+	---------------------------------------------------------------
+	-- 採点
+	---------------------------------------------------------------
+	-- 言葉 q (prepare したもの) と、文字 t (prepare したもの) の近さ。0〜1
+	local function plain(q, t)
+		if q.n == 0 or t.n == 0 then return 0 end
+		if t.str == q.str then return 1 end
+		local p = find(t.str, q.str, 1, true)
+		if p == 1 then return 0.97 end
+		if p then return 0.9 end
+		local best = 0
+		if q.n >= 2 and (q.fstr ~= q.str or t.fstr ~= t.str) then   -- 濁点・半濁点のちがいだけなら、近い (るひー → ルビー)
+			local fp = find(t.fstr, q.fstr, 1, true)
+			if fp then best = (fp == 1) and 0.8 or 0.76 end
+		end
+		if q.n >= 2 and t.n >= 2 and q.nb > 0 then   -- 2文字のつながり (「ルビ」「ビー」など) がどれだけ同じか
+			local common = 0
+			for k in pairs(q.bi) do
+				if t.bi[k] then common = common + 1 end
+			end
+			if common > 0 then
+				local cover = common / q.nb
+				local dice = 2 * common / (q.nb + t.nb)
+				best = max(best, 0.86 * (0.7 * cover + 0.3 * dice))
+			end
+		end
+		local uc = 0   -- 1文字ずつ見て、同じ文字がどれだけあるか (いちばん弱い手がかり)
+		for c in pairs(q.uni) do
+			if t.uni[c] then uc = uc + 1 end
+		end
+		if q.nu > 0 then best = max(best, 0.42 * uc / q.nu) end
+		-- つづりが1〜2文字ちがう (glod → gold)。英数字は3文字から。日本語は、1文字ちがうと別の言葉のことが多いので、4文字から (点も低め)
+		if q.n >= 3 and best < 0.74 then
+			local ascii = q.ascii
+			if ascii == nil then
+				ascii = true
+				for _, c in ipairs(q.cps) do
+					if c >= 128 then ascii = false break end
+				end
+				q.ascii = ascii
+			end
+			if ascii or q.n >= 4 then
+				for _, w in ipairs(t.words) do
+					local d = editDist(q.cps, w, 2)
+					if d == 1 then best = max(best, ascii and 0.74 or 0.62)
+					elseif d == 2 and q.n >= 5 then best = max(best, 0.56) end
+				end
+			end
+		end
+		return best
+	end
+
+	-- 検索の言葉を、さがす形にする。空白・全角空白・カンマ・読点で区切って、最大4つの言葉
+	function M.query(text)
+		local raw = tostring(text or "")
+		local Q = { raw = raw, tokens = {}, empty = true }
+		local toks, cur = {}, {}
+		pcall(function()
+			for _, c in utf8.codes(raw) do
+				if c <= 32 or c == 0x3000 or c == 0xA0 or c == 0x2C or c == 0xFF0C or c == 0x3001 then
+					if #cur > 0 then toks[#toks + 1] = table.concat(cur) cur = {} end
+				else
+					cur[#cur + 1] = utf8.char(c)
+				end
+			end
+		end)
+		if #cur > 0 then toks[#toks + 1] = table.concat(cur) end
+		local n = 0
+		for _, tok in ipairs(toks) do
+			local p = prepare(tok)
+			if p.n > 0 and n < 4 then
+				n = n + 1
+				Q.tokens[n] = { p = p, syn = synonyms(p.str, p.n) }
+			end
+		end
+		Q.empty = (n == 0)
+		Q.joined = prepare(raw).str
+		return Q
+	end
+
+	-- 1つの言葉の点
+	local function tokenScore(tk, t)
+		local s = plain(tk.p, t)
+		if s < 0.85 then
+			for _, a in ipairs(tk.syn) do
+				local w = a[2]
+				if w > s then
+					local pos = find(t.str, a[1], 1, true)
+					if pos then
+						local v = (t.str == a[1]) and w or w * 0.98
+						if v > s then s = v end
+					end
+				end
+			end
+		end
+		return s
+	end
+
+	-- 言葉 tk が、x (ひとつの文字 か 文字の一覧) のどれかに、どれだけ当たるか
+	local function bestOf(tk, x)
+		if type(x) == "table" then
+			local b = 0
+			for _, el in ipairs(x) do
+				local v = tokenScore(tk, prepare(el))
+				if v > b then b = v end
+			end
+			return b
+		end
+		return tokenScore(tk, prepare(x))
+	end
+	local MORE_CAP = 0.89   -- 説明・英語名・IDだけに当たったものは、名前に当たったもの (0.9〜1) より下にする
+
+	-- 検索 Q に対する点。text = 名前 (ひとつの文字 か 名前の一覧)。more = 説明など、名前より弱い文字。extra = もう1つの文字 (属する見出しなど)。少しだけ点にいれる
+	function M.score(Q, text, extra, more)
+		if Q.empty then return 0 end
+		local n = #Q.tokens
+		local sum = 0
+		for i = 1, n do
+			local tk = Q.tokens[i]
+			local v = bestOf(tk, text)
+			if more and v < MORE_CAP then
+				local m = bestOf(tk, more)
+				if m > MORE_CAP then m = MORE_CAP end
+				if m > v then v = m end
+			end
+			sum = sum + v
+		end
+		local s = sum / n
+		if n > 1 and s >= 0.9 then s = 1 end
+		if extra and extra ~= "" and s < 0.5 then
+			local e = prepare(extra)
+			local es = 0
+			for i = 1, n do es = es + tokenScore(Q.tokens[i], e) end
+			es = 0.45 * es / n   -- 見出しにだけ当たったものは、「近いもの」としてだけ使う (ぴったりにはしない)
+			if es > s then s = es end
+		end
+		return s
+	end
+
+	---------------------------------------------------------------
+	-- 点から、「出すもの」を決める。scores[i] = i番めの点 (i は画面の並び順)
+	--  ・0.5以上 = ぜんぶ出す (多すぎる時は、点の高い順に maxShow まで)
+	--  ・それより少ない時は、近い順に足して、最低でも need 個は出す (ぴったりがある時は 4個・無い時は 6個)
+	--  ・点がぜんぶ0の時も、画面の並び順の先頭から出す (何も出ない、をなくす)
+	-- 返す値: shown[i] = true/false, info = { best, exact, good, shown, mode }  mode = "exact" | "near" | "weak" | "none"
+	---------------------------------------------------------------
+	local EXACT = 0.88   -- これ以上 = 「見つかった」(名前にふくまれる・同じ意味の言葉・説明にある)
+	function M.pick(scores, maxShow)
+		local n = #scores
+		maxShow = maxShow or 150
+		local order = {}
+		local best, exact, good = 0, 0, 0
+		for i = 1, n do
+			order[i] = i
+			local s = scores[i]
+			if s > best then best = s end
+			if s >= EXACT then exact = exact + 1 end
+			if s >= 0.5 then good = good + 1 end
+		end
+		table.sort(order, function(a, b)
+			if scores[a] ~= scores[b] then return scores[a] > scores[b] end
+			return a < b
+		end)
+		-- 見つかった時は、見つかったものと近いものだけ (足りなければ、少し似ているものを3つまで)。
+		-- 見つからない時は、近いものを必ず出す (0.5未満でも、点の高い順に6つまで。点が全部0なら、画面の先頭から)
+		local need, low
+		if best >= EXACT then need, low = 3, 0.3 else need, low = 6, 0 end
+		local shown = {}
+		local count = 0
+		for _, i in ipairs(order) do
+			local s = scores[i]
+			if count >= maxShow then break end
+			if s >= 0.5 or (count < need and s >= low) then
+				shown[i] = true
+				count = count + 1
+			else
+				break
+			end
+		end
+		local mode = (best >= EXACT) and "exact" or ((best >= 0.5) and "near" or ((best > 0) and "weak" or "none"))
+		return shown, { best = best, exact = exact, good = good, shown = count, mode = mode }
 	end
 
 	return M
@@ -8052,6 +8520,10 @@ local Opt = (function()
 	end
 
 	local function setp(obj, prop, val) pcall(function() obj[prop] = val end) end
+	-- 「シェーダー」タブの草エンジンが、いま見た目を決めている部品 (PS_Grass の目印つき)。素材・半透明の項目はさわらない (選んだシェーダーを優先)
+	local function grassOwned(inst) return inst:GetAttribute("PS_Grass") == true end
+	-- 「高画質化」が自分で作った効果 (PS_Own の目印つき)。ぼかし系・ブルーム・色補正を切る項目でも、これは切らない (軽量化と高画質化を重ねて使えるように)
+	local function ownFx(inst) return inst:GetAttribute("PS_Own") == true end
 
 	---------------------------------------------------------------
 	-- 各項目。one(inst) は1個のインスタンスに対する処理 (全体なぞり・後から増えた物の両方で使う)
@@ -8118,7 +8590,7 @@ local Opt = (function()
 	-- ぼかし・被写界深度・サンレイ (LightingとCameraの下にある)。ブルームと色補正は残す
 	ITEMS.post = {
 		one = function(inst)
-			if POST_CLASS[inst.ClassName] and inst.Enabled then
+			if POST_CLASS[inst.ClassName] and inst.Enabled and not ownFx(inst) then
 				store.post[inst] = true
 				inst.Enabled = false
 			end
@@ -8136,7 +8608,7 @@ local Opt = (function()
 	-- ブルーム(光のにじみ)と色補正。板のネオンの光のにじみも消えるので、「ぼかし系を切る」とは別にしてある
 	ITEMS.bloom = {
 		one = function(inst)
-			if BLOOM_CLASS[inst.ClassName] and inst.Enabled then
+			if BLOOM_CLASS[inst.ClassName] and inst.Enabled and not ownFx(inst) then
 				store.bloom[inst] = true
 				inst.Enabled = false
 			end
@@ -8154,7 +8626,7 @@ local Opt = (function()
 	-- 半透明の部品 (ガラスなど。重なって描くので重い)。見えなくするだけで、当たり判定は変わらない
 	ITEMS.glass = {
 		one = function(inst)
-			if inst:IsA("BasePart") then
+			if inst:IsA("BasePart") and not grassOwned(inst) then
 				local t = inst.Transparency
 				if type(t) == "number" and t > 0 and t < 1 then
 					store.glass[inst] = t
@@ -8309,7 +8781,7 @@ local Opt = (function()
 
 	ITEMS.material = {
 		one = function(inst)
-			if inst:IsA("BasePart") then
+			if inst:IsA("BasePart") and not grassOwned(inst) then
 				local m = inst.Material
 				if m ~= SMOOTH and m ~= NEON and m ~= FFIELD then
 					store.mat[inst] = m
@@ -8463,6 +8935,21 @@ local Opt = (function()
 	end
 	function M.isWanted(key) return desired[key] == true end
 	function M.isBusy() return running end
+
+	-- 草エンジン用の受けわたし。
+	--  take: 「軽量化」が先に変えていた部品の、本当の元の値を受け取る (軽量化は、その部品の元の値を忘れる = あとで勝手に上書きしない)
+	--  reapply: 草を元にもどした部品を、いまの「軽量化」の状態にそろえなおす
+	function M.take(inst)
+		local m, r, g = store.mat[inst], store.refl[inst], store.glass[inst]
+		if m == nil and r == nil and g == nil then return nil end
+		store.mat[inst], store.refl[inst], store.glass[inst] = nil, nil, nil
+		return { Material = m, Reflectance = r, Transparency = g }
+	end
+	function M.reapply(inst)
+		for _, k in ipairs({ "glass", "material" }) do
+			if on[k] then pcall(ITEMS[k].one, inst) end
+		end
+	end
 
 	return M
 end)()
@@ -8747,6 +9234,1483 @@ local UIFX = (function()
 	return M
 end)()
 ---------------------------------------------------------------------
+-- 草・地面エンジン (「シェーダー」タブの中身)
+--  ・対象は workspace.Map.BaseGround の中の「Grass」すべて
+--    (Grass という名前のパーツ / Grass という名前のモデル・フォルダの中のパーツ。あとから増えた草にも自動でつく)
+--  ・色・質感 (シェーダー10種)・素材=模様 (15種) を、この端末の画面だけで変える (サーバー・ほかのプレイヤーには関係しない)
+--  ・変えた物は元の値を覚えておき、元にもどせる (色・素材・反射・透明・MaterialVariant・SurfaceAppearance)
+--  ・Workspace には何も増やさない。水たまり・鏡・きらきらの補助物は、カメラの下 (この端末だけ) に作る
+--  ・1フレームで触る数を区切る (数千個の草があっても固まらない)。何も変えていない間は、毎フレームの処理が1つもつながらない
+---------------------------------------------------------------------
+local Grass = (function()
+	local M = {}
+	local clamp, floor, sin, cos, pi, max, min = math.clamp, math.floor, math.sin, math.cos, math.pi, math.max, math.min
+	local FX_NAME = "PalletGrassFX"
+	local MOBILE = isMobile
+	local PUDDLE_TEX = "rbxasset://textures/particles/smoke_main.dds"
+	local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
+
+	---------------------------------------------------------------
+	-- 一覧データ
+	---------------------------------------------------------------
+	local function C(r, g, b) return Color3.fromRGB(r, g, b) end
+	-- シェーダー (質感) 10種。mat = 素材 / refl = 反射 / trans = 透け / tint+amt = 色をそちらへ寄せる / bright = 明るさの倍率
+	-- puddle = 水たまりの多さ / spark = きらきらの量 / mirror = 鏡 (まわりの物・プレイヤーもうつす) / pulse = 虹色に光る
+	M.SHADERS = {
+		{ id = "smooth", name = "つるつる", icon = "✨", c1 = C(190, 215, 200), c2 = C(90, 130, 105), mat = "SmoothPlastic", refl = 0.22, trans = 0, bright = 1.06,
+			desc = "なめらかで、つるっつるの床。すこしだけ、まわりの光をうつします。" },
+		{ id = "mirror", name = "ミラー", icon = "🔮", c1 = C(205, 225, 245), c2 = C(40, 60, 100), mat = "SmoothPlastic", refl = 0.9, trans = 0.55, tint = C(18, 36, 66), amt = 0.5, mirror = true,
+			desc = "空・まわりの物・プレイヤーを、鏡のようにうつす床です。(物をうつすぶん、すこし重くなります)" },
+		{ id = "puddle", name = "水たまり", icon = "💧", c1 = C(150, 200, 235), c2 = C(55, 95, 140), refl = 0.06, trans = 0, tint = C(70, 85, 70), amt = 0.16, puddle = 1,
+			desc = "ところどころに水たまりができて、空をうつします。" },
+		{ id = "rain", name = "雨あがり", icon = "🌦️", c1 = C(120, 160, 160), c2 = C(45, 70, 80), refl = 0.14, trans = 0, tint = C(50, 66, 62), amt = 0.3, bright = 0.95, puddle = 1.8, spark = 0.25,
+			desc = "雨あがりの、ぬれた地面です。水たまりがたくさんできます。" },
+		{ id = "ice", name = "氷のリンク", icon = "⛸️", c1 = C(225, 245, 255), c2 = C(120, 175, 230), mat = "Ice", refl = 0.4, trans = 0, tint = C(195, 230, 255), amt = 0.5, spark = 0.5,
+			desc = "氷のスケートリンク。青白くて、つるつる光ります。" },
+		{ id = "glass", name = "ガラスの床", icon = "🔷", c1 = C(210, 245, 250), c2 = C(90, 170, 190), mat = "Glass", refl = 0.5, trans = 0.35, tint = C(180, 235, 240), amt = 0.25,
+			desc = "すきとおった、ガラスの床です。" },
+		{ id = "marble", name = "大理石", icon = "🏛️", c1 = C(245, 245, 250), c2 = C(150, 150, 165), mat = "Marble", refl = 0.32, trans = 0, tint = C(235, 235, 240), amt = 0.35,
+			desc = "みがいた大理石のような、つやつやで高級感のある床です。" },
+		{ id = "neon", name = "ネオンの床", icon = "🌈", c1 = C(255, 80, 200), c2 = C(60, 220, 255), mat = "Neon", refl = 0.05, trans = 0, pulse = true,
+			desc = "ネオンのように、虹色にゆっくり光る床です。" },
+		{ id = "snow", name = "雪原", icon = "❄️", c1 = C(255, 255, 255), c2 = C(190, 215, 240), mat = "Snow", refl = 0.06, trans = 0, tint = C(250, 252, 255), amt = 0.8, spark = 1,
+			desc = "まっ白な雪の原っぱ。ダイヤモンドダストがきらきらします。" },
+		{ id = "dew", name = "朝つゆ", icon = "🌅", c1 = C(210, 255, 220), c2 = C(70, 150, 95), refl = 0.1, trans = 0, tint = C(200, 255, 210), amt = 0.12, bright = 1.1, spark = 0.6,
+			desc = "朝つゆにぬれた草。まわりがきらきら光ります。" },
+	}
+	-- 素材 (模様) 15種。enum = Roblox の素材の名前
+	M.MATS = {
+		{ id = "grass", name = "芝", icon = "🌱", enum = "Grass", c1 = C(120, 190, 80), c2 = C(50, 110, 40), desc = "ふつうの芝のもよう。" },
+		{ id = "leafy", name = "草むら", icon = "🌿", enum = "LeafyGrass", c1 = C(90, 170, 70), c2 = C(35, 95, 35), desc = "葉っぱのしげった、ふさふさの草むら。" },
+		{ id = "ground", name = "土", icon = "🌰", enum = "Ground", c1 = C(150, 110, 70), c2 = C(80, 55, 35), desc = "ふみかためた土の地面。" },
+		{ id = "sand", name = "砂", icon = "🏖️", enum = "Sand", c1 = C(235, 215, 150), c2 = C(190, 160, 95), desc = "さらさらの砂。" },
+		{ id = "mud", name = "泥", icon = "🍫", enum = "Mud", c1 = C(130, 95, 65), c2 = C(70, 50, 35), desc = "しめった泥の地面。" },
+		{ id = "cobble", name = "石畳", icon = "🛣️", enum = "Cobblestone", c1 = C(170, 170, 175), c2 = C(95, 95, 105), desc = "ごつごつした石畳の道。" },
+		{ id = "brick", name = "レンガ", icon = "🏠", enum = "Brick", c1 = C(190, 100, 80), c2 = C(115, 55, 45), desc = "赤いレンガをしきつめた床。" },
+		{ id = "rock", name = "岩", icon = "⛰️", enum = "Rock", c1 = C(150, 150, 150), c2 = C(80, 80, 85), desc = "ざらざらした岩はだ。" },
+		{ id = "basalt", name = "玄武岩", icon = "🌋", enum = "Basalt", c1 = C(90, 90, 100), c2 = C(40, 40, 48), desc = "黒っぽい、かたい岩。" },
+		{ id = "marble", name = "大理石", icon = "🏛️", enum = "Marble", c1 = C(245, 245, 250), c2 = C(160, 160, 175), desc = "白いすじの入った大理石。" },
+		{ id = "tile", name = "タイル", icon = "🔲", enum = "CeramicTiles", c1 = C(235, 240, 245), c2 = C(130, 160, 190), desc = "つるつるのタイルばりの床。" },
+		{ id = "wood", name = "木の床", icon = "🌳", enum = "WoodPlanks", c1 = C(200, 150, 95), c2 = C(115, 75, 40), desc = "木の板をならべた床。" },
+		{ id = "snow", name = "雪", icon = "❄️", enum = "Snow", c1 = C(255, 255, 255), c2 = C(195, 215, 240), desc = "ふわふわの雪。" },
+		{ id = "ice", name = "氷", icon = "💠", enum = "Ice", c1 = C(210, 240, 255), c2 = C(110, 170, 225), desc = "つめたい氷。" },
+		{ id = "lava", name = "溶岩", icon = "🔥", enum = "CrackedLava", c1 = C(255, 170, 60), c2 = C(140, 30, 10), desc = "ひびわれた岩のすきまが、赤くもえる溶岩。" },
+	}
+	local SH, MT = {}, {}
+	for _, s in ipairs(M.SHADERS) do SH[s.id] = s end
+	for _, m in ipairs(M.MATS) do MT[m.id] = m end
+	M.SH, M.MT = SH, MT
+
+	local enumCache = {}
+	local function matEnum(name)   -- この Roblox に無い素材は nil (黙って飛ばす)
+		if enumCache[name] == nil then
+			local ok, v = pcall(function() return Enum.Material[name] end)
+			enumCache[name] = (ok and v) or false
+		end
+		return enumCache[name] or nil
+	end
+
+	---------------------------------------------------------------
+	-- 設定 (画面が書きかえる)。ver が増えると、ぜんぶの草をもう一度そろえる
+	---------------------------------------------------------------
+	local function newCfg()
+		return { colorOn = false, h = 0.33, s = 0.55, v = 0.62, keep = 0, var = 0, rainbow = false, rspeed = 0.3,
+			shader = nil, power = 1, puddleAmt = 1, objects = true, spark = true, mat = nil }
+	end
+	local cfg = newCfg()
+	M.cfg = cfg
+	local ver = 1
+	local function shaderDef() return cfg.shader and SH[cfg.shader] or nil end
+	local function isActive() return cfg.colorOn or cfg.rainbow or cfg.shader ~= nil or cfg.mat ~= nil end
+	local function isAnim()
+		local sh = shaderDef()
+		return cfg.rainbow or (sh ~= nil and sh.pulse == true)
+	end
+	M.active, M.animated = isActive, isAnim
+
+	---------------------------------------------------------------
+	-- 草の検知
+	---------------------------------------------------------------
+	local root = nil                    -- workspace.Map.BaseGround
+	local restorePart                   -- (下で作る)
+	local cursor, dcursor = 1, 1        -- 毎フレームの見まわりの位置
+	local list, set, holes = {}, {}, 0  -- 草のパーツ (list = 順番 / set[p] = true)
+	local orig = setmetatable({}, { __mode = "k" })    -- 元の値
+	local held = setmetatable({}, { __mode = "k" })    -- 外した SurfaceAppearance (元の持ち主 -> SurfaceAppearance)
+	local verSeen = setmetatable({}, { __mode = "k" })
+	local hv = setmetatable({}, { __mode = "k" })
+	local origCount = 0
+	local conns = {}
+	local statusAt, statusDirty = 0, false
+	M.onStatus = nil
+
+	local function notifyStatus()
+		statusDirty = true
+	end
+	local function flushStatus(now)
+		if statusDirty and now - statusAt > 0.4 then
+			statusDirty = false
+			statusAt = now
+			local f = M.onStatus
+			if f then pcall(f, M.status()) end
+		end
+	end
+
+	local function isGrassPart(p)   -- p から BaseGround まで上にたどって、「Grass」という名前があるか
+		local a, n = p, 0
+		while a and a ~= root and n < 60 do
+			if a.Name == "Grass" then return true end
+			a = a.Parent
+			n = n + 1
+		end
+		return false
+	end
+	local function addPart(p)
+		if set[p] then return end
+		set[p] = true
+		list[#list + 1] = p
+		notifyStatus()
+	end
+	local function dropPart(p)
+		if not set[p] then return end
+		set[p] = nil
+		holes = holes + 1
+		local o = orig[p]
+		if o then   -- 消える草は、元にもどす必要がない (ただ数を合わせる)
+			orig[p] = nil
+			origCount = origCount - 1
+		end
+		held[p] = nil
+		notifyStatus()
+	end
+	local function disconnectAll()
+		for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+		conns = {}
+	end
+	local function findRoot()
+		local ok, bg = pcall(function()
+			local map = workspace:FindFirstChild("Map")
+			if not map then return nil end
+			return map:FindFirstChild("BaseGround") or map:FindFirstChild("BaseGround", true)
+		end)
+		if ok then return bg end
+		return nil
+	end
+	-- BaseGround を探して、中の草を数える。見つかった数を返す
+	function M.scan()
+		local bg = findRoot()
+		if bg ~= root then
+			disconnectAll()
+			-- 前の BaseGround の草は、元にもどしてから忘れる (もう消えている草は、何も起きない)
+			for _, p in ipairs(list) do
+				if set[p] and orig[p] then pcall(restorePart, p) end
+			end
+			origCount = 0
+			root = bg
+			list, set, holes = {}, {}, 0
+			cursor, dcursor = 1, 1
+			if root then
+				local okA, a = pcall(function() return root.DescendantAdded:Connect(function(d)
+					if d:IsA("BasePart") and isGrassPart(d) then addPart(d) end
+				end) end)
+				if okA and a then conns[#conns + 1] = a end
+				local okB, b = pcall(function() return root.DescendantRemoving:Connect(function(d)
+					if set[d] then dropPart(d) end
+				end) end)
+				if okB and b then conns[#conns + 1] = b end
+			end
+		end
+		if root then
+			local okD, ds = pcall(function() return root:GetDescendants() end)
+			if okD then
+				for _, d in ipairs(ds) do
+					if d:IsA("BasePart") and not set[d] and isGrassPart(d) then addPart(d) end
+				end
+			end
+		end
+		notifyStatus()
+		return #list - holes
+	end
+	function M.count() return #list - holes end
+	function M.status()
+		return { found = root ~= nil, n = #list - holes, root = root and "Map › BaseGround" or nil, active = isActive(),
+			puddles = M.puddleCount and M.puddleCount() or 0, mirrors = M.mirrorCount and M.mirrorCount() or 0 }
+	end
+
+	---------------------------------------------------------------
+	-- 草1つ分の「あるべき見た目」を、元の値と設定から決めて書く
+	---------------------------------------------------------------
+	local function hashPart(p, salt)
+		local key = hv[p]
+		if not key then
+			local x, z = 0, 0
+			local ok, pos = pcall(function() return p.Position end)
+			if ok and pos then x, z = pos.X, pos.Z end
+			key = { x, z }
+			hv[p] = key
+		end
+		local n = sin(key[1] * 12.9898 + key[2] * 78.233 + (salt or 0) * 37.719) * 43758.5453
+		return n - floor(n)
+	end
+	local function wantColor(p, o, sh, now)
+		local c = o.Color
+		local k = cfg
+		if k.colorOn or k.rainbow then
+			local h, s, v = k.h, k.s, k.v
+			if k.rainbow then h = (h + now * k.rspeed * 0.12) % 1 end
+			if k.var > 0.001 then
+				v = clamp(v * (1 + (hashPart(p, 1) - 0.5) * k.var * 0.9), 0, 1)
+				h = (h + (hashPart(p, 2) - 0.5) * k.var * 0.12) % 1
+			end
+			local tgt = Color3.fromHSV(h, s, v)
+			c = (k.keep > 0.001) and tgt:Lerp(o.Color, k.keep) or tgt
+		end
+		if sh then
+			if sh.pulse then
+				local rb = Color3.fromHSV((now * 0.08 + hashPart(p, 3) * 0.3) % 1, 0.78, 0.92)
+				c = c:Lerp(rb, clamp(0.85 * k.power, 0, 1))
+			elseif sh.tint then
+				c = c:Lerp(sh.tint, clamp((sh.amt or 0.3) * k.power, 0, 1))
+			end
+			if sh.bright and sh.bright ~= 1 then
+				local b = 1 + (sh.bright - 1) * k.power
+				c = Color3.new(clamp(c.R * b, 0, 1), clamp(c.G * b, 0, 1), clamp(c.B * b, 0, 1))
+			end
+		end
+		return c
+	end
+	local function diff3(a, b) return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) end
+	local function record(p)
+		local o = orig[p]
+		if o then return o end
+		local ok, o2 = pcall(function() return { Color = p.Color, Material = p.Material, Reflectance = p.Reflectance, Transparency = p.Transparency } end)
+		if not ok or not o2 then return nil end
+		pcall(function() o2.Variant = p.MaterialVariant end)
+		if Opt and Opt.take then   -- 「軽量化」が先に変えていたら、その前の本当の値を元の値にする (軽量化はその部品を忘れる)
+			local okT, pr = pcall(Opt.take, p)
+			if okT and pr then
+				if pr.Material ~= nil then o2.Material = pr.Material end
+				if pr.Reflectance ~= nil then o2.Reflectance = pr.Reflectance end
+				if pr.Transparency ~= nil then o2.Transparency = pr.Transparency end
+			end
+		end
+		pcall(function() p:SetAttribute("PS_Grass", true) end)   -- 「軽量化」の素材・半透明の項目が、この部品をさわらないための目印
+		orig[p] = o2
+		origCount = origCount + 1
+		return o2
+	end
+	restorePart = function(p)
+		local o = orig[p]
+		if not o then return end
+		pcall(function()
+			p.Color, p.Material, p.Reflectance, p.Transparency = o.Color, o.Material, o.Reflectance, o.Transparency
+			if o.Variant ~= nil and p.MaterialVariant ~= o.Variant then p.MaterialVariant = o.Variant end
+		end)
+		local sa = held[p]
+		if sa then
+			pcall(function() sa.Parent = p end)
+			held[p] = nil
+		end
+		pcall(function() p:SetAttribute("PS_Grass", nil) end)
+		orig[p] = nil
+		origCount = origCount - 1
+		if Opt and Opt.reapply then pcall(Opt.reapply, p) end   -- 「軽量化」がONなら、その状態にそろえなおす
+	end
+	-- 1つの草をそろえる。書いたら true
+	local function sync(p, now)
+		if not set[p] then return false end
+		local okParent = pcall(function() return p.Parent end)
+		if not okParent or p.Parent == nil then
+			dropPart(p)
+			return false
+		end
+		if not isActive() then
+			if orig[p] then restorePart(p) return true end
+			return false
+		end
+		local o = record(p)
+		if not o then return false end
+		local sh = shaderDef()
+		local wrote = false
+		local c = wantColor(p, o, sh, now)
+		local mat = o.Material
+		if cfg.mat and MT[cfg.mat] then
+			mat = matEnum(MT[cfg.mat].enum) or mat
+		elseif sh and sh.mat then
+			mat = matEnum(sh.mat) or mat
+		end
+		local needDetach = cfg.colorOn or cfg.rainbow or cfg.mat ~= nil or (sh ~= nil and (sh.mat ~= nil or sh.pulse == true))
+		local refl = o.Reflectance
+		if sh and sh.refl then refl = max(refl, clamp(sh.refl * cfg.power, 0, 1)) end
+		local tr = o.Transparency
+		if sh and sh.trans and sh.trans > 0 and not (sh.mirror and not cfg.objects) then tr = max(tr, clamp(sh.trans * cfg.power, 0, 0.95)) end
+		pcall(function()
+			if diff3(p.Color, c) > 0.003 then p.Color = c wrote = true end
+			if p.Material ~= mat then
+				p.Material = mat
+				wrote = true
+				if o.Variant and o.Variant ~= "" then p.MaterialVariant = "" end   -- (MaterialVariant があると、素材を変えても見た目が変わらない)
+			end
+			if math.abs(p.Reflectance - refl) > 0.004 then p.Reflectance = refl wrote = true end
+			if math.abs(p.Transparency - tr) > 0.004 then p.Transparency = tr wrote = true end
+			if needDetach and not held[p] then   -- SurfaceAppearance (画像の模様) があると、色・素材が見えない。変えている間だけ外す
+				local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+				if sa then held[p] = sa sa.Parent = nil wrote = true end
+			end
+		end)
+		return wrote
+	end
+	M._sync = sync
+
+	---------------------------------------------------------------
+	-- 毎フレームの係 (何も変えていない間は、つながらない)
+	---------------------------------------------------------------
+	local RunService = game:GetService("RunService")
+	local conn = nil
+	local function compact()
+		if holes < 48 and holes * 4 < #list then return end
+		local nl = {}
+		for _, p in ipairs(list) do
+			if set[p] then nl[#nl + 1] = p end
+		end
+		list, holes = nl, 0
+		cursor, dcursor = 1, 1
+	end
+	local function burstN() return MOBILE and 90 or 220 end
+	local function animN() return MOBILE and 50 or 110 end
+	local fx   -- 補助物 (水たまり・鏡・きらきら)。下で作る
+	local rescanAt = 0
+	local errCount, errShown = 0, false
+	local function oops(where, err)   -- 1つ失敗しても、画面全体が止まらない。最初の1回だけ知らせる (毎フレームは出さない)
+		errCount = errCount + 1
+		if not errShown then
+			errShown = true
+			warn("[PalletStudio] 草(" .. where .. "): " .. tostring(err))
+		end
+	end
+	local function tick(dt)
+		local now = os.clock()
+		-- 草がまだ見つからない / 作りなおされた時は、ときどきさがしなおす
+		if (root == nil or root.Parent == nil) and now >= rescanAt then
+			rescanAt = now + 2
+			M.scan()
+		end
+		local okMain, errMain = pcall(function()
+		local L = #list
+		if L > 0 then
+			-- ① まだそろえていない草 (設定を変えた直後・あとから増えた草) と、動く色の草
+			local anim = isAnim()
+			local budget = anim and animN() or burstN()
+			local done, scanned, cap = 0, 0, L * 2 + 8
+			while done < budget and scanned < cap do
+				if cursor > #list then
+					cursor = 1
+					compact()
+					if not isActive() then   -- 元にもどす仕事の残りを数えなおす (消えた草の数のずれで、止まらなくならないように)
+						local n = 0
+						for _, q in ipairs(list) do
+							if set[q] and orig[q] then n = n + 1 end
+						end
+						origCount = n
+					end
+					if #list == 0 then break end
+				end
+				local p = list[cursor]
+				cursor = cursor + 1
+				scanned = scanned + 1
+				if p and set[p] and (anim or verSeen[p] ~= ver) then
+					local ok = pcall(sync, p, now)
+					if ok then verSeen[p] = ver end
+					done = done + 1
+				end
+			end
+			-- ② ほかの人 (ゲームや「軽量化」) に変えられていないか、少しずつ見まわる
+			if not anim and isActive() then
+				for _ = 1, 8 do
+					if dcursor > #list then dcursor = 1 end
+					local p = list[dcursor]
+					dcursor = dcursor + 1
+					if p and set[p] and verSeen[p] == ver then pcall(sync, p, now) end
+				end
+			end
+		end
+		end)
+		if not okMain then oops("そろえる", errMain) end
+		if fx and errCount < 20 then
+			local okFx, errFx = pcall(fx.tick, now, dt)
+			if not okFx then
+				oops("補助物", errFx)
+				if errCount >= 20 then pcall(fx.clear) end   -- 何度も失敗する時は、補助物 (水たまり・鏡・きらきら) だけ、あきらめる
+			end
+		end
+		flushStatus(now)
+		-- 元にもどす仕事が終わって、動かすものも無いなら、毎フレームの処理をやめる
+		local busy = false
+		if fx then
+			local okB, bb = pcall(fx.busy)
+			busy = okB and bb or false
+		end
+		if not isActive() and origCount <= 0 and not busy then
+			if conn then conn:Disconnect() conn = nil end
+		end
+	end
+	local function wake()
+		if root == nil then M.scan() end
+		if not conn then conn = RunService.Heartbeat:Connect(tick) end
+	end
+	local function changed()
+		ver = ver + 1   -- (見まわりの位置はもどさない: スライダーを動かし続けても、草が順番に新しい値へ変わっていく)
+		wake()
+		if fx then fx.dirty() end
+		notifyStatus()
+	end
+	function M.running() return conn ~= nil end
+
+	---------------------------------------------------------------
+	-- 画面から呼ぶ窓口
+	---------------------------------------------------------------
+	function M.setColorOn(v) cfg.colorOn = v and true or false changed() end
+	function M.setHSV(h, s, v)
+		if h then cfg.h = h end
+		if s then cfg.s = s end
+		if v then cfg.v = v end
+		changed()
+	end
+	function M.setKeep(x) cfg.keep = clamp(x, 0, 1) changed() end
+	function M.setVar(x) cfg.var = clamp(x, 0, 1) changed() end
+	function M.setRainbow(on, speed)
+		cfg.rainbow = on and true or false
+		if speed then cfg.rspeed = clamp(speed, 0, 2) end
+		changed()
+	end
+	function M.setShader(id)
+		if id ~= nil and not SH[id] then return false end
+		cfg.shader = id
+		changed()
+		return true
+	end
+	function M.setPower(x) cfg.power = clamp(x, 0, 1.5) changed() end
+	function M.setPuddleAmt(x) cfg.puddleAmt = clamp(x, 0, 2) changed() end
+	function M.setObjects(on) cfg.objects = on and true or false changed() end
+	function M.setSpark(on) cfg.spark = on and true or false changed() end
+	function M.setMat(id)
+		if id ~= nil and not MT[id] then return false end
+		if id ~= nil and not matEnum(MT[id].enum) then return false, "none" end   -- この Roblox にはない素材
+		cfg.mat = id
+		changed()
+		return true
+	end
+	function M.resetColor()
+		cfg.colorOn, cfg.rainbow, cfg.keep, cfg.var = false, false, 0, 0
+		changed()
+	end
+	function M.resetShader() cfg.shader = nil changed() end
+	function M.resetMat() cfg.mat = nil changed() end
+	function M.resetAll()
+		for k, v in pairs(newCfg()) do cfg[k] = v end
+		cfg.shader, cfg.mat = nil, nil
+		changed()
+	end
+	-- 草を、いますぐ元にもどす (本体を閉じる時など。少しずつではなく、一気に)
+	function M.restoreNow()
+		for _, p in ipairs(list) do
+			if set[p] and orig[p] then restorePart(p) end
+		end
+		if fx then fx.clear() end
+	end
+
+	---------------------------------------------------------------
+	-- 補助物: 水たまり / きらきら / 鏡 (カメラの下 = この端末だけ。Workspace には何も増やさない)
+	---------------------------------------------------------------
+	fx = (function()
+		local F = {}
+		local folder = nil
+		local nextAt = 0
+		local cells, active, pool = {}, {}, {}
+		local ground = nil       -- 草の地面の高さ (プレイヤーの足もと)
+		local center = nil
+		local rayParams = nil
+		local spark = nil
+		local mir = { clones = {}, last = {}, parts = {}, n = 0, nextScan = 0, frame = 0 }
+		local CELL = 16
+		local function R() return MOBILE and 56 or 96 end
+		local function maxPuddles() return MOBILE and 16 or 34 end
+		local function maxMirror() return MOBILE and 40 or 110 end
+		local function mirrorR() return MOBILE and 36 or 64 end
+
+		local function ensureFolder()
+			local cam = workspace.CurrentCamera
+			if folder and cam and folder.Parent == cam then return folder end
+			if folder then pcall(function() folder:Destroy() end) end   -- カメラが入れかわった時は、前のカメラの下の物を片づける
+			folder = nil
+			if not cam then return nil end
+			local old = cam:FindFirstChild(FX_NAME)
+			if old then pcall(function() old:Destroy() end) end
+			folder = Instance.new("Folder")
+			folder.Name = FX_NAME
+			folder.Parent = cam
+			pool, active, cells, mir.clones, mir.last, mir.parts, mir.n = {}, {}, {}, {}, {}, {}, 0
+			spark = nil
+			return folder
+		end
+		local function wantPuddle()
+			local sh = shaderDef()
+			return sh ~= nil and (sh.puddle or 0) > 0 and cfg.puddleAmt > 0.01
+		end
+		local function wantSpark()
+			local sh = shaderDef()
+			return sh ~= nil and (sh.spark or 0) > 0 and cfg.spark
+		end
+		local function wantMirror()
+			local sh = shaderDef()
+			return sh ~= nil and sh.mirror == true and cfg.objects
+		end
+		function F.busy() return folder ~= nil and (#folder:GetChildren() > 0) end
+		function F.dirty() nextAt = 0 end
+
+		local function focusPos()
+			local ch = lp and lp.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			if hrp then return hrp.Position end
+			local cam = workspace.CurrentCamera
+			if cam then return cam.CFrame.Position end
+			return nil
+		end
+		-- 草の上に、真下へ光線を飛ばす。(草にあたった時だけ 高さ・向きを返す)
+		local function rayDown(x, y, z)
+			if not root then return nil end
+			if not rayParams then
+				local ok, rp = pcall(function()
+					local p = RaycastParams.new()
+					p.FilterType = Enum.RaycastFilterType.Include
+					return p
+				end)
+				if not ok then return nil end
+				rayParams = rp
+			end
+			pcall(function() rayParams.FilterDescendantsInstances = { root } end)
+			local ok, hit = pcall(function() return workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, -160, 0), rayParams) end)
+			if ok and hit and hit.Instance and set[hit.Instance] and hit.Normal.Y > 0.88 then return hit.Position.Y, hit.Instance end
+			return nil
+		end
+
+		-- ===== 水たまり =====
+		local function newDisc(name)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Shape = Enum.PartType.Cylinder
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+			p.Material = Enum.Material.Glass
+			return p
+		end
+		local function acquire()
+			local pd = table.remove(pool)
+			if pd then return pd end
+			local fld = ensureFolder()
+			if not fld then return nil end
+			pd = { main = newDisc("Puddle"), edge = newDisc("PuddleEdge") }
+			pd.main.Parent, pd.edge.Parent = fld, fld
+			return pd
+		end
+		local function release(key)
+			local pd = active[key]
+			if not pd then return end
+			active[key] = nil
+			pd.main.Transparency, pd.edge.Transparency = 1, 1
+			pd.main.CFrame = CFrame.new(0, -5000, 0)
+			pd.edge.CFrame = CFrame.new(0, -5000, 0)
+			pool[#pool + 1] = pd
+		end
+		local function h2(ix, iz, salt)
+			local n = sin(ix * 127.1 + iz * 311.7 + salt * 74.7) * 43758.5453
+			return n - floor(n)
+		end
+		local function place(pd, x, y, z, rad, rat, ang, dark)
+			local wide, deep = rad * 2, rad * 2 * rat
+			local cf = CFrame.new(x, y + 0.03, z) * CFrame.Angles(0, ang, 0) * CFrame.Angles(0, 0, pi / 2)
+			pd.main.Size = Vector3.new(0.05, wide, deep)
+			pd.main.CFrame = cf
+			pd.main.Color = dark
+			pd.main.Reflectance = 0.7
+			pd.main.Transparency = 0.34
+			pd.edge.Size = Vector3.new(0.04, wide * 1.3, deep * 1.3)
+			pd.edge.CFrame = CFrame.new(x, y + 0.02, z) * CFrame.Angles(0, ang, 0) * CFrame.Angles(0, 0, pi / 2)
+			pd.edge.Color = dark:Lerp(Color3.new(0.3, 0.3, 0.3), 0.35)
+			pd.edge.Reflectance = 0.3
+			pd.edge.Transparency = 0.82
+			pd.t0 = h2(x, z, 9) * 6.28
+		end
+		local function updatePuddles(now)
+			local sh = shaderDef()
+			local amt = (sh and sh.puddle or 0) * cfg.puddleAmt
+			local c = center
+			if not c or amt <= 0.01 then
+				for k in pairs(active) do release(k) end
+				return
+			end
+			local rr = R()
+			local cx, cz = floor(c.X / CELL), floor(c.Z / CELL)
+			local rc = math.ceil(rr / CELL)
+			local prob = clamp(0.2 * amt, 0, 0.8)
+			local rays = 0
+			local want = {}
+			for ix = cx - rc, cx + rc do
+				for iz = cz - rc, cz + rc do
+					local mx, mz = (ix + 0.5) * CELL, (iz + 0.5) * CELL
+					local dx, dz = mx - c.X, mz - c.Z
+					if dx * dx + dz * dz <= rr * rr and h2(ix, iz, 1) < prob then
+						local key = ix .. "," .. iz
+						want[key] = { ix, iz, mx, mz }
+					end
+				end
+			end
+			for key in pairs(active) do
+				if not want[key] then release(key) end
+			end
+			local cnt = 0
+			for _ in pairs(active) do cnt = cnt + 1 end
+			local cap = maxPuddles()
+			for key, w in pairs(want) do
+				if not active[key] and cnt < cap and rays < 8 then
+					local info = cells[key]
+					if info == nil then
+						rays = rays + 1
+						local jx = (h2(w[1], w[2], 2) - 0.5) * (CELL - 8)
+						local jz = (h2(w[1], w[2], 3) - 0.5) * (CELL - 8)
+						local y = rayDown(w[3] + jx, (ground or c.Y) + 40, w[4] + jz)
+						info = y and { ok = true, x = w[3] + jx, y = y, z = w[4] + jz } or { ok = false }
+						cells[key] = info
+					end
+					if info.ok then
+						local pd = acquire()
+						if pd then
+							local rad = 1.8 + h2(w[1], w[2], 4) * 3.6
+							local dark = sh.id == "rain" and Color3.fromRGB(38, 62, 80) or Color3.fromRGB(52, 92, 132)
+							place(pd, info.x, info.y, info.z, rad, 0.6 + 0.4 * h2(w[1], w[2], 5), h2(w[1], w[2], 6) * pi, dark)
+							active[key] = pd
+							cnt = cnt + 1
+						end
+					end
+				end
+			end
+		end
+		local function pulsePuddles(now)
+			for _, pd in pairs(active) do
+				local s = sin(now * 1.6 + pd.t0)
+				pd.main.Transparency = 0.34 + 0.05 * s
+				pd.main.Reflectance = 0.7 + 0.1 * s
+			end
+		end
+
+		-- ===== きらきら =====
+		local function updateSpark(now)
+			local sh = shaderDef()
+			local amt = wantSpark() and sh.spark or 0
+			if amt <= 0 or not center then
+				if spark then spark.em.Rate = 0 end
+				return
+			end
+			local fld = ensureFolder()
+			if not fld then return end
+			if not spark or not spark.part.Parent then
+				local p = Instance.new("Part")
+				p.Name = "Sparkle"
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+				p.Transparency = 1
+				p.Size = Vector3.new(2 * R() * 0.7, 0.2, 2 * R() * 0.7)
+				local em = Instance.new("ParticleEmitter")
+				em.Texture = SPARK_TEX
+				em.LightEmission = 1
+				em.Lifetime = NumberRange.new(0.5, 1.2)
+				em.Speed = NumberRange.new(0, 0)
+				em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 0) })
+				em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.15), NumberSequenceKeypoint.new(1, 1) })
+				em.Rotation = NumberRange.new(0, 360)
+				em.Rate = 0
+				pcall(function() em.Shape = Enum.ParticleEmitterShape.Box end)
+				pcall(function() em.LightInfluence = 0 end)
+				em.Parent = p
+				p.Parent = fld
+				spark = { part = p, em = em }
+			end
+			local y = (ground or center.Y - 3) + 0.25
+			spark.part.CFrame = CFrame.new(center.X, y, center.Z)
+			local col = (sh.id == "ice" or sh.id == "snow") and Color3.fromRGB(215, 240, 255) or ((sh.id == "dew" or sh.id == "rain") and Color3.fromRGB(235, 255, 240) or Color3.new(1, 1, 1))
+			spark.em.Color = ColorSequence.new(col)
+			spark.em.Rate = floor((MOBILE and 40 or 110) * amt * clamp(cfg.power, 0.2, 1.5))
+		end
+
+		-- ===== 鏡 (まわりの物・プレイヤーを、地面より下に上下さかさまにうつす) =====
+		-- 鏡の面 (高さ H) で反転した位置・向き。左右の向きだけ反転して、本物の回転 (右手系) にする
+		function F.mirrorCF(cf, H)
+			local pos = cf.Position
+			local r, u, b = cf.RightVector, cf.UpVector, -cf.LookVector
+			return CFrame.fromMatrix(Vector3.new(pos.X, 2 * H - pos.Y, pos.Z),
+				Vector3.new(-r.X, r.Y, -r.Z), Vector3.new(u.X, -u.Y, u.Z), Vector3.new(b.X, -b.Y, b.Z))
+		end
+		local KEEP = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true, FileMesh = true, Decal = true, Texture = true, SurfaceAppearance = true }
+		local function cloneOf(real)
+			local ok, c = pcall(function() return real:Clone() end)
+			if not ok or not c then
+				pcall(function() real.Archivable = true end)
+				ok, c = pcall(function() return real:Clone() end)
+			end
+			if not ok or not c then return nil end
+			for _, ch in ipairs(c:GetChildren()) do
+				if not KEEP[ch.ClassName] then pcall(function() ch:Destroy() end) end
+			end
+			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = true, false, false, false, false, true
+			return c
+		end
+		local function dropMirror(real)
+			local c = mir.clones[real]
+			if c then pcall(function() c:Destroy() end) end
+			mir.clones[real], mir.last[real] = nil, nil
+			mir.n = mir.n - 1
+		end
+		local function clearMirror()
+			for real in pairs(mir.clones) do dropMirror(real) end
+			mir.parts = {}
+			mir.n = 0
+		end
+		local function scanMirror(now)
+			local c = center
+			if not c or not ground then return end
+			local fld = ensureFolder()
+			if not fld then return end
+			local pick, seen = {}, {}
+			local skip = { fld }
+			if root then skip[#skip + 1] = root end
+			local chars = {}
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local ch = pl.Character
+				if ch then
+					chars[#chars + 1] = ch
+					for _, d in ipairs(ch:GetDescendants()) do
+						if d:IsA("BasePart") and d.Transparency < 0.95 and (d.Position - c).Magnitude < 150 then pick[#pick + 1] = d end
+					end
+				end
+			end
+			for _, ch in ipairs(chars) do skip[#skip + 1] = ch end
+			local ok, parts = pcall(function()
+				local op = OverlapParams.new()
+				op.FilterType = Enum.RaycastFilterType.Exclude
+				op.FilterDescendantsInstances = skip
+				return workspace:GetPartBoundsInRadius(c, mirrorR(), op)
+			end)
+			if ok and parts then
+				local near = {}
+				for _, d in ipairs(parts) do
+					if d:IsA("BasePart") and d.Transparency < 0.95 and d.Size.Magnitude < 90 then near[#near + 1] = d end
+				end
+				table.sort(near, function(a, b) return (a.Position - c).Magnitude < (b.Position - c).Magnitude end)
+				for _, d in ipairs(near) do pick[#pick + 1] = d end
+			end
+			local cap = maxMirror()
+			local keep = {}
+			for i = 1, min(#pick, cap) do keep[pick[i]] = true end
+			for real in pairs(mir.clones) do
+				if not keep[real] or not real.Parent then dropMirror(real) end
+			end
+			for real in pairs(keep) do
+				if not mir.clones[real] then
+					local cl = cloneOf(real)
+					if cl then
+						cl.Parent = fld
+						mir.clones[real] = cl
+						mir.n = mir.n + 1
+					end
+				end
+			end
+		end
+		local function followMirror()
+			if not ground then return end
+			mir.frame = mir.frame + 1
+			for real, cl in pairs(mir.clones) do
+				local ok, cf = pcall(function() return real.CFrame end)
+				if ok and cf ~= mir.last[real] then
+					mir.last[real] = cf
+					cl.CFrame = F.mirrorCF(cf, ground)
+				end
+			end
+		end
+		function M.mirrorCount() return mir.n end
+		function M.puddleCount() local n = 0 for _ in pairs(active) do n = n + 1 end return n end
+
+		function F.clear()
+			for k in pairs(active) do release(k) end
+			clearMirror()
+			if folder then pcall(function() folder:Destroy() end) end
+			folder, spark, pool, active, cells = nil, nil, {}, {}, {}
+		end
+		-- 毎フレーム
+		function F.tick(now, dt)
+			local needP, needS, needM = wantPuddle(), wantSpark(), wantMirror()
+			if not (needP or needS or needM) then
+				if folder then F.clear() end
+				return
+			end
+			if now >= nextAt then
+				nextAt = now + 0.3
+				center = focusPos()
+				if center then
+					local gy = rayDown(center.X, center.Y + 6, center.Z)
+					if gy then ground = gy end
+				end
+				if needP then updatePuddles(now) else for k in pairs(active) do release(k) end end
+				if needS then updateSpark(now) elseif spark then spark.em.Rate = 0 end
+				if needM then
+					if now >= mir.nextScan then mir.nextScan = now + 1 scanMirror(now) end
+				elseif mir.n > 0 then
+					clearMirror()
+				end
+			end
+			if needP then pulsePuddles(now) end
+			if needM then followMirror() end
+		end
+		return F
+	end)()
+	M._fx = fx
+
+	-- テスト用: 毎フレームの処理を1回よぶ
+	function M._tick(dt) tick(dt or 1 / 60) end
+	function M._reset() M.resetAll() end
+	return M
+end)()
+---------------------------------------------------------------------
+-- 高画質化エンジン (「その他」の中の「高画質化」ページの中身)
+--  ・目的は「軽くて、きれい」。ロブロックス本体の画質が低い (1〜3) 時でも効くものを中心にする
+--      色の補正 (どの画質でも効く) / つや・反射・明るさ / 画面のふちを少し暗く / 足もとのやわらかい影
+--    ブルーム・太陽の筋は、ロブロックス本体の画質が高い時だけ画面に出る (低い時は、ロブロックスの仕様で出ない)
+--  ・効果の部品は、カメラの下 (この端末だけ) に作る。「背景」ページ (空の設定) の部品とはぶつからない。「軽量化」とも同時に使える (PS_Own の目印)
+--  ・変えた値は元の値を覚えておき、OFFで元にもどす。何もONにしていない間は、毎フレームの処理が1つもつながらない
+--  ・ONにした直後、重くなりそうな項目を1つずつ足して FPS の落ち方を見て、落ちすぎる項目は自動でOFFにする (おすすめ)
+---------------------------------------------------------------------
+local HQ = (function()
+	local M = {}
+	local clamp, floor, max, min, sin, cos, pi = math.clamp, math.floor, math.max, math.min, math.sin, math.cos, math.pi
+	local Lighting = game:GetService("Lighting")
+	local RunService = game:GetService("RunService")
+	local MOBILE = isMobile
+	local WHITE = Color3.new(1, 1, 1)
+	local function RGB(r, g, b) return Color3.fromRGB(r, g, b) end
+
+	---------------------------------------------------------------
+	-- 一覧データ
+	---------------------------------------------------------------
+	-- しあがりのタイプ。b = 明るさ / c = コントラスト / s = 彩度 / tint = 色あい / exp = ぜんたいの明るさ
+	M.LOOKS = {
+		{ id = "natural", name = "自然", icon = "🌿", b = 0.00, c = 0.07, s = 0.10, tint = RGB(255, 252, 246), exp = 0.00, desc = "見たままの色で、すこしだけくっきり。" },
+		{ id = "vivid", name = "あざやか", icon = "🌈", b = 0.00, c = 0.12, s = 0.30, tint = RGB(255, 255, 255), exp = 0.10, desc = "色をこく、あざやかに。" },
+		{ id = "warm", name = "あたたかい", icon = "🌇", b = 0.01, c = 0.09, s = 0.16, tint = RGB(255, 232, 205), exp = 0.10, desc = "夕方のような、あたたかい色あい。" },
+		{ id = "cool", name = "すずしい", icon = "❄️", b = 0.00, c = 0.09, s = 0.12, tint = RGB(214, 234, 255), exp = 0.00, desc = "すずしげな、青みのある色あい。" },
+		{ id = "cinema", name = "シネマ", icon = "🎬", b = -0.01, c = 0.20, s = 0.06, tint = RGB(255, 243, 228), exp = 0.00, desc = "映画のように、しっとり、くっきり。" },
+	}
+	-- 項目。name は画面に出る名前
+	M.ITEMS = {
+		{ id = "color", name = "色をくっきり・あざやかに", desc = "画面の色の濃さ・くっきりさを上げます。どの画質でも効いて、ほとんど重くなりません。" },
+		{ id = "shine", name = "つや・反射を強く", desc = "空の映り込みと、ぜんたいの明るさを少し上げて、金属やつるつるの物をきれいに見せます。" },
+		{ id = "bloom", name = "光のにじみ (ブルーム)", desc = "明るい所がふんわり光ります。ロブロックス本体の画質が高い時だけ出ます。" },
+		{ id = "rays", name = "太陽の光の筋", desc = "太陽のまわりに光の筋が出ます。画質が高いPCだけで出ます。" },
+		{ id = "vignette", name = "ふちを少し暗く", desc = "画面のまわりをうすく暗くして、真ん中を目立たせます。どの画質でも出て、とても軽いです。" },
+		{ id = "shadow", name = "足もとのやわらかい影", desc = "キャラクターと板の足もとに、まるい影をつけます。本物の影が出ない低画質で、特に効きます。" },
+		{ id = "mats", name = "新しい素材の見た目 (2022)", desc = "ロブロックスの新しい素材の見た目にします。板の見た目も、すこし変わることがあります。" },
+	}
+	-- おまかせ (押すと、つよさと項目が、まとめて入る)
+	M.PRESETS = {
+		{ id = "light", name = "かるい", level = 0.8, color = true, shine = true, bloom = false, rays = false, vignette = false, shadow = false },
+		{ id = "normal", name = "ふつう", level = 1, color = true, shine = true, bloom = true, rays = true, vignette = false, shadow = true },
+		{ id = "best", name = "ばっちり", level = 1.2, color = true, shine = true, bloom = true, rays = true, vignette = true, shadow = true },
+	}
+	local LOOK = {}
+	for _, l in ipairs(M.LOOKS) do LOOK[l.id] = l end
+	local ITEM = {}
+	for _, it in ipairs(M.ITEMS) do ITEM[it.id] = it end
+	M.ITEM = ITEM
+	local HEAVY = { "bloom", "rays", "vignette", "shadow" }   -- FPS を見て、落ちすぎたら自動でOFFにする項目 (この順に1つずつ足して測る)
+
+	---------------------------------------------------------------
+	-- 設定
+	---------------------------------------------------------------
+	local function newCfg()
+		return { on = false, level = 1, look = "natural", color = true, shine = true, bloom = true, rays = true, vignette = false, shadow = true, mats = false, auto = true }
+	end
+	local cfg = newCfg()
+	M.cfg = cfg
+	local autoOff = {}      -- 自動でOFFにした項目 { bloom = true }
+	local hold = {}         -- 測っている間だけ、まだ足していない項目
+	local fx = {}           -- 作った効果 { color = ColorCorrectionEffect, bloom = ..., rays = ... }
+	local saves = {}        -- 元の値
+	local shown = {}        -- 最後に書いた値 (同じ値は書かない)
+	M.onStatus = nil
+	local statusAt, statusDirty = 0, false
+	-- 画面への知らせ。0.3秒に1回まで (force なら、すぐ)。まだ知らせていない変化は、つぎの tick か、止まる時に送る
+	local function flushStatus(force)
+		if not statusDirty then return end
+		local now = os.clock()
+		if not force and now - statusAt < 0.3 then return end
+		statusDirty = false
+		statusAt = now
+		local f = M.onStatus
+		if f then pcall(f, M.status()) end
+	end
+	local function notify() statusDirty = true flushStatus(false) end
+
+	local function active(id)   -- 項目 id が、いま実際に効いているか
+		return cfg.on and cfg[id] == true and not autoOff[id] and not hold[id]
+	end
+	M.active = active
+
+	local function cam()
+		local ok, c = pcall(function() return workspace.CurrentCamera end)
+		if ok and c then return c end
+		return nil
+	end
+	local function setp(o, p, v)
+		pcall(function()
+			local old = o[p]
+			if typeof(v) == "Color3" then
+				if typeof(old) ~= "Color3" or math.abs(old.R - v.R) + math.abs(old.G - v.G) + math.abs(old.B - v.B) > 0.002 then o[p] = v end
+			elseif type(v) == "number" then
+				if type(old) ~= "number" or math.abs(old - v) > 0.0005 then o[p] = v end
+			elseif old ~= v then
+				o[p] = v
+			end
+		end)
+	end
+
+	-- ロブロックス本体の画質 (1〜10)。「自動」や調べられない時は nil
+	function M.qualityLevel()
+		local ok, v = pcall(function() return settings().Rendering.QualityLevel.Value end)
+		if ok and type(v) == "number" and v >= 1 then return v end
+		return nil
+	end
+
+	---------------------------------------------------------------
+	-- 効果の部品 (カメラの下)
+	---------------------------------------------------------------
+	local function ensureFx(key, class, name)
+		local c = cam()
+		local o = fx[key]
+		if o and c then
+			local okP, par = pcall(function() return o.Parent end)
+			if okP and par == c then return o end
+		end
+		if o then pcall(function() o:Destroy() end) end
+		fx[key] = nil
+		if not c then return nil end
+		local ok, n = pcall(function()
+			local x = Instance.new(class)
+			x.Name = name
+			x:SetAttribute("PS_Own", true)   -- 「軽量化」の「ぼかし系・ブルーム・色補正を切る」に切られないための目印
+			x.Parent = c
+			return x
+		end)
+		if ok and n then
+			fx[key] = n
+			return n
+		end
+		return nil
+	end
+	local function dropFx(key)
+		local o = fx[key]
+		if o then pcall(function() o:Destroy() end) end
+		fx[key] = nil
+	end
+
+	local function applyColor()
+		if active("color") then
+			local o = ensureFx("color", "ColorCorrectionEffect", "PalletHQ_Color")
+			if o then
+				local L, k = LOOK[cfg.look] or M.LOOKS[1], cfg.level
+				setp(o, "Enabled", true)
+				setp(o, "Brightness", clamp(L.b * k, -0.2, 0.2))
+				setp(o, "Contrast", clamp(L.c * k, -0.3, 0.45))
+				setp(o, "Saturation", clamp(L.s * k, -0.3, 0.65))
+				setp(o, "TintColor", WHITE:Lerp(L.tint, clamp(k, 0, 1)))
+			end
+		else
+			dropFx("color")
+		end
+	end
+	local function applyBloom()
+		if active("bloom") then
+			local o = ensureFx("bloom", "BloomEffect", "PalletHQ_Bloom")
+			if o then
+				setp(o, "Enabled", true)
+				setp(o, "Intensity", clamp(0.30 * cfg.level, 0, 0.8))
+				setp(o, "Size", MOBILE and 18 or 24)
+				setp(o, "Threshold", 1.0)
+			end
+		else
+			dropFx("bloom")
+		end
+	end
+	local function applyRays()
+		if active("rays") then
+			local o = ensureFx("rays", "SunRaysEffect", "PalletHQ_Rays")
+			if o then
+				setp(o, "Enabled", true)
+				setp(o, "Intensity", clamp(0.07 * cfg.level, 0, 0.2))
+				setp(o, "Spread", 0.6)
+			end
+		else
+			dropFx("rays")
+		end
+	end
+
+	---------------------------------------------------------------
+	-- つや・反射・明るさ (Lighting の3つの値。空の設定とは、別の値)
+	---------------------------------------------------------------
+	local SHINE_P = { "ExposureCompensation", "EnvironmentSpecularScale", "EnvironmentDiffuseScale" }
+	local function restoreShine()
+		local s = saves.shine
+		if not s then return end
+		saves.shine = nil
+		for p, v in pairs(s) do pcall(function() Lighting[p] = v end) end
+	end
+	local function applyShine()
+		if active("shine") then
+			if not saves.shine then
+				local s = {}
+				for _, p in ipairs(SHINE_P) do
+					local ok, v = pcall(function() return Lighting[p] end)
+					if ok and type(v) == "number" then s[p] = v end
+				end
+				saves.shine = s
+			end
+			local s, L, k = saves.shine, LOOK[cfg.look] or M.LOOKS[1], cfg.level
+			if s.ExposureCompensation ~= nil then setp(Lighting, "ExposureCompensation", clamp(s.ExposureCompensation + L.exp * k, -3, 3)) end
+			if s.EnvironmentSpecularScale ~= nil then setp(Lighting, "EnvironmentSpecularScale", clamp(max(s.EnvironmentSpecularScale, 0.85 * min(k, 1)), 0, 1)) end
+			if s.EnvironmentDiffuseScale ~= nil then setp(Lighting, "EnvironmentDiffuseScale", clamp(max(s.EnvironmentDiffuseScale, 0.5 * min(k, 1)), 0, 1)) end
+		else
+			restoreShine()
+		end
+	end
+
+	---------------------------------------------------------------
+	-- 新しい素材 (2022)
+	---------------------------------------------------------------
+	local matsFail = false
+	local function restoreMats()
+		local s = saves.mats
+		if s == nil then return end
+		saves.mats = nil
+		if s then pcall(function() game:GetService("MaterialService").Use2022Materials = s[1] end) end
+	end
+	local function applyMats()
+		if active("mats") then
+			if saves.mats == nil then
+				local ok, v = pcall(function() return game:GetService("MaterialService").Use2022Materials end)
+				if ok and type(v) == "boolean" then saves.mats = { v } else saves.mats = false end
+			end
+			if saves.mats then
+				local ok = pcall(function() game:GetService("MaterialService").Use2022Materials = true end)
+				matsFail = not ok
+			else
+				matsFail = true   -- この環境では、この設定が読めない
+			end
+		else
+			matsFail = false
+			restoreMats()
+		end
+	end
+	function M.matsUnsupported() return matsFail end
+
+	---------------------------------------------------------------
+	-- ふちを少し暗く (画面の飾り。当たり判定なし)
+	---------------------------------------------------------------
+	local vig = nil
+	local function dropVignette()
+		if vig then pcall(function() vig.gui:Destroy() end) end
+		vig = nil
+	end
+	local function applyVignette()
+		if not active("vignette") then
+			dropVignette()
+			return
+		end
+		if vig then
+			local okP, par = pcall(function() return vig.gui.Parent end)
+			if not (okP and par) then vig = nil end
+		end
+		if not vig then
+			local ok, res = pcall(function()
+				local pg = lp:FindFirstChild("PlayerGui")
+				if not pg then return nil end
+				local g = Instance.new("ScreenGui")
+				g.Name = "PalletHQ_Vignette"
+				g.IgnoreGuiInset = true
+				g.ResetOnSpawn = false
+				g.DisplayOrder = 1
+				g:SetAttribute("PS_Own", true)
+				local grads = {}
+				-- 上・下・左・右の4辺。それぞれ、内側へ向かってすきとおる
+				local defs = {
+					{ UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.3, 0), 90 },
+					{ UDim2.new(0, 0, 0.7, 0), UDim2.new(1, 0, 0.3, 0), 270 },
+					{ UDim2.new(0, 0, 0, 0), UDim2.new(0.24, 0, 1, 0), 0 },
+					{ UDim2.new(0.76, 0, 0, 0), UDim2.new(0.24, 0, 1, 0), 180 },
+				}
+				for _, d in ipairs(defs) do
+					local f = Instance.new("Frame")
+					f.BackgroundColor3 = Color3.new(0, 0, 0)
+					f.BorderSizePixel = 0
+					f.Active = false
+					f.Position, f.Size = d[1], d[2]
+					local gr = Instance.new("UIGradient")
+					gr.Rotation = d[3]
+					gr.Parent = f
+					f.Parent = g
+					grads[#grads + 1] = gr
+				end
+				g.Parent = pg
+				return { gui = g, grads = grads }
+			end)
+			if ok and res then vig = res end
+		end
+		if vig then
+			local a = clamp(0.45 * cfg.level, 0, 0.75)   -- ふちの暗さ
+			local seq = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - a), NumberSequenceKeypoint.new(1, 1) })
+			for _, gr in ipairs(vig.grads) do pcall(function() gr.Transparency = seq end) end
+		end
+	end
+
+	---------------------------------------------------------------
+	-- 足もとのやわらかい影 (キャラクターと板の足もとに、まるい影。カメラの下 = この端末だけ)
+	---------------------------------------------------------------
+	local sh = { folder = nil, pool = {}, act = {}, nextAt = 0, rp = nil, ext = setmetatable({}, { __mode = "k" }), n = 0 }
+	local function shFolder()
+		local c = cam()
+		if sh.folder and c then
+			local okP, par = pcall(function() return sh.folder.Parent end)
+			if okP and par == c then return sh.folder end
+		end
+		if sh.folder then pcall(function() sh.folder:Destroy() end) end
+		sh.folder, sh.pool, sh.act, sh.n = nil, {}, {}, 0
+		if not c then return nil end
+		local ok, f = pcall(function()
+			local x = Instance.new("Folder")
+			x.Name = "PalletHQ_Shadows"
+			x:SetAttribute("PS_Own", true)
+			x.Parent = c
+			return x
+		end)
+		if ok and f then sh.folder = f return f end
+		return nil
+	end
+	local function newDisc()
+		local p = Instance.new("Part")
+		p.Name = "BlobShadow"
+		p.Shape = Enum.PartType.Cylinder
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+		p.Material = Enum.Material.SmoothPlastic
+		p.Color = Color3.new(0, 0, 0)
+		p.Transparency = 1
+		p.Size = Vector3.new(0.04, 1, 1)
+		return p
+	end
+	local function hideDisc(d)
+		pcall(function()
+			d.Transparency = 1
+			d.CFrame = CFrame.new(0, -5000, 0)
+		end)
+	end
+	local function clearShadows()
+		if sh.folder then pcall(function() sh.folder:Destroy() end) end
+		sh.folder, sh.pool, sh.act, sh.n = nil, {}, {}, 0
+	end
+	local function maxShadows() return MOBILE and 5 or 8 end
+	local function extentsOf(m)
+		local e = sh.ext[m]
+		if not e then
+			local ok, sz = pcall(function() return m:GetExtentsSize() end)
+			e = (ok and sz) and max(sz.X, sz.Z) * 0.5 or 2.5
+			sh.ext[m] = e
+		end
+		return e
+	end
+	local function gather(origin)   -- 影をつける物の一覧 { key, pos, r }
+		local list = {}
+		local ch = lp.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+		if hrp then list[#list + 1] = { key = ch, pos = hrp.Position, r = 1.5 } end
+		for _, pl in ipairs(Players:GetPlayers()) do
+			if pl ~= lp then
+				local c2 = pl.Character
+				local h2 = c2 and c2:FindFirstChild("HumanoidRootPart")
+				if h2 and origin and (h2.Position - origin).Magnitude < 90 then list[#list + 1] = { key = c2, pos = h2.Position, r = 1.5 } end
+			end
+		end
+		local okF, folder = pcall(function() return workspace:FindFirstChild(toyFolderName()) end)
+		if okF and folder then
+			for _, m in ipairs(folder:GetChildren()) do
+				if m.Name == "PalletLightBrown" and m:IsA("Model") then
+					local okP, cf = pcall(function() return m:GetPivot() end)
+					if okP and cf and (not origin or (cf.Position - origin).Magnitude < 90) then list[#list + 1] = { key = m, pos = cf.Position, r = extentsOf(m) } end
+				end
+			end
+		end
+		if origin then table.sort(list, function(a, b) return (a.pos - origin).Magnitude < (b.pos - origin).Magnitude end) end
+		return list
+	end
+	local function updateShadows(now)
+		local fld = shFolder()
+		if not fld then return end
+		local c = cam()
+		local origin = c and c.CFrame.Position or nil
+		local list = gather(origin)
+		local cap = maxShadows()
+		-- 光線が当たる物は、キャラクターと板をのぞく (地面や、ゆかだけに当てる)
+		local skip = { fld }
+		for _, pl in ipairs(Players:GetPlayers()) do
+			if pl.Character then skip[#skip + 1] = pl.Character end
+		end
+		local okF, folder = pcall(function() return workspace:FindFirstChild(toyFolderName()) end)
+		if okF and folder then skip[#skip + 1] = folder end
+		if not sh.rp then
+			local ok, rp = pcall(function()
+				local p = RaycastParams.new()
+				p.FilterType = Enum.RaycastFilterType.Exclude
+				return p
+			end)
+			if not ok then return end
+			sh.rp = rp
+		end
+		pcall(function() sh.rp.FilterDescendantsInstances = skip end)
+		local want = {}
+		local n = 0
+		for _, t in ipairs(list) do
+			if n >= cap then break end
+			local ok, hit = pcall(function() return workspace:Raycast(t.pos + Vector3.new(0, 1.5, 0), Vector3.new(0, -70, 0), sh.rp) end)
+			if ok and hit and hit.Normal.Y > 0.85 then
+				n = n + 1
+				want[t.key] = true
+				local d = sh.act[t.key]
+				if not d then
+					d = table.remove(sh.pool) or newDisc()
+					d.Parent = fld
+					sh.act[t.key] = d
+				end
+				local height = max(0, t.pos.Y - hit.Position.Y)
+				local rad = t.r * (1.15 + min(height, 12) * 0.03)
+				pcall(function()
+					d.Size = Vector3.new(0.04, rad * 2, rad * 2)
+					d.CFrame = CFrame.new(hit.Position.X, hit.Position.Y + 0.06, hit.Position.Z) * CFrame.Angles(0, 0, pi / 2)
+					d.Transparency = clamp(0.62 + min(height, 14) / 14 * 0.33, 0, 0.97)
+				end)
+			end
+		end
+		for key, d in pairs(sh.act) do
+			if not want[key] then
+				sh.act[key] = nil
+				hideDisc(d)
+				sh.pool[#sh.pool + 1] = d
+			end
+		end
+		sh.n = n
+	end
+	function M.shadowCount() return sh.n end
+
+	---------------------------------------------------------------
+	-- FPS を見て、重い項目を自動でOFFにする
+	--  ONにした直後に、重くなりそうな項目を「1つずつ」足して、その前後の FPS をくらべる。
+	--  落ちすぎる (85%より低く、55FPSにも届かない) 項目は、自動でOFFにして知らせる
+	---------------------------------------------------------------
+	local gov = nil
+	local fpsNow = nil
+	local WIN = 2.0   -- 1回に測る長さ (秒)
+	local refresh
+	local function govStart()
+		gov = nil
+		hold = {}
+		if not (cfg.on and cfg.auto) then return end
+		local q = {}
+		for _, id in ipairs(HEAVY) do
+			if cfg[id] and not autoOff[id] then
+				q[#q + 1] = id
+				hold[id] = true
+			end
+		end
+		if #q == 0 then return end
+		gov = { queue = q, cur = nil, base = nil, t0 = nil, frames = 0, phase = "base", prevFps = nil }
+	end
+	local function govStep(now, dt)
+		local g = gov
+		if not g then return end
+		if not g.t0 then g.t0 = now g.frames = 0 end
+		g.frames = g.frames + 1
+		if now - g.t0 < WIN then return end
+		local fps = g.frames / max(now - g.t0, 1e-3)
+		fpsNow = fps
+		g.t0, g.frames = nil, 0
+		if g.phase == "base" then
+			g.prevFps = fps
+			g.phase = "trial"
+		else
+			local id = g.cur
+			if id then
+				local ok = (fps >= g.prevFps * 0.85) or (fps >= 55)
+				if not ok then
+					autoOff[id] = true
+					hold[id] = nil
+				else
+					g.prevFps = min(g.prevFps, fps)
+				end
+				hold[id] = nil
+			end
+		end
+		-- つぎの項目を足す (まだ残っていれば)
+		g.cur = table.remove(g.queue, 1)
+		if g.cur then
+			hold[g.cur] = nil
+		else
+			gov = nil
+			hold = {}
+		end
+		refresh()
+		notify()
+	end
+
+	---------------------------------------------------------------
+	-- ぜんぶ書く / 片づける
+	---------------------------------------------------------------
+	local conn, camConn = nil, nil
+	local function needTick() return gov ~= nil or active("shadow") end
+	local function tick(dt)
+		local now = os.clock()
+		if gov then pcall(govStep, now, dt) end
+		if active("shadow") and now >= sh.nextAt then
+			sh.nextAt = now + (MOBILE and 0.2 or 0.12)
+			local ok, err = pcall(updateShadows, now)
+			if not ok then warn("[PalletStudio] 影: " .. tostring(err)) end
+		end
+		if not needTick() and conn then
+			conn:Disconnect()
+			conn = nil
+			flushStatus(true)   -- 止まる前に、さいごの状態を知らせる
+		else
+			flushStatus(false)
+		end
+	end
+	local function wake()
+		if needTick() and not conn then conn = RunService.Heartbeat:Connect(tick) end
+	end
+	local function teardown()
+		dropFx("color") dropFx("bloom") dropFx("rays")
+		restoreShine() restoreMats()
+		dropVignette()
+		clearShadows()
+		gov, hold = nil, {}
+		if conn then conn:Disconnect() conn = nil end
+		if camConn then camConn:Disconnect() camConn = nil end
+	end
+	refresh = function()
+		if not cfg.on then
+			teardown()
+			notify()
+			return
+		end
+		if not camConn then
+			local okS, sig = pcall(function() return workspace:GetPropertyChangedSignal("CurrentCamera") end)
+			if okS and sig then
+				camConn = sig:Connect(function()   -- カメラが入れかわった: 前のカメラの下の部品を片づけて、新しいカメラの下に作りなおす
+					for _, o in pairs(fx) do pcall(function() o:Destroy() end) end
+					fx = {}
+					clearShadows()
+					refresh()
+				end)
+			end
+		end
+		applyColor() applyShine() applyBloom() applyRays() applyVignette() applyMats()
+		if active("shadow") then
+			sh.nextAt = 0
+			wake()
+		else
+			clearShadows()
+		end
+		wake()
+		notify()
+	end
+
+	---------------------------------------------------------------
+	-- 画面から呼ぶ窓口
+	---------------------------------------------------------------
+	function M.setOn(v)
+		v = v and true or false
+		if cfg.on == v then return end
+		cfg.on = v
+		if v then
+			autoOff = {}
+			govStart()
+		else
+			autoOff, gov, hold = {}, nil, {}
+		end
+		refresh()
+	end
+	function M.setLevel(x) cfg.level = clamp(x, 0, 1.5) refresh() end
+	function M.setLook(id)
+		if not LOOK[id] then return false end
+		cfg.look = id
+		refresh()
+		return true
+	end
+	function M.setItem(id, v)
+		if not ITEM[id] then return false end
+		cfg[id] = v and true or false
+		if v then autoOff[id] = nil end   -- 自分で入れ直した項目は、自動OFFをやめる (自分の判断を優先)
+		hold[id] = nil
+		refresh()
+		return true
+	end
+	function M.setAuto(v)
+		cfg.auto = v and true or false
+		if not cfg.auto then
+			gov, hold, autoOff = nil, {}, {}   -- 自動調整をやめたら、止めていた項目も、もどす
+		end
+		refresh()
+	end
+	function M.preset(id)
+		for _, p in ipairs(M.PRESETS) do
+			if p.id == id then
+				cfg.level = p.level
+				for _, it in ipairs(M.ITEMS) do
+					if it.id ~= "mats" then cfg[it.id] = p[it.id] == true end
+				end
+				autoOff = {}
+				if cfg.on then govStart() end
+				refresh()
+				return true
+			end
+		end
+		return false
+	end
+	-- 自動でOFFにした項目をもう一度ためす
+	function M.retry()
+		autoOff = {}
+		if cfg.on then govStart() end
+		refresh()
+	end
+	function M.resetAll()
+		local fresh = newCfg()
+		for k, v in pairs(fresh) do cfg[k] = v end
+		autoOff, gov, hold = {}, nil, {}
+		refresh()
+	end
+	function M.restoreNow() teardown() end
+	function M.status()
+		local q = M.qualityLevel()
+		local off = {}
+		for _, id in ipairs(HEAVY) do
+			if autoOff[id] then off[#off + 1] = id end
+		end
+		return { on = cfg.on, quality = q, autoOff = off, measuring = (gov ~= nil), fps = fpsNow, shadows = sh.n, matsFail = matsFail, running = (conn ~= nil) }
+	end
+	function M.running() return conn ~= nil end
+	function M._tick(dt) tick(dt or 1 / 60) end
+	return M
+end)()
+---------------------------------------------------------------------
 -- UI本体
 ---------------------------------------------------------------------
 local mk, corner, stroke = Lib.mk, Lib.corner, Lib.stroke
@@ -8810,7 +10774,7 @@ do
 end
 Lib.PAGE_W = LAY.PAGE_W
 
-local UIs = { set = {}, pv = {}, mk = {} }
+local UIs = { set = {}, pv = {}, mk = {}, pageShown = {}, gridInfo = setmetatable({}, { __mode = "k" }), hid = setmetatable({}, { __mode = "k" }) }   -- pageShown[ページ番号] = そのページを開くたびにする作業
 local gui = mk("ScreenGui", { Name = "PalletStudio", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 2147483647, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp:WaitForChild("PlayerGui"))
 
 local function text(parent, t, size, pos, sz, align, color)
@@ -9092,12 +11056,12 @@ end
 -- (保存したプリセットのボタンも、ここに足されていくので、たてに(帯は横に)スクロールできる)
 local side
 if LAY.SHORT then
-	side = mk("ScrollingFrame", { Name = "Side", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX + 6, LAY.MX + 3), Size = UDim2.fromOffset(LAY.STRIP_W, LAY.TOP_H - 6) }, win)
+	side = mk("ScrollingFrame", { Name = "Side", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 2, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.5, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX + 6, LAY.MX + 3), Size = UDim2.fromOffset(LAY.STRIP_W, LAY.TOP_H - 6) }, win)
 	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }, side)
 	UIs.presetBtnSize = UDim2.fromOffset(112, 32)
 	UIs.sideEnd = Vector2.new(100000, 0)
 else
-	side = mk("ScrollingFrame", { Name = "Side", ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = isMobile and 0 or 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.45, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX, LAY.BODY_Y), Size = UDim2.fromOffset(SIDE_W, LAY.BODY_H) }, win)
+	side = mk("ScrollingFrame", { Name = "Side", ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.45, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(LAY.MX, LAY.BODY_Y), Size = UDim2.fromOffset(SIDE_W, LAY.BODY_H) }, win)
 	Lib.glass(side, 0.88, 16)
 	local sp = LAY.NARROW and 4 or 8
 	mk("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, sp), PaddingRight = UDim.new(0, sp) }, side)
@@ -9108,6 +11072,9 @@ end
 -- 右の中身
 local content = mk("Frame", { Name = "Content", Position = UDim2.fromOffset(LAY.BODY_X, LAY.BODY_Y), Size = UDim2.fromOffset(LAY.BODY_W, LAY.BODY_H) }, win)
 Lib.glass(content, 0.9, 16)
+-- 検索バー (右の画面の上にずっと出す)。中の部品は、あとの「検索」の部分で作る。ページはその下の pageHost に並べる
+LAY.SB_H = LAY.SHORT and 30 or (LAY.NARROW and 40 or 36)
+UIs.pageHost = mk("Frame", { Name = "Pages", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(0, LAY.SB_H + 8), Size = UDim2.new(1, 0, 1, -(LAY.SB_H + 8)) }, content)
 
 -- 下のバー: 板のチップ(左) / 保存(出た時だけ) / 永久保存 / 元に戻す。縦持ちスマホは2段 (1段目 = 板のチップ、2段目 = ボタン)
 local bottom = mk("Frame", { Name = "Bottom", Position = UDim2.fromOffset(LAY.MX, H - LAY.MX - LAY.BOT_H), Size = UDim2.fromOffset(W - LAY.MX * 2, LAY.BOT_H) }, win)
@@ -9449,12 +11416,13 @@ end
 
 -- ページ
 local function newPage()
-	local p = mk("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(0, 0, 0, 0), Size = UDim2.fromScale(1, 1), Visible = false }, content)
+	local p = mk("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = WHITE, ScrollBarImageTransparency = 0.4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(0, 0, 0, 0), Size = UDim2.fromScale(1, 1), Visible = false }, UIs.pageHost)
 	mk("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, p)
 	return p
 end
 local function grid(row, cw, ch, px, py)
 	mk("UIGridLayout", { CellSize = UDim2.fromOffset(cw, ch), CellPadding = UDim2.fromOffset(px, py), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+	UIs.gridInfo[row] = { cw = cw, ch = ch, px = px, py = py }   -- (検索で数がへった時に、行の高さを合わせなおすのに使う)
 end
 local function gridHeight(n, per, ch, py)
 	local rows = math.ceil(n / per)
@@ -9559,7 +11527,7 @@ local function chipsGrid(e, labels, perRow, onPick, initial, rel)
 	return mark
 end
 -- 文字の長さに合わせて幅が決まるボタンを、ページの幅で折り返して並べる (分類ボタンなど)。使い方は chipsGrid と同じ
-local function chipsFlow(e, labels, onPick, initial, rel)
+local function chipsFlow(e, labels, onPick, initial, rel, isFilter)   -- isFilter = 分類のしぼりこみ用 (検索中も、のこす)
 	local btns, sel = {}, initial
 	local shown = {}
 	local function mark(i)
@@ -9574,6 +11542,7 @@ local function chipsFlow(e, labels, onPick, initial, rel)
 	end
 	local r = e:row(0)
 	r.AutomaticSize = Enum.AutomaticSize.Y
+	Lib.meta[r] = { k = isFilter and "filter" or "flow" }   -- (検索: 分類のしぼりこみは、のこす / ふつうの選びボタンは、1つずつ出し入れする)
 	mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
 	for k, label in ipairs(labels) do
 		local b = mk("TextButton", { AutoButtonColor = false, Text = label, TextSize = LAY.NARROW and 13 or 14, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = k, Size = UDim2.fromOffset(0, LAY.NARROW and 36 or 32), AutomaticSize = Enum.AutomaticSize.X }, r)
@@ -9713,16 +11682,70 @@ UIs.addLazy = function(page, job)
 	UIs.lazy[page] = UIs.lazy[page] or {}
 	table.insert(UIs.lazy[page], job)
 end
+UIs.lazyBusy = {}   -- いま少しずつ作っている最中のページ (page = true)
 UIs.runLazy = function(page)
 	local jobs = UIs.lazy[page]
 	if not jobs then return end
 	UIs.lazy[page] = nil
+	UIs.lazyBusy[page] = true
 	task.spawn(function()
 		for _, job in ipairs(jobs) do
 			local ok, err = pcall(job)
 			if not ok then warn("[PalletStudio] page build", err) end
 		end
+		UIs.lazyBusy[page] = nil
+		if UIs.lazyDone then pcall(UIs.lazyDone, page) end   -- 作り終わった (検索中なら、できた部品にも検索をかける)
 	end)
+end
+-- 部品を出す/かくための入り口。「分類のしぼりこみ」と「検索」が、べつの理由で同じ部品をかくしても、ぶつからない (どの理由もかくしていない時だけ出る)
+UIs.vis = function(b, why, ok)
+	local h = UIs.hid[b]
+	if ok then
+		if h and h[why] then
+			h[why] = nil
+			if next(h) == nil then UIs.hid[b] = nil end
+		end
+	else
+		if not h then
+			h = {}
+			UIs.hid[b] = h
+		end
+		h[why] = true
+	end
+	local want = (UIs.hid[b] == nil)
+	if b.Visible ~= want then b.Visible = want end
+end
+-- カードの行 (格子) の高さを、いま出ているカードの数に合わせる。カードがまだ1つも無い間 (あとから作る前) は、さわらない
+UIs.gridKid = { TextButton = true, Frame = true, TextLabel = true, ImageButton = true, ImageLabel = true }
+UIs.reflow = function(row)
+	local gi = UIs.gridInfo[row]
+	if not gi then return end
+	local total, shown = 0, 0
+	for _, c in ipairs(row:GetChildren()) do
+		if UIs.gridKid[c.ClassName] then
+			total = total + 1
+			if c.Visible then shown = shown + 1 end
+		end
+	end
+	if total == 0 then return end
+	local cols = math.max(1, math.floor((LAY.PAGE_W + gi.px) / (gi.cw + gi.px)))
+	local rows = math.ceil(shown / cols)
+	row.Size = UDim2.new(1, 0, 0, shown > 0 and (rows * gi.ch + (rows - 1) * gi.py) or 0)
+	UIs.vis(row, "grid", shown > 0)
+end
+-- 空白で区切った文字を、名前の一覧にする (検索用: 「赤 レッド」→ { "赤", "レッド" })
+UIs.words = function(str)
+	local out = {}
+	for w in string.gmatch(str, "%S+") do out[#out + 1] = w end
+	return out
+end
+-- カードの並び順: 「ふだんの順番 (base)」と「検索中の順番 (sortKey = 点の高い順)」。検索をけせば、ふだんの順番にもどる
+UIs.base = setmetatable({}, { __mode = "k" })
+UIs.sortKey = setmetatable({}, { __mode = "k" })
+UIs.setOrder = function(b, want)
+	if want ~= nil then UIs.base[b] = want end
+	local eff = UIs.sortKey[b] or UIs.base[b]
+	if eff ~= nil and b.LayoutOrder ~= eff then b.LayoutOrder = eff end
 end
 -- n個のものを、1フレームに per 個ずつ作る (一度に作ると、画面が止まって見えるため)。build(i) が作る
 UIs.slice = function(n, per, build)
@@ -9912,6 +11935,7 @@ UIs.swatches = function(e, colors, onPick, onRelease)
 		corner(b, 11)
 		stroke(b, 0.3, WHITE, 1.5)
 		Lib.juice(b)
+		if type(c[2]) == "string" then Lib.meta[b] = { k = "card", t = UIs.words(c[2] .. " 色") } end   -- (色の名前で、検索できるように)
 		grp.add(b)
 		b.MouseButton1Click:Connect(function()
 			grp.click(i, function() grp.mark(i) onPick(i) end, onRelease)
@@ -9926,9 +11950,9 @@ UIs.infoRow = function(e, h, initial)
 end
 
 local pages = {}
-for i = 1, 11 do pages[i] = newPage() end   -- 1〜6 各タブ / 7〜9 その他の中 / 10 ホーム / 11 背景
--- 7〜9 は「その他」タブの中。上に切り替えバーを置くので、その分だけ下げる
-for k = 7, 9 do
+for i = 1, 13 do pages[i] = newPage() end   -- 1〜6 各タブ / 7〜9・13 その他の中 / 10 ホーム / 11 背景 / 12 シェーダー(草)
+-- 7〜9 と 13 は「その他」タブの中。上に切り替えバーを置くので、その分だけ下げる
+for _, k in ipairs({ 7, 8, 9, 13 }) do
 	pages[k].Position = UDim2.fromOffset(0, 46)
 	pages[k].Size = UDim2.new(1, 0, 1, -46)
 end
@@ -9948,6 +11972,11 @@ do
 		grid(row, LAY.cw(colCols), 34, 8, 8)
 		local swGrp, swCols = markGroup("swatch"), {}
 		UIs.mk.swatch = swGrp.mark
+		local colorNames = {   -- (検索で見つけるための、色の名前)
+			"赤 レッド", "オレンジ だいだい", "黄色 イエロー", "黄緑 ライム", "緑 エメラルド グリーン", "青緑 ティール ターコイズ", "水色 スカイブルー", "青 ブルー",
+			"藍色 インディゴ", "紫 パープル", "ピンク", "ローズ 赤ピンク", "茶色 ブラウン", "白 ホワイト", "灰色 グレー", "黒 ブラック",
+			"うすいピンク さくら", "うすい黄色 クリーム", "ライム 明るい黄緑", "ミント 明るい緑", "うすい青 ベビーブルー", "ラベンダー うすい紫", "橙 あかるいオレンジ", "スレート 青みのある灰色",
+		}
 		for i, c in ipairs(colors) do
 			local col = Color3.fromRGB(c[1], c[2], c[3])
 			swCols[i] = col
@@ -9955,6 +11984,7 @@ do
 			corner(s, 11)
 			stroke(s, 0.3, WHITE, 1.5)
 			Lib.juice(s)
+			Lib.meta[s] = { k = "card", t = UIs.words((colorNames[i] or "") .. " 色") }
 			swGrp.add(s)
 			-- 色のボタン: 押すと色がつき、印が出る。もう一度押すと、その色をやめる (その前の見た目に戻る)
 			s.MouseButton1Click:Connect(function()
@@ -10264,7 +12294,7 @@ do
 	local curMat = nil    -- いま印がついている素材の名前
 	local marks = UIs.lazyMarks()
 	local showInfo, favBtn, countSet
-	local catKey, query = "all", ""
+	local catKey = "all"
 	local cards, matRow = {}, nil
 	local modeLbl, countLbl
 
@@ -10316,7 +12346,6 @@ do
 		elseif catKey ~= "all" and not string.find(m.cats, catKey, 1, true) then
 			return false
 		end
-		if query ~= "" and not string.find(m.key, query, 1, true) then return false end
 		return true
 	end
 	local function refilter()
@@ -10330,12 +12359,12 @@ do
 			if ok then n = n + 1 end
 			local b = cards[i]
 			if b then
-				if b.Visible ~= ok then b.Visible = ok end
+				UIs.vis(b, "cat", ok)
 				local want = (catKey == "recent" and rank[m.id]) or i
-				if b.LayoutOrder ~= want then b.LayoutOrder = want end
+				UIs.setOrder(b, want)
 			end
 		end
-		if matRow then matRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, matCols, CH, 8) or 0) end
+		if matRow then UIs.reflow(matRow) end   -- (検索でかくれているカードも数に入れて、行の高さを合わせる)
 		if countSet then
 			local msg = "表示 " .. n .. " / " .. #mats .. "種"
 			if n == 0 then
@@ -10344,14 +12373,10 @@ do
 				else msg = "見つかりません。ほかの言葉でさがしてね" end
 			end
 			countSet(msg)
-			if countLbl then countLbl.Visible = (n ~= #mats) end   -- しぼりこんでいない時は出さない (場所をあける)
+			if countLbl then UIs.vis(countLbl, "page", n ~= #mats) end   -- しぼりこんでいない時は出さない (場所をあける)
 		end
 	end
 
-	local searchBox = UIs.searchBox(e, "🔎 名前でさがす (例: 金 / ルビー / ネオン / oak)", function(q)
-		query = q
-		refilter()
-	end)
 	local CATKEYS, catLabels = { "all", "fav", "recent" }, { "すべて", "★ お気に入り", "🕒 最近" }
 	for _, c in ipairs(CAT.MAT_CATS) do
 		CATKEYS[#CATKEYS + 1] = c[1]
@@ -10360,14 +12385,15 @@ do
 	local catMark = chipsFlow(e, catLabels, function(i)
 		catKey = CATKEYS[i]
 		refilter()
-	end, 1)
+	end, 1, nil, true)
 	countLbl = e:note("")
 	countSet = function(t) countLbl.Text = t end
 	local btns = UIs.btnRow(e, {
 		{ "🎲 ランダムな素材 (出ている中から)", function()
 			local pool = {}
-			for _, m in ipairs(mats) do
-				if pass(m) then pool[#pool + 1] = m.id end
+			for i, m in ipairs(mats) do
+				local b = cards[i]
+				if (b and b.Visible) or (not b and pass(m)) then pool[#pool + 1] = m.id end   -- (検索で出ているものも、ふくめる)
 			end
 			if #pool > 0 then
 				local nm = pool[math.random(#pool)]
@@ -10397,7 +12423,8 @@ do
 		UIs.slice(#mats, isMobile and 5 or 8, function(i)
 			local m = mats[i]
 			local b = UIs.card(matRow, i, CH, m.label, m.c1, m.c2, false)
-			b.Visible = pass(m)
+			Lib.meta[b] = { k = "card", t = { m.label, m.id }, d = m.desc }   -- (名前・英語名・説明で、検索できるように。名前に当たるものが上に来る)
+			UIs.vis(b, "cat", pass(m))
 			cards[i] = b
 			marks.add(i, b)
 			b.MouseButton1Click:Connect(function()
@@ -10511,7 +12538,6 @@ do
 		twoMarks.mark(0)
 		catKey = "all"
 		catMark(1)
-		if searchBox.Text ~= "" then searchBox.Text = "" else query = "" end
 		refilter()
 		updInfo()
 		twoMode, twoSame, twoMat = 1, false, nil
@@ -10550,7 +12576,7 @@ do
 	local cards, gridRow = {}, nil
 	local curId = nil
 	local partMode, hueVal = 1, 0
-	local catKey, query = "all", ""
+	local catKey = "all"
 	local showInfo, favBtn, countSet
 
 	-- 色相をずらす (色違い)
@@ -10815,7 +12841,6 @@ do
 		elseif catKey ~= "all" and not string.find(m.cats, catKey, 1, true) then
 			return false
 		end
-		if query ~= "" and not string.find(m.key, query, 1, true) then return false end
 		return true
 	end
 	local function refilter()
@@ -10829,12 +12854,12 @@ do
 			if ok then n = n + 1 end
 			local b = cards[i]
 			if b then
-				if b.Visible ~= ok then b.Visible = ok end
+				UIs.vis(b, "cat", ok)
 				local want = (catKey == "recent" and rank[m.id]) or i
-				if b.LayoutOrder ~= want then b.LayoutOrder = want end
+				UIs.setOrder(b, want)
 			end
 		end
-		if gridRow then gridRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, presetCols, 84, 8) or 0) end
+		if gridRow then UIs.reflow(gridRow) end   -- (検索でかくれているカードも数に入れて、行の高さを合わせる)
 		if countSet then
 			local msg = "表示 " .. n .. " / " .. #list .. "種"
 			if n == 0 then
@@ -10845,17 +12870,14 @@ do
 			countSet(msg)
 		end
 	end
-	local function visibleIds()
+	local function visibleIds()   -- いま出ているもの (分類のしぼりこみと、検索の両方をとおったもの)
 		local ids = {}
-		for _, m in ipairs(list) do
-			if pass(m) then ids[#ids + 1] = m.id end
+		for i, m in ipairs(list) do
+			local b = cards[i]
+			if (b and b.Visible) or (not b and pass(m)) then ids[#ids + 1] = m.id end
 		end
 		return ids
 	end
-	local searchBox = UIs.searchBox(e, "🔎 名前でさがす (例: 火 / ドラゴン / neon)", function(q)
-		query = q
-		refilter()
-	end)
 	local CATKEYS, catLabels = { "all", "fav", "recent", "full", "b" }, { "すべて", "★ お気に入り", "🕒 最近", "✨ 一式", "🎨 基本" }
 	for _, c in ipairs(CAT.PRESET_CATS) do
 		CATKEYS[#CATKEYS + 1] = c[1]
@@ -10864,7 +12886,7 @@ do
 	local catMark = chipsFlow(e, catLabels, function(i)
 		catKey = CATKEYS[i]
 		refilter()
-	end, 1)
+	end, 1, nil, true)
 	local countNote = e:note("")
 	countSet = function(t) countNote.Text = t end
 	local function step(dir)
@@ -10907,7 +12929,8 @@ do
 		UIs.slice(#list, LAY.NARROW and 4 or 6, function(i)
 			local m = list[i]
 			local b = UIs.card(gridRow, i, 84, m.label, m.c1, m.c2, true)
-			b.Visible = pass(m)
+			Lib.meta[b] = { k = "card", t = { m.label, m.id }, d = m.desc }   -- (名前・英語名・説明で、検索できるように。名前に当たるものが上に来る)
+			UIs.vis(b, "cat", pass(m))
 			cards[i] = b
 			marks.add(i, b)
 			b.MouseButton1Click:Connect(function()
@@ -11232,9 +13255,9 @@ do
 			local ok = (rcKey == "all") or (r[2] == rcKey)
 			if ok then n = n + 1 end
 			local b = rcCards[i]
-			if b and b.Visible ~= ok then b.Visible = ok end
+			if b then UIs.vis(b, "cat", ok) end
 		end
-		if rcRow then rcRow.Size = UDim2.new(1, 0, 0, n > 0 and gridHeight(n, rcCols, LAY.CARD_H, 8) or 0) end
+		if rcRow then UIs.reflow(rcRow) end   -- (検索でかくれているカードも数に入れて、行の高さを合わせる)
 	end
 	local rcMark = chipsFlow(e, rcLabels, function(i)
 		rcKey = rcKeys[i]
@@ -11248,7 +13271,7 @@ do
 		UIs.slice(#RECIPES, LAY.NARROW and 6 or 9, function(i)
 			local r = RECIPES[i]
 			local b = UIs.card(rcRow, i, 48, r[1], r[3], r[4], false)
-			b.Visible = (rcKey == "all") or (r[2] == rcKey)
+			UIs.vis(b, "cat", (rcKey == "all") or (r[2] == rcKey))
 			rcCards[i] = b
 			rec.add(i, b)
 			b.MouseButton1Click:Connect(function()
@@ -11538,9 +13561,11 @@ do
 		do
 			local r = e:row(0)
 			r.AutomaticSize = Enum.AutomaticSize.Y
+			Lib.meta[r] = { k = "flow" }   -- (検索: 1つずつ出し入れする)
 			mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, r)
 			for k = 1, n do
 				local b = mk("TextButton", { AutoButtonColor = false, Text = labels[k], TextSize = LAY.NARROW and 13 or 14, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = k, Size = UDim2.fromOffset(0, LAY.NARROW and 36 or 32), AutomaticSize = Enum.AutomaticSize.X }, r)
+				Lib.meta[b] = { k = "chip", t = labels[k], d = FXL[k] and FXL[k][4] or nil }   -- (名前と説明で、さがせるように)
 				Lib.glass(b, 0.88, 12)
 				mk("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, b)
 				Lib.juice(b)
@@ -11982,16 +14007,14 @@ do
 			put(L, "ColorShift_Top", tintC(origOf(L, "ColorShift_Top", BLACK):Lerp(v.top, w * 0.5), 0.5))
 
 			-- 空気 (Atmosphere)
-			-- 画像の空を出している間は、空気(もや)を0にする。空気の層が空の画像の手前にかぶさって、画像が暗く・白っぽく隠れてしまうため
-			local A = (needAtm or st.faces ~= nil or cache.Atmosphere) and part("Atmosphere") or nil
+			local A = (needAtm or cache.Atmosphere) and part("Atmosphere") or nil
 			if A then
-				local clearAir = st.faces ~= nil
 				put(A, "Color", tintC(origOf(A, "Color", WHITE):Lerp(v.ac, w), 0.9))
 				put(A, "Decay", tintD(origOf(A, "Decay", BLACK):Lerp(v.ad, w), 0.5, 0.8))
-				put(A, "Density", clearAir and 0 or clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
+				put(A, "Density", clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
 				put(A, "Offset", clamp(mixN(origOf(A, "Offset", 0), v.off, w), 0, 1))
-				put(A, "Glare", clearAir and 0 or clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
-				put(A, "Haze", clearAir and 0 or clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
+				put(A, "Glare", clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
+				put(A, "Haze", clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
 			end
 
 			-- 空 (Sky): 星・太陽・月・空の画像
@@ -14743,6 +16766,373 @@ do
 	UIs.bg = { BG = BG, SX = SX, SH = SH, SHS = SHS, SXH = SXH, pickShader = pickShader, dropShader = dropShader, shMarks = shMarks, describe = describe, IMG = IMG, parse = parse, specToUrl = specToUrl, load = loadCatalog, box = srcBox, cards = function() return cardRow end, readout = function() return readout.Text end, scenes = SC, pick = pickScene, phases = PH }
 end)()
 end
+-- 12: シェーダー (Workspace › Map › BaseGround の中の「Grass」を、①色 → ②シェーダー(質感) → ③素材(もよう) の順に変える)
+do
+(function()
+	local G = Grass
+	local e = Lib.element(pages[12])
+
+	e:title("🌿 草のシェーダー")
+	e:note("Workspace の Map の中の BaseGround にある「Grass」を、ぜんぶ見つけて変えます。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。")
+	local setStatus = UIs.infoRow(e, 32, "草をさがしています…")
+	local function statusText(s)
+		if not s.found then
+			return "⚠ Map › BaseGround が見つかりません。マップがひらいたら、「草をさがしなおす」を押してください。"
+		end
+		if s.n <= 0 then
+			return "⚠ BaseGround はありますが、中に「Grass」が見つかりません。"
+		end
+		local t = "✔ 見つけた草: " .. s.n .. " 個 (Map › BaseGround)"
+		if s.puddles > 0 or s.mirrors > 0 then
+			t = t .. "\n水たまり " .. s.puddles .. " 個 / 鏡にうつしている物 " .. s.mirrors .. " 個"
+		end
+		return t
+	end
+	local lastStatus
+	local function showStatus(s)
+		local t = statusText(s)
+		if t ~= lastStatus then
+			lastStatus = t
+			setStatus(t)
+		end
+	end
+	G.onStatus = showStatus
+	UIs.pageShown[12] = function()   -- このページを開いた時に、草の数を数えなおす
+		pcall(function() G.scan() end)
+		showStatus(G.status())
+	end
+	e:button("🔄 草をさがしなおす", function()
+		G.scan()
+		showStatus(G.status())
+	end)
+
+	-----------------------------------------------------------------
+	-- ① 色
+	-----------------------------------------------------------------
+	e:title("① 色を変える")
+	e:note("まず色です。草を好きな色にぬりかえます。スライダーや色のボタンを動かすと、自動でONになります。")
+	local colT, hS, sS, vS, keepS, varS, rbT, rbS, swGrp
+	local function turnColorOn()
+		if not G.cfg.colorOn then
+			G.setColorOn(true)
+			colT:set(true)
+		end
+	end
+	colT = e:toggle("草の色を変える", function(s)
+		G.setColorOn(s)
+		if not s and swGrp then swGrp.mark(0) end
+	end, false)
+	local GC = {
+		{ Color3.fromRGB(130, 200, 70), "若草" }, { Color3.fromRGB(40, 120, 60), "深い緑" }, { Color3.fromRGB(190, 230, 80), "黄緑" },
+		{ Color3.fromRGB(170, 210, 130), "うす緑" }, { Color3.fromRGB(190, 170, 90), "枯れ草" }, { Color3.fromRGB(210, 120, 50), "秋の色" },
+		{ Color3.fromRGB(170, 80, 60), "赤土" }, { Color3.fromRGB(255, 183, 205), "さくら" }, { Color3.fromRGB(150, 90, 200), "むらさき" },
+		{ Color3.fromRGB(70, 140, 230), "あお" }, { Color3.fromRGB(110, 210, 235), "水色" }, { Color3.fromRGB(40, 200, 170), "ターコイズ" },
+		{ Color3.fromRGB(240, 248, 255), "ゆき" }, { Color3.fromRGB(230, 210, 150), "すな" }, { Color3.fromRGB(30, 32, 40), "くろ" },
+		{ Color3.fromRGB(130, 135, 145), "はいいろ" }, { Color3.fromRGB(255, 60, 170), "ネオンピンク" }, { Color3.fromRGB(255, 150, 30), "オレンジ" },
+		{ Color3.fromRGB(250, 220, 50), "きいろ" }, { Color3.fromRGB(255, 255, 255), "しろ" },
+	}
+	swGrp = UIs.swatches(e, GC, function(i)
+		local h, s, v = GC[i][1]:ToHSV()
+		hS:set(h) sS:set(s) vS:set(v)
+		G.setHSV(h, s, v)
+		turnColorOn()
+	end, function()
+		colT:set(false)
+		G.setColorOn(false)
+	end)
+	hS = e:slider("色相", 0, 1, function(v) G.setHSV(v, nil, nil) turnColorOn() swGrp.mark(0) end, G.cfg.h, nil, nil, hueSeq())
+	sS = e:slider("彩度 (あざやかさ)", 0, 1, function(v) G.setHSV(nil, v, nil) turnColorOn() swGrp.mark(0) end, G.cfg.s, WHITE, Color3.fromRGB(99, 102, 241))
+	vS = e:slider("明るさ", 0, 1, function(v) G.setHSV(nil, nil, v) turnColorOn() swGrp.mark(0) end, G.cfg.v, Color3.fromRGB(20, 20, 30), WHITE)
+	keepS = e:slider("もとの色をのこす量", 0, 1, function(v) G.setKeep(v) end, 0)
+	varS = e:slider("色むら (草ごとの色のちがい)", 0, 1, function(v) G.setVar(v) if v > 0 then turnColorOn() end end, 0)
+	rbT = e:toggle("虹色にゆっくり変える", function(s) G.setRainbow(s, nil) end, false)
+	rbS = e:slider("虹色の速さ", 0, 2, function(v) G.setRainbow(G.cfg.rainbow, v) end, G.cfg.rspeed)
+	e:button("色を元にもどす", function()
+		G.resetColor()
+		colT:set(false) rbT:set(false) keepS:set(0) varS:set(0)
+		swGrp.mark(0)
+	end)
+
+	-----------------------------------------------------------------
+	-- ② シェーダー (質感) 10種
+	-----------------------------------------------------------------
+	e:title("② シェーダー (質感) " .. #G.SHADERS .. "種")
+	e:note("つるつるにしたり、鏡のようにまわりをうつしたり、水たまりを作ったり。草の「質感」を変えます。①の色や、③の素材と組み合わせられます。もう一度押すとやめます。")
+	local shInfo = UIs.infoRow(e, 32, "シェーダーを押すと、ここに説明が出ます。")
+	local shMarks = UIs.lazyMarks()
+	local powS, pudS, objT, spkT
+	local shCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local shRow = e:row(gridHeight(#G.SHADERS, shCols, LAY.CARD_H, 8))
+	grid(shRow, LAY.cw(shCols), LAY.CARD_H, 8, 8)
+	local function dropShader()
+		G.setShader(nil)
+		shMarks.mark(0)
+		shInfo("シェーダーをやめました。")
+	end
+	UIs.addLazy(12, function()
+		UIs.slice(#G.SHADERS, LAY.NARROW and 6 or 10, function(n)
+			local d = G.SHADERS[n]
+			local b = UIs.card(shRow, n, 48, d.name, d.c1, d.c2, false)
+			local sw = b:FindFirstChildOfClass("Frame")
+			if sw then text(sw, d.icon, LAY.NARROW and 16 or 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center) end
+			shMarks.add(n, b)
+			b.MouseButton1Click:Connect(function()
+				if shMarks.sel == n then
+					dropShader()
+					return
+				end
+				shMarks.mark(n)
+				G.setShader(d.id)
+				shInfo(d.icon .. " " .. d.name .. " — " .. d.desc .. " もう一度押すとやめます。")
+			end)
+		end)
+	end)
+	powS = e:slider("シェーダーのつよさ", 0, 1.5, function(v) G.setPower(v) end, 1)
+	pudS = e:slider("水たまりの数", 0, 2, function(v) G.setPuddleAmt(v) end, 1)
+	objT = e:toggle("まわりの物・プレイヤーもうつす (鏡)", function(s) G.setObjects(s) end, true)
+	spkT = e:toggle("きらきらを出す (雪・氷・朝つゆなど)", function(s) G.setSpark(s) end, true)
+	e:note("鏡と水たまりは、近くの物だけを少しずつ作ります。重い時は、「まわりの物・プレイヤーもうつす」を切ってください。")
+	e:button("シェーダーをやめる", dropShader)
+
+	-----------------------------------------------------------------
+	-- ③ 素材 (もよう) 15種
+	-----------------------------------------------------------------
+	e:title("③ 素材 (もよう) " .. #G.MATS .. "種")
+	e:note("草の素材そのものを、ほかの素材のもようにします。ロブロックスの素材なので、砂・石畳・雪などの本物のもようになります。②のシェーダーの素材よりも、こちらが先です。")
+	local mtInfo = UIs.infoRow(e, 32, "素材を押すと、ここに説明が出ます。")
+	local mtMarks = UIs.lazyMarks()
+	local mtCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local mtRow = e:row(gridHeight(#G.MATS, mtCols, LAY.CARD_H, 8))
+	grid(mtRow, LAY.cw(mtCols), LAY.CARD_H, 8, 8)
+	local function dropMat()
+		G.setMat(nil)
+		mtMarks.mark(0)
+		mtInfo("素材をやめました。")
+	end
+	UIs.addLazy(12, function()
+		UIs.slice(#G.MATS, LAY.NARROW and 6 or 10, function(n)
+			local d = G.MATS[n]
+			local b = UIs.card(mtRow, n, 48, d.name, d.c1, d.c2, false)
+			local sw = b:FindFirstChildOfClass("Frame")
+			if sw then text(sw, d.icon, LAY.NARROW and 16 or 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center) end
+			mtMarks.add(n, b)
+			b.MouseButton1Click:Connect(function()
+				if mtMarks.sel == n then
+					dropMat()
+					return
+				end
+				local ok = G.setMat(d.id)
+				if ok then
+					mtMarks.mark(n)
+					mtInfo(d.icon .. " " .. d.name .. " — " .. d.desc .. " もう一度押すとやめます。")
+				else
+					mtInfo("この素材は、いまのロブロックスでは使えません。")
+				end
+			end)
+		end)
+	end)
+	e:button("素材をやめる", dropMat)
+
+	-----------------------------------------------------------------
+	-- ぜんぶ
+	-----------------------------------------------------------------
+	e:title("草をぜんぶ元にもどす")
+	e:note("色・シェーダー・素材を、ぜんぶやめて、もとの草にもどします (「軽量化」で変えた草は、軽量化の状態にもどります)。")
+	e:button("🌿 草をぜんぶ元にもどす", function()
+		G.resetAll()
+		colT:set(false) rbT:set(false) keepS:set(0) varS:set(0) rbS:set(G.cfg.rspeed)
+		hS:set(G.cfg.h) sS:set(G.cfg.s) vS:set(G.cfg.v)
+		swGrp.mark(0)
+		shMarks.mark(0) mtMarks.mark(0)
+		powS:set(1) pudS:set(1) objT:set(true) spkT:set(true)
+		shInfo("シェーダーを押すと、ここに説明が出ます。")
+		mtInfo("素材を押すと、ここに説明が出ます。")
+		showStatus(G.status())
+	end, Lib.ACCENT)
+	e:note("「軽量化」の「素材を単純化」「半透明の物を消す」は、ここで変えた草にはさわりません。ここで選んだ見た目が先です。", Color3.fromRGB(233, 228, 255))
+end)()
+end
+-- 13: 高画質化 (「その他」タブの中の3つめ。「軽量化」のとなり)
+do
+(function()
+	local H = HQ
+	local e = Lib.element(pages[13])
+	local SHORT = { bloom = "光のにじみ", rays = "太陽の光の筋", vignette = "ふちの暗さ", shadow = "足もとの影" }
+
+	e:title("✨ 高画質化 (軽くて、きれい)")
+	e:note("色・つや・ふちの暗さ・足もとの影を整えて、画面をきれいにします。ロブロックス本体の画質が低い (1〜3) 時でも効くものを中心にしてあるので、FPSをほとんど落としません。「軽量化」と同時に使えます。この画面だけの見た目で、ほかの人には見えません。")
+	local setStatus = UIs.infoRow(e, 44, "いまはOFFです。")
+	local lastStatus
+	local togs, masterT, lvS, autoT, lookMarks, lookIndex
+
+	local function statusText(s)
+		if not s.on then
+			return "いまはOFFです。下の「ONにする」か、「おまかせ」を押すと、はじまります。"
+		end
+		local t = "✔ ON　ロブロックスの画質: " .. (s.quality and tostring(s.quality) or "自動 (調べられません)")
+		if s.measuring then
+			t = t .. "\n⏱ 重くならないか、1つずつ確かめています (数秒)…"
+		elseif s.fps then
+			t = t .. "\n最後に測ったFPS: 約 " .. math.floor(s.fps + 0.5)
+		end
+		if #s.autoOff > 0 then
+			local names = {}
+			for _, id in ipairs(s.autoOff) do names[#names + 1] = SHORT[id] or id end
+			t = t .. "\n⚠ FPSが下がったので、自動でOFFにしました: " .. table.concat(names, "・")
+		end
+		if s.quality and s.quality <= 3 and (H.cfg.bloom or H.cfg.rays) then
+			t = t .. "\n※ 画質が低いので、「光のにじみ」「太陽の光の筋」は出ないことがあります (色・つや・ふち・影は出ます)。"
+		end
+		if H.cfg.mats and s.matsFail then
+			t = t .. "\n⚠ 新しい素材の設定は、この環境では変えられませんでした。"
+		end
+		return t
+	end
+	-- 項目のスイッチの表示を、いま実際に効いているかどうかに合わせる (自動でOFFにした項目は、OFFの表示にする)
+	local function syncItems(s)
+		if not togs then return end
+		local off = {}
+		for _, id in ipairs(s.autoOff) do off[id] = true end
+		for _, it in ipairs(H.ITEMS) do
+			local t = togs[it.id]
+			if t then t:set(H.cfg[it.id] == true and not off[it.id]) end
+		end
+	end
+	local function showStatus(s)
+		s = s or H.status()
+		local t = statusText(s)
+		if t ~= lastStatus then
+			lastStatus = t
+			setStatus(t)
+		end
+		syncItems(s)
+	end
+	H.onStatus = showStatus
+	UIs.pageShown[13] = function() showStatus(H.status()) end   -- このページを開いた時に、画質の数字を読みなおす
+
+	local function turnOn()   -- スライダーやボタンを動かしたら、自動でONにする
+		if not H.cfg.on then
+			H.setOn(true)
+			masterT:set(true)
+		end
+	end
+
+	-----------------------------------------------------------------
+	-- ① スイッチ・おまかせ・つよさ
+	-----------------------------------------------------------------
+	e:title("① ON / おまかせ")
+	masterT = e:toggle("✨ 高画質化をONにする", function(s)
+		H.setOn(s)
+		showStatus(H.status())
+	end, false)
+	local function usePreset(id)
+		local was = H.cfg.on
+		H.preset(id)
+		if not was then
+			H.setOn(true)
+			masterT:set(true)
+		end
+		lvS:set(H.cfg.level)
+		showStatus(H.status())
+	end
+	UIs.btnRow(e, {
+		{ "かるい", function() usePreset("light") end },
+		{ "ふつう", function() usePreset("normal") end },
+		{ "ばっちり", function() usePreset("best") end },
+	})
+	e:note("かるい = 色とつやだけ (いちばん軽い) / ふつう = 光のにじみ・足もとの影も / ばっちり = ふちの暗さも入れて、ぜんぶ。押すと、ここの項目が入れかわります。")
+	lvS = e:slider("つよさ", 0, 1.5, function(v)
+		turnOn()
+		H.setLevel(v)
+	end, H.cfg.level)
+
+	-----------------------------------------------------------------
+	-- ② しあがりのタイプ 5種
+	-----------------------------------------------------------------
+	e:title("② しあがりのタイプ " .. #H.LOOKS .. "種")
+	e:note("色のあじつけです。押すと、自動でONになります。")
+	local lookInfo = UIs.infoRow(e, 32, "タイプを押すと、ここに説明が出ます。")
+	lookMarks = UIs.lazyMarks()
+	lookIndex = {}
+	for i, l in ipairs(H.LOOKS) do lookIndex[l.id] = i end
+	local LOOK_COL = {
+		natural = { Color3.fromRGB(130, 200, 110), Color3.fromRGB(250, 240, 200) },
+		vivid = { Color3.fromRGB(255, 80, 160), Color3.fromRGB(80, 200, 255) },
+		warm = { Color3.fromRGB(255, 180, 80), Color3.fromRGB(255, 100, 80) },
+		cool = { Color3.fromRGB(120, 190, 255), Color3.fromRGB(160, 150, 255) },
+		cinema = { Color3.fromRGB(50, 52, 74), Color3.fromRGB(214, 170, 110) },
+	}
+	local lkCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local lkRow = e:row(gridHeight(#H.LOOKS, lkCols, LAY.CARD_H, 8))
+	grid(lkRow, LAY.cw(lkCols), LAY.CARD_H, 8, 8)
+	lookMarks.mark(lookIndex[H.cfg.look] or 1)   -- 最初から「自然」を選んだ印にする (カードはあとから作る)
+	UIs.addLazy(13, function()
+		UIs.slice(#H.LOOKS, LAY.NARROW and 6 or 10, function(n)
+			local d = H.LOOKS[n]
+			local col = LOOK_COL[d.id] or { WHITE, WHITE }
+			local b = UIs.card(lkRow, n, 48, d.name, col[1], col[2], false)
+			local sw = b:FindFirstChildOfClass("Frame")
+			if sw then text(sw, d.icon, LAY.NARROW and 16 or 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center) end
+			lookMarks.add(n, b)
+			b.MouseButton1Click:Connect(function()
+				turnOn()
+				H.setLook(d.id)
+				lookMarks.mark(n)
+				lookInfo(d.icon .. " " .. d.name .. " — " .. d.desc)
+				showStatus(H.status())
+			end)
+		end)
+	end)
+
+	-----------------------------------------------------------------
+	-- ③ 入れるもの
+	-----------------------------------------------------------------
+	e:title("③ 入れるもの")
+	e:note("ブルームと太陽の筋は、ロブロックス本体の画質が高い時だけ画面に出ます。それ以外は、画質が低くても出ます。")
+	local itemInfo = UIs.infoRow(e, 32, "項目を押すと、ここに説明が出ます。")
+	togs = {}
+	for _, it in ipairs(H.ITEMS) do
+		togs[it.id] = e:toggle(it.name, function(s)
+			H.setItem(it.id, s)
+			if s then turnOn() end   -- 先に項目を入れてからONにする (ONにした時の「重くならないか確かめる」に、この項目も入る)
+			itemInfo((s and "ON　" or "OFF　") .. it.name .. " — " .. it.desc)
+			showStatus(H.status())
+		end, H.cfg[it.id] == true)
+	end
+
+	-----------------------------------------------------------------
+	-- ④ 自動の調整
+	-----------------------------------------------------------------
+	e:title("④ 自動の調整")
+	autoT = e:toggle("FPSが下がる項目を、自動でOFFにする (おすすめ)", function(s)
+		H.setAuto(s)
+		showStatus(H.status())
+	end, true)
+	e:note("ONにした直後に、重くなりそうな項目 (光のにじみ・太陽の筋・ふちの暗さ・足もとの影) を1つずつ足して、FPSを見ます。下がりすぎる項目だけ、自動でOFFにします。")
+	e:button("🔁 自動でOFFにした項目を、もう一度ためす", function()
+		H.retry()
+		showStatus(H.status())
+	end)
+
+	-----------------------------------------------------------------
+	-- ⑤ 元にもどす
+	-----------------------------------------------------------------
+	e:title("元にもどす")
+	e:button("✨ 高画質化をぜんぶ元にもどす", function()
+		H.resetAll()
+		masterT:set(false)
+		autoT:set(true)
+		lvS:set(H.cfg.level)
+		lookMarks.mark(lookIndex[H.cfg.look] or 1)
+		lookInfo("タイプを押すと、ここに説明が出ます。")
+		itemInfo("項目を押すと、ここに説明が出ます。")
+		showStatus(H.status())
+	end, Lib.ACCENT)
+	e:note("ロブロックス本体の画質を、本当に上げることはできません。このスクリプトは、色の補正・つや・ふちの暗さ・足もとの影で、見た目を近づけます。本物の影・ブルーム・太陽の筋は、本体の画質が高くないと出ません (ロブロックスの仕様です)。")
+	e:note("「軽量化」といっしょに使えます。「軽量化」の「ブルーム・色補正を切る」を入れても、ここで作った効果は切られません。「画質を最低にする」と組み合わせると、いちばん軽く、見た目もととのいます。空の色や雰囲気は、「背景」ページのものとは別に動きます。", Color3.fromRGB(233, 228, 255))
+	showStatus(H.status())
+end)()
+end
 
 -- 「選んだボタンの印」を、板に送った操作に合わせて付け外しする (どのボタンから送っても、同じ決まりで動く)
 -- userCol = いま色 (単色・グラデーション・レインボー・プリセット) を自分で選んでいる状態か。素材の「色は残す」が効く状態と同じ
@@ -15023,12 +17413,15 @@ end
 
 -- ページ切り替え
 -- { アイコン, 名前, ページ番号 } (その他は 0 = 中の3ページを切り替える)
-local tabs = { {"🏠", "ホーム", 10}, {"🎨", "色", 1}, {"🧱", "素材", 2}, {"✨", "プリセット", 3}, {"💎", "質感", 4}, {"💡", "光", 5}, {"🌈", "効果", 6}, {"🌄", "背景", 11}, {"⚙️", "その他", 0} }
-local OTHER = 9
+local SN = {}   -- 「その他」の切り替えバーまわり (メインのローカル変数をふやさないため、1つの表にまとめる)
+local tabs = { {"🏠", "ホーム", 10}, {"🎨", "色", 1}, {"🧱", "素材", 2}, {"✨", "プリセット", 3}, {"💎", "質感", 4}, {"💡", "光", 5}, {"🌈", "効果", 6}, {"🌄", "背景", 11}, {"🌿", "シェーダー", 12}, {"⚙️", "その他", 0} }
+SN.OTHER = 10
+SN.SUBS = { 7, 8, 13, 9 }   -- 「その他」の中のページ (視野 / 軽量化 / 高画質化 / UI設定)
+SN.NAMES = { "👁 視野", "🚀 軽量化", "✨ 高画質化", "🎨 UI設定" }
 local tabBtns = {}
 
--- 「その他」タブの中: 上の切り替えバーで 視野 / 軽量化 / UI設定 を行き来する
-local navBar = mk("Frame", { Name = "SubNav", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -22, 0, 32), Visible = false }, content)
+-- 「その他」タブの中: 上の切り替えバーで 視野 / 軽量化 / 高画質化 / UI設定 を行き来する (ボタンが入りきらない時は、よこにスクロール)
+local navBar = mk("ScrollingFrame", { Name = "SubNav", BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0, ElasticBehavior = Enum.ElasticBehavior.Never, Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -22, 0, 32), Visible = false }, UIs.pageHost)
 mk("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, navBar)
 local subBtns = {}
 local curTab, curSub = 1, 1
@@ -15125,30 +17518,73 @@ do
 	e:title("はじめかた")
 	e:note("① 下のバーで、変える板を選ぶ (板を出すと「板1」が出ます)\n② 左のページで、色・素材・光などのボタンを押す。押した瞬間に板へ反映されます\n③ 気に入ったら「📌 永久保存」。これから出す板にも自動で付きます", Color3.fromRGB(233, 228, 255))
 end
+-- 切り替えバーのボタン: ぜんぶ入る時は同じ幅でならべる。入らない時は、名前の長さの幅にして、よこにスクロールできる
+SN.ts = isMobile and 13 or 15
+SN.w, SN.total = {}, 0
+for j, nm in ipairs(SN.NAMES) do
+	SN.w[j] = math.floor(Lib.textW(nm, SN.ts)) + 24
+	SN.total = SN.total + SN.w[j] + 6
+end
+SN.scroll = (SN.total - 6 > LAY.PAGE_W)
+SN.hintR = mk("TextLabel", { Name = "SubHintR", BackgroundTransparency = 1, Text = "›", TextSize = 22, FontFace = FONT, TextColor3 = WHITE, TextTransparency = 0.2, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(16, 32), Visible = false, ZIndex = 6 }, UIs.pageHost)
+SN.hintL = mk("TextLabel", { Name = "SubHintL", BackgroundTransparency = 1, Text = "‹", TextSize = 22, FontFace = FONT, TextColor3 = WHITE, TextTransparency = 0.2, Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(16, 32), Visible = false, ZIndex = 6 }, UIs.pageHost)
+function SN.hints()   -- 見切れているほうに、矢印を出す
+	local show = navBar.Visible and SN.scroll
+	local x, vw, cw = navBar.CanvasPosition.X, navBar.AbsoluteSize.X, navBar.AbsoluteCanvasSize.X
+	SN.hintR.Visible = show and (x + vw < cw - 2)
+	SN.hintL.Visible = show and (x > 2)
+end
+if SN.scroll then
+	navBar.ScrollBarThickness = 2
+	navBar.ScrollBarImageColor3 = WHITE
+	navBar.ScrollBarImageTransparency = 0.45
+	navBar:GetPropertyChangedSignal("CanvasPosition"):Connect(SN.hints)
+	navBar:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(SN.hints)
+end
 local function showSub(k)
 	curSub = k
-	for j = 1, 3 do
-		pages[6 + j].Visible = (curTab == OTHER and j == k)
+	for j, pg in ipairs(SN.SUBS) do
+		local on = (curTab == SN.OTHER and j == k)
+		pages[pg].Visible = on
 		local active = (j == k)
 		Lib.tween(subBtns[j], { BackgroundColor3 = active and Lib.ACCENT or WHITE, BackgroundTransparency = active and 0.15 or 0.88 }, 0.25)
 	end
+	if curTab == SN.OTHER then
+		UIs.runLazy(SN.SUBS[k])
+		local f = UIs.pageShown[SN.SUBS[k]]
+		if f then pcall(f) end
+		if SN.scroll then   -- 選んだボタンが見切れていたら、見えるところまでずらす (長さはぜんぶ「画面の部品の大きさ」で数える)
+			local left = 0
+			for j = 1, k - 1 do left = left + SN.w[j] + 6 end
+			local right = left + SN.w[k]
+			local cx, vw = navBar.CanvasPosition.X, LAY.PAGE_W
+			if left < cx then
+				navBar.CanvasPosition = Vector2.new(math.max(0, left - 20), 0)
+			elseif right > cx + vw then
+				navBar.CanvasPosition = Vector2.new(right - vw + 20, 0)
+			end
+		end
+	end
+	pcall(SN.hints)
 end
-for j, nm in ipairs({ "👁 視野", "🚀 軽量化", "🎨 UI設定" }) do
-	local b = mk("TextButton", { Name = "Sub" .. j, AutoButtonColor = false, Text = nm, TextSize = isMobile and 13 or 15, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = j, Size = UDim2.new(1 / 3, -4, 1, 0) }, navBar)
+for j, nm in ipairs(SN.NAMES) do
+	local size = SN.scroll and UDim2.fromOffset(SN.w[j], 32) or UDim2.new(1 / #SN.NAMES, -6 * (#SN.NAMES - 1) / #SN.NAMES, 1, 0)
+	local b = mk("TextButton", { Name = "Sub" .. j, AutoButtonColor = false, Text = nm, TextSize = SN.ts, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = j, Size = size }, navBar)
 	Lib.glass(b, 0.88, 10)
 	Lib.juice(b)
 	b.MouseButton1Click:Connect(function() showSub(j) end)
 	subBtns[j] = b
 end
 
-local PAGE_TABS = { 1, 2, 3, 4, 5, 6, 10, 11 }
+UIs.pageTabs = { 1, 2, 3, 4, 5, 6, 10, 11, 12 }
 local function showTab(i)
 	local changed = (curTab ~= i)
 	curTab = i
 	local want = tabs[i][3]
-	for _, j in ipairs(PAGE_TABS) do pages[j].Visible = (j == want) end
+	for _, j in ipairs(UIs.pageTabs) do pages[j].Visible = (j == want) end
 	if want > 0 then UIs.runLazy(want) end   -- 数の多い一覧は、そのページを初めて開いた時に少しずつ作る
-	navBar.Visible = (i == OTHER)
+	if want > 0 and UIs.pageShown[want] then pcall(UIs.pageShown[want]) end   -- ページを開くたびにする作業 (草の数を数えなおす など)
+	navBar.Visible = (i == SN.OTHER)
 	showSub(curSub)
 	if want > 0 and changed then
 		-- ページがふわっと横から入ってくる
@@ -15157,10 +17593,36 @@ local function showTab(i)
 		Lib.tween(pg, { Position = UDim2.fromOffset(0, 0) }, 0.4)
 	end
 	if i == 1 and homeInfo then pcall(homeInfo) end
+	if UIs.searchShown then pcall(UIs.searchShown) end   -- 検索バー: そのページで打った言葉と見本の文字にする
 	for j, b in ipairs(tabBtns) do
 		local active = (j == i)
 		Lib.tween(b, { BackgroundColor3 = active and Lib.ACCENT or WHITE, BackgroundTransparency = active and 0.15 or 0.9 }, 0.3)
 	end
+	-- 左のページ一覧が見切れている時は、選んだタブが見えるところまで、自動でずらす (長さは、画面の部品の大きさで数える)
+	pcall(function()
+		local tb = tabBtns[i]
+		if not tb then return end
+		if LAY.SHORT then
+			local left = 0
+			for j = 1, i - 1 do left = left + tabBtns[j].Size.X.Offset + 4 end
+			local right = left + tb.Size.X.Offset
+			local cx = side.CanvasPosition.X
+			if left < cx then
+				side.CanvasPosition = Vector2.new(math.max(0, left - 20), 0)
+			elseif right > cx + LAY.STRIP_W then
+				side.CanvasPosition = Vector2.new(right - LAY.STRIP_W + 20, 0)
+			end
+		else
+			local top = 8 + (i - 1) * (LAY.TAB_H + 4)
+			local bot = top + LAY.TAB_H
+			local cy = side.CanvasPosition.Y
+			if top < cy + 4 then
+				side.CanvasPosition = Vector2.new(0, math.max(0, top - 8))
+			elseif bot > cy + LAY.BODY_H - 8 then
+				side.CanvasPosition = Vector2.new(0, bot - LAY.BODY_H + 12)
+			end
+		end
+	end)
 end
 
 -- テーマ色が変わったら、色を使っている部品を付け替える
@@ -15180,16 +17642,10 @@ Lib.onTheme(function(a, b)
 	end
 end)
 -- ページ一覧のボタン (PC = 絵文字+名前を横に / 縦持ちスマホ = 絵文字の下に小さく名前 / 横持ちスマホ = 上の帯に横ならび)
-local stripIcons = false   -- 横持ちスマホ: 絵文字つきで、ぜんぶの名前が帯に入る時だけ、絵文字を出す (入らない時は名前だけ)
-if LAY.SHORT then
-	local total = 0
-	for _, t in ipairs(tabs) do total = total + math.floor(Lib.textW(t[1] .. " " .. t[2], 13)) + 26 + 4 end
-	stripIcons = total <= LAY.STRIP_W
-end
 for i, t in ipairs(tabs) do
 	local b
 	if LAY.SHORT then
-		local label = stripIcons and (t[1] .. " " .. t[2]) or t[2]
+		local label = t[1] .. " " .. t[2]   -- 横持ちスマホ: 帯にぜんぶ入らなくても、絵文字と名前は両方出す (入りきらない分は、よこにスクロールする)
 		b = mk("TextButton", { Name = "Tab" .. i, AutoButtonColor = false, Text = label, TextSize = 13, FontFace = FONT, TextColor3 = WHITE, LayoutOrder = i, Size = UDim2.fromOffset(math.floor(Lib.textW(label, 13)) + 26, 32) }, side)
 		Lib.glass(b, 0.9, 16)
 	elseif LAY.NARROW then
@@ -15205,6 +17661,414 @@ for i, t in ipairs(tabs) do
 	Lib.juice(b)
 	b.MouseButton1Click:Connect(function() showTab(i) end)
 	tabBtns[i] = b
+end
+
+-- 検索バー (右の画面の上に固定)。いま開いているページの中の機能だけをさがす。「その他」は、中の4ページ (視野・軽量化・高画質化・UI設定) をまとめてさがす。
+--  ・ぴったりの名前が無くても、近いものを必ず出す (採点は Lib.Search。かな/カナ・全角/半角・同じ意味の言葉・打ちまちがいも見つける)
+--  ・出すものだけを残して、あとはかくす (ページの中で、その場でならびなおす)。検索をけすと、ぜんぶ元にもどる
+--  ・ページごとに、打った言葉をおぼえておく (べつのページへ行って、もどっても残る)
+do
+	local Search = Lib.Search
+	local SB = { q = {}, token = 0, status = {}, dirty = {}, textCache = setmetatable({}, { __mode = "k" }) }
+	UIs.sb = SB
+
+	local ROWCLASS = { Frame = true, TextLabel = true, TextButton = true, TextBox = true, ImageLabel = true, ImageButton = true, ScrollingFrame = true, CanvasGroup = true }
+	local NOISE = { ["ON"] = true, ["OFF"] = true, ["✔"] = true, ["‹"] = true, ["›"] = true, ["✕"] = true }
+	local SUB_SHORT = { "視野", "軽量化", "高画質化", "UI設定" }
+
+	-- ページ一覧の番号ごとの「何をさがす窓か」と、例
+	local HINT = {
+		{ "ホームの項目", "プレビュー / ヘルプ" },
+		{ "色・色の調整", "赤 / 色相 / 16進数" },
+		{ "素材", "金 / ルビー / ネオン / oak" },
+		{ "プリセット", "火 / ドラゴン / neon" },
+		{ "質感・ツヤ・映り込み", "ツヤ / 鏡 / さび" },
+		{ "光・明滅・色の動き", "ネオン / 点滅 / 速さ" },
+		{ "効果", "炎 / 煙 / 紙吹雪" },
+		{ "空・時刻・背景", "オーロラ / 夕焼け / 星" },
+		{ "草の色・シェーダー・素材", "水たまり / 鏡 / 砂" },
+		{ "視野・軽量化・高画質化・UI設定", "FPS / 画質 / 透明度" },
+	}
+
+	---------------------------------------------------------------
+	-- 検索バーの見た目
+	---------------------------------------------------------------
+	local searchBar = mk("Frame", { Name = "SearchBar", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -22, 0, LAY.SB_H) }, content)
+	Lib.glass(searchBar, 0.85, 12)
+	local TS = LAY.SHORT and 13 or (isMobile and 15 or 14)
+	local box = mk("TextBox", {
+		Name = "SearchBox", Text = "", PlaceholderText = "", PlaceholderColor3 = Color3.fromRGB(190, 185, 225), ClearTextOnFocus = false, TextColor3 = WHITE,
+		TextSize = TS, FontFace = FONT, TextXAlignment = Enum.TextXAlignment.Left, BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -52, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd,
+	}, searchBar)
+	local clr = mk("TextButton", {
+		Name = "SearchClear", AutoButtonColor = false, Text = "✕", TextSize = 16, FontFace = FONT, TextColor3 = WHITE, BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(36, math.min(LAY.SB_H - 4, 32)), Visible = false,
+	}, searchBar)
+	UIs.sbox = box
+
+	-- 入りきる長さの見本の文字にする (入らない時は、うしろの例からへらす)
+	local function placeholderFor(i)
+		local h = HINT[i] or HINT[1]
+		local avail = LAY.PAGE_W - 12 - 44
+		local first = string.match(h[2], "^%s*([^/]-)%s*/") or h[2]
+		local cands = {
+			"🔎 " .. h[1] .. "をさがす (例: " .. h[2] .. ")",
+			"🔎 " .. h[1] .. "をさがす (例: " .. first .. ")",
+			"🔎 " .. h[1] .. "をさがす",
+			"🔎 さがす",
+		}
+		for _, c in ipairs(cands) do
+			if Lib.textW(c, TS) <= avail then return c end
+		end
+		return cands[#cands]
+	end
+
+	---------------------------------------------------------------
+	-- ページの中の「さがす単位」を集める
+	---------------------------------------------------------------
+	local function textOf(inst)   -- 部品の中の文字を、ぜんぶつなげる (数・ON/OFF・印は入れない)
+		local hit = SB.textCache[inst]
+		if hit then return hit end
+		local parts = {}
+		local function add(o)
+			local c = o.ClassName
+			if c == "TextLabel" or c == "TextButton" then
+				local t = o.Text
+				if type(t) == "string" and t ~= "" and not NOISE[t] and not tonumber(t) then parts[#parts + 1] = t end
+			end
+		end
+		add(inst)
+		for _, d in ipairs(inst:GetDescendants()) do add(d) end
+		local t = table.concat(parts, " ")
+		SB.textCache[inst] = t
+		return t
+	end
+	local function lo(o)
+		local v = o.LayoutOrder
+		return type(v) == "number" and v or 0
+	end
+	-- ページ P の行を、上から順に見て、見出しごとの区切り (sec) にまとめる
+	--   sec = { title, titleRow, units = { {row, text} ... }, supports = { {row, kind} ... }, grids = { 格子の行 ... } }
+	--   units = 検索で出し入れする物 (スイッチ・スライダー・ボタン・カード・ボタンの行)。supports = 説明の文・説明の欄 (出すのは info だけ)
+	local function collect(P)
+		local rows = {}
+		for i, ch in ipairs(P:GetChildren()) do
+			if ROWCLASS[ch.ClassName] then rows[#rows + 1] = { ch, i } end
+		end
+		table.sort(rows, function(a, b)
+			local la, lb = lo(a[1]), lo(b[1])
+			if la ~= lb then return la < lb end
+			return a[2] < b[2]
+		end)
+		local secs = {}
+		local sec = { title = "", units = {}, supports = {}, grids = {}, flows = {}, groups = {} }
+		secs[1] = sec
+		local grids = {}
+		for _, rr in ipairs(rows) do
+			local r = rr[1]
+			local m = Lib.meta[r]
+			local k = m and m.k
+			if k == "searchstatus" then
+				-- 検索の状態を出す行そのもの (さがす物ではない)
+			elseif k == "title" then
+				sec = { title = m.t or "", titleRow = r, units = {}, supports = {}, grids = {}, flows = {}, groups = {} }
+				secs[#secs + 1] = sec
+			elseif k == "note" or k == "info" or k == "filter" then
+				sec.supports[#sec.supports + 1] = { row = r, kind = k }
+			elseif k == "toggle" or k == "slider" or k == "button" then
+				sec.units[#sec.units + 1] = { row = r, text = m.t or "", more = m.d }
+			elseif k == "flow" then   -- ならんだ選びボタン (ツヤの種類・効果 など): 1つずつ出し入れする (折りかえしは、部品のほうで自動)
+				local fl = { row = r, units = {} }
+				sec.flows[#sec.flows + 1] = fl
+				sec.groups[#sec.groups + 1] = fl
+				for _, c in ipairs(r:GetChildren()) do
+					if ROWCLASS[c.ClassName] then
+						local cm = Lib.meta[c]
+						local u = { row = c, text = (cm and cm.t) or textOf(c), more = cm and cm.d }
+						fl.units[#fl.units + 1] = u
+						sec.units[#sec.units + 1] = u
+					end
+				end
+			elseif UIs.gridInfo[r] then
+				grids[#grids + 1] = r
+				sec.grids[#sec.grids + 1] = r
+				local gl = { row = r, units = {} }
+				sec.groups[#sec.groups + 1] = gl
+				for _, c in ipairs(r:GetChildren()) do
+					if ROWCLASS[c.ClassName] then
+						local cm = Lib.meta[c]
+						local u = { row = c, text = (cm and cm.t) or textOf(c), more = cm and cm.d, grid = r }
+						gl.units[#gl.units + 1] = u
+						sec.units[#sec.units + 1] = u
+					end
+				end
+			else
+				local t = textOf(r)
+				if t ~= "" then
+					sec.units[#sec.units + 1] = { row = r, text = t }
+				else
+					sec.supports[#sec.supports + 1] = { row = r, kind = "deco" }
+				end
+			end
+		end
+		return { secs = secs, grids = grids }
+	end
+
+	---------------------------------------------------------------
+	-- 検索の状態を出す行 (ページのいちばん上)
+	---------------------------------------------------------------
+	local function statusLabel(pg)
+		local l = SB.status[pg]
+		if l then return l end
+		l = mk("TextLabel", {
+			Name = "SearchStatus", BackgroundTransparency = 1, BorderSizePixel = 0, LayoutOrder = -1000, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0),
+			Text = "", TextSize = 13, FontFace = FONT, TextColor3 = CYAN, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Visible = false,
+		}, pages[pg])
+		mk("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingBottom = UDim.new(0, 4) }, l)
+		Lib.meta[l] = { k = "searchstatus" }
+		SB.status[pg] = l
+		return l
+	end
+	local function setStatus(pg, t)
+		local l = statusLabel(pg)
+		if t and t ~= "" then
+			l.Text = t
+			l.Visible = true
+		else
+			l.Text = ""
+			l.Visible = false
+		end
+	end
+
+	-- 「その他」の切り替えボタンの右上に、そのページで見つかった数を出す
+	local badges = {}
+	local function setBadge(j, n)
+		local b = badges[j]
+		if not b then
+			if not n then return end
+			b = mk("TextLabel", {
+				Name = "SearchCount", BackgroundColor3 = Color3.fromRGB(250, 204, 21), BackgroundTransparency = 0, BorderSizePixel = 0, Text = "", TextSize = 11, FontFace = FONT,
+				TextColor3 = Color3.fromRGB(30, 27, 60), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, 1), Size = UDim2.fromOffset(22, 16), Visible = false, ZIndex = 8,
+			}, subBtns[j])
+			corner(b, 8)
+			badges[j] = b
+		end
+		b.Visible = (n ~= nil and n > 0)   -- (0件のページには、印を出さない)
+		if n ~= nil then b.Text = tostring(n) end
+	end
+
+	---------------------------------------------------------------
+	-- 検索をかける / 元にもどす
+	---------------------------------------------------------------
+	local function pagesOf(tabIndex)
+		if tabIndex == SN.OTHER then return SN.SUBS end
+		return { tabs[tabIndex][3] }
+	end
+	local function clearPage(pg)
+		if not SB.dirty[pg] then return end
+		SB.dirty[pg] = nil
+		local sc = collect(pages[pg])
+		for _, sec in ipairs(sc.secs) do
+			if sec.titleRow then UIs.vis(sec.titleRow, "q", true) end
+			for _, sp in ipairs(sec.supports) do UIs.vis(sp.row, "q", true) end
+			for _, u in ipairs(sec.units) do UIs.vis(u.row, "q", true) end
+			for _, fl in ipairs(sec.flows) do UIs.vis(fl.row, "q", true) end
+			for _, g in ipairs(sec.groups) do   -- 並びを、ふだんの順番にもどす
+				for _, u in ipairs(g.units) do
+					if UIs.sortKey[u.row] ~= nil then
+						UIs.sortKey[u.row] = nil
+						UIs.setOrder(u.row, nil)
+					end
+				end
+			end
+		end
+		for _, g in ipairs(sc.grids) do UIs.reflow(g) end
+		setStatus(pg, nil)
+	end
+	local function clearTab(tabIndex)
+		for _, pg in ipairs(pagesOf(tabIndex)) do clearPage(pg) end
+		if tabIndex == SN.OTHER then
+			for j = 1, #SN.SUBS do setBadge(j, nil) end
+		end
+	end
+
+	local function statusText(raw, info, counts)
+		local q = "「" .. raw .. "」"
+		local t
+		if info.mode == "exact" then
+			t = "🔎 " .. q .. ": " .. info.exact .. " 件 見つかりました"
+			if info.shown > info.exact then t = t .. " (+ 近いもの " .. (info.shown - info.exact) .. " 件)" end
+		elseif info.mode == "near" then
+			t = "🔎 " .. q .. " にぴったりのものは無いので、近いもの " .. info.shown .. " 件を出しています。"
+		elseif info.mode == "weak" then
+			t = "🔎 " .. q .. " にぴったりのものは無いので、いちばん近そうなもの " .. info.shown .. " 件を出しています。"
+		else
+			t = "🔎 " .. q .. " に近いものが見つからなかったので、この画面の最初のものを出しています。"
+		end
+		if counts then
+			local parts = {}
+			for j, nm in ipairs(SUB_SHORT) do parts[#parts + 1] = nm .. " " .. counts[j] end
+			t = t .. "\n" .. table.concat(parts, " / ")
+		end
+		return t
+	end
+
+	local function applyTab(tabIndex, typed)
+		local raw = SB.q[tabIndex] or ""
+		local Q = Search.query(raw)
+		if Q.empty then
+			clearTab(tabIndex)
+			return
+		end
+		local plist = pagesOf(tabIndex)
+		-- 数の多い一覧は、このページを初めて開いた時に少しずつ作る。作り終わってから、かける (作り終わると、lazyDone で、もう一度ここに来る)
+		local busy = false
+		for _, pg in ipairs(plist) do
+			UIs.runLazy(pg)
+			if UIs.lazyBusy[pg] then busy = true end
+		end
+		if busy then
+			for _, pg in ipairs(plist) do setStatus(pg, "🔎 読みこみ中です… (少しお待ちください)") end
+			return
+		end
+		local all, infos = {}, {}
+		for _, pg in ipairs(plist) do
+			local sc = collect(pages[pg])
+			infos[pg] = sc
+			for _, sec in ipairs(sc.secs) do
+				for _, u in ipairs(sec.units) do
+					u.sec = sec
+					u.pg = pg
+					all[#all + 1] = u
+					u.i = #all
+				end
+			end
+		end
+		local scores = {}
+		for i, u in ipairs(all) do scores[i] = Search.score(Q, u.text, u.sec.title, u.more) end
+		local shown, info = Search.pick(scores, 150)
+		-- 出す / かくす
+		for i, u in ipairs(all) do UIs.vis(u.row, "q", shown[i] == true) end
+		for _, pg in ipairs(plist) do
+			SB.dirty[pg] = true
+			local sc = infos[pg]
+			for _, sec in ipairs(sc.secs) do
+				local any = false
+				for _, u in ipairs(sec.units) do
+					if shown[u.i] then any = true break end
+				end
+				for _, g in ipairs(sec.groups) do   -- 出ているカード・選びボタンを、点の高い順に並べる (おなじ点なら、ふだんの順番)
+					local list = {}
+					for _, u in ipairs(g.units) do
+						if shown[u.i] then
+							list[#list + 1] = u
+							if UIs.base[u.row] == nil then UIs.base[u.row] = u.row.LayoutOrder end
+							u.base = UIs.base[u.row]
+						elseif UIs.sortKey[u.row] ~= nil then
+							UIs.sortKey[u.row] = nil
+							UIs.setOrder(u.row, nil)
+						end
+					end
+					table.sort(list, function(a, b)
+						local sa, sb = scores[a.i], scores[b.i]
+						if sa ~= sb then return sa > sb end
+						return a.base < b.base
+					end)
+					for k2, u in ipairs(list) do
+						UIs.sortKey[u.row] = k2
+						UIs.setOrder(u.row, nil)
+					end
+				end
+				for _, fl in ipairs(sec.flows) do
+					local fany = false
+					for _, u in ipairs(fl.units) do
+						if shown[u.i] then fany = true break end
+					end
+					UIs.vis(fl.row, "q", fany)
+				end
+				if sec.titleRow then UIs.vis(sec.titleRow, "q", any) end
+				for _, sp in ipairs(sec.supports) do UIs.vis(sp.row, "q", any and (sp.kind == "info" or sp.kind == "filter")) end   -- (説明の欄と、分類のしぼりこみだけ残す。長い説明の文は、さがしている間はかくす)
+			end
+			for _, g in ipairs(sc.grids) do UIs.reflow(g) end
+		end
+		-- 「その他」: ページごとの数・いちばん近いページへ移る
+		local counts
+		if tabIndex == SN.OTHER then
+			counts = {}
+			local bestAt, bestScore = nil, 0
+			for j, pg in ipairs(SN.SUBS) do
+				local n, top = 0, 0
+				for i, u in ipairs(all) do
+					if u.pg == pg then
+						if scores[i] >= 0.5 then n = n + 1 end
+						if scores[i] > top then top = scores[i] end
+					end
+				end
+				counts[j] = n
+				setBadge(j, n)
+				if top > bestScore then bestAt, bestScore = j, top end
+			end
+			if typed and bestAt and counts[curSub] == 0 and counts[bestAt] > 0 then showSub(bestAt) end
+		end
+		local txt = statusText(raw, info, counts)
+		for _, pg in ipairs(plist) do setStatus(pg, txt) end
+		if typed then
+			for _, pg in ipairs(plist) do pages[pg].CanvasPosition = Vector2.new(0, 0) end
+		end
+		SB.last = { tab = tabIndex, info = info, n = #all }
+	end
+	UIs.searchApply = function(tabIndex) applyTab(tabIndex or curTab, false) end
+	SB.collect = collect   -- (テスト用)
+
+	---------------------------------------------------------------
+	-- 入力
+	---------------------------------------------------------------
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local t = box.Text
+		clr.Visible = (t ~= "")
+		if t == (SB.q[curTab] or "") then return end   -- (ページを切りかえて、こちらから文字を入れなおしただけの時は、何もしない)
+		SB.q[curTab] = t
+		SB.token = SB.token + 1
+		local my = SB.token
+		if Search.query(t).empty then
+			applyTab(curTab, true)   -- 空にした時は、すぐ元にもどす
+			return
+		end
+		task.delay(0.12, function()   -- 打っている間は、少し待つ (1文字ごとに、ぜんぶやりなおさない)
+			if my == SB.token then applyTab(curTab, true) end
+		end)
+	end)
+	box.FocusLost:Connect(function(enter)
+		if enter then
+			SB.token = SB.token + 1
+			applyTab(curTab, true)
+		end
+	end)
+	clr.MouseButton1Click:Connect(function() box.Text = "" end)
+	Lib.juice(clr)
+
+	-- ページ (タブ) を切りかえた: そのページで打った言葉を出しなおす
+	UIs.searchShown = function()
+		local want = SB.q[curTab] or ""
+		if box.Text ~= want then box.Text = want end
+		box.PlaceholderText = placeholderFor(curTab)
+		clr.Visible = (want ~= "")
+		SB.token = SB.token + 1
+		if want ~= "" then applyTab(curTab, false) end
+	end
+	-- 一覧を作り終わった: 検索中なら、できたカードにもかける
+	UIs.lazyDone = function(page)
+		local q = SB.q[curTab]
+		if not q or q == "" then return end
+		for _, pg in ipairs(pagesOf(curTab)) do
+			if pg == page then
+				applyTab(curTab, false)
+				return
+			end
+		end
+	end
+	UIs.searchShown()
 end
 
 -- 開閉
@@ -15384,7 +18248,7 @@ showTab(1)
 local HELP_DATA = (function()
 -- ヘルプの中身 (ページごとの説明 → 機能ひとつずつの説明)
 -- { id, icon, name, sum(一覧に出る短い説明), intro = { 段落, ... }, groups = { { 見出し, { { 名前, 説明 }, ... } }, ... } }
--- 「その他」(視野・軽量化・UI設定) は、ヘルプに入れない。
+-- 「その他」(視野・軽量化・高画質化・UI設定) は、ヘルプに入れない。
 local CAT = ENG.CAT
 -- ヘルプの「素材・プリセット・質感・光・効果」の5ページは、画面と同じ一覧データ (ENG.CAT) から作る (数が多いので、手で書かない)。
 -- 並べかたは help_data.lua と同じ { id, icon, name, sum, intro, groups }。groups の { 見出し, { {名前, 説明}, ... }, 個数, 一覧の要約 } は、個数と要約を足せる。
@@ -15435,7 +18299,7 @@ function HP.material()
 			{ "🔒 素材だけ", "色も光もそのままで、素材の模様と質感だけ変わります。" },
 		} },
 		{ "さがす・えらぶ", {
-			{ "🔎 名前でさがす", "名前・英語の名前・説明の中の文字で、素材をしぼりこみます。文字を消す (✕) と、ぜんぶ戻ります。" },
+			{ "🔎 検索バー", "画面の右上の検索バーに文字を入れると、このページの素材が、名前・英語の名前・説明でしぼりこまれます。「ほうせき」のような言いかえや、打ちまちがいでも、近い素材が必ず出ます。文字を消す (✕) と、ぜんぶ戻ります。" },
 			{ "すべて", "ぜんぶの素材を出します。" },
 			{ "★ お気に入り", "「☆ お気に入りに入れる」で入れた素材だけを出します。お気に入りは、この画面を閉じるまでの間だけ覚えます。" },
 			{ "🕒 最近", "最近つかった素材を、新しい順に出します。この画面を閉じるまでの間だけ覚えます。" },
@@ -15469,7 +18333,7 @@ function HP.material()
 	return { id = "material", icon = "🧱", name = "素材", sum = "素材" .. n .. "種・検索・ツートン" .. #CAT.TWO_MODES .. "種",
 		intro = {
 			"板の素材 (木・金属・ガラス・石・宝石・布・光る素材など" .. n .. "種) を変えるページです。押すと、素材の模様・質感・反射が変わります。",
-			"押した素材のボタンは光ります。もう一度押すと、その素材をやめて元に戻ります。数が多いので、「🔎 名前でさがす」と分類で、しぼりこめます。",
+			"押した素材のボタンは光ります。もう一度押すと、その素材をやめて元に戻ります。数が多いので、右上の「🔎 検索バー」と分類で、しぼりこめます。",
 			"「☆ お気に入りに入れる」と「🕒 最近」は、この画面を閉じるまでの間だけ覚えます (保存はしません)。",
 		},
 		groups = groups }
@@ -15498,7 +18362,7 @@ function HP.preset()
 			{ "色違い (色相)", "選んでいるプリセットの色を、ぐるっとずらした色違いにします。スライダーを離した時に、入れなおします。0に戻すと元の色です。" },
 		} },
 		{ "さがす・えらぶ", {
-			{ "🔎 名前でさがす", "名前や説明の中の文字で、プリセットをしぼりこみます。文字を消す (✕) と、ぜんぶ戻ります。" },
+			{ "🔎 検索バー", "画面の右上の検索バーに文字を入れると、このページのプリセットが、名前・英語の名前・説明でしぼりこまれます。言いかえや、打ちまちがいでも、近いものが必ず出ます。文字を消す (✕) と、ぜんぶ戻ります。" },
 			{ "すべて", "ぜんぶのプリセットを出します。" },
 			{ "★ お気に入り", "「☆ お気に入りに入れる」で入れたプリセットだけを出します。この画面を閉じるまでの間だけ覚えます。" },
 			{ "🕒 最近", "最近つかったプリセットを、新しい順に出します。この画面を閉じるまでの間だけ覚えます。" },
@@ -15533,7 +18397,7 @@ function HP.preset()
 		intro = {
 			"ボタンひとつで、色・素材・光などをまとめて決めるページです。押したプリセットは光ります。もう一度押すと、そのプリセットだけをやめます。",
 			"✨ がついたものは「見た目一式」で、光・動き・効果までまとめて入ります。「プリセットの入れ方」で、見た目だけ / 光と効果だけ、にもできます。「色違い」で、色をずらせます。",
-			"数が多いので、「🔎 名前でさがす」と分類で、しぼりこめます。「全部の板に同時に反映」をONにすると、出ている全部の板に同じ操作が入ります。",
+			"数が多いので、右上の「🔎 検索バー」と分類で、しぼりこめます。「全部の板に同時に反映」をONにすると、出ている全部の板に同じ操作が入ります。",
 		},
 		groups = groups }
 end
@@ -15789,6 +18653,60 @@ function HP.bg()
 end
 
 ---------------------------------------------------------------------
+-- シェーダー (草): Workspace の Map の BaseGround の中の Grass を、色・シェーダー・素材で変える
+---------------------------------------------------------------------
+function HP.grass()
+	local G = Grass
+	local groups = {}
+	groups[#groups + 1] = { "草をさがす", {
+		{ "🔄 草をさがしなおす", "Workspace の Map の中の BaseGround にある「Grass」を、もう一度さがします。草が増えた時や、マップが入れかわった時に押します。新しい物は何も足しません。" },
+		{ "草の数の表示", "「✔ 見つけた草: ○ 個」のように、見つかった草の数が出ます。鏡や水たまりを使っている時は、水たまりの数と、うつしている物の数も出ます。「⚠ …が見つかりません」と出た時は、マップが読みこまれてから「草をさがしなおす」を押してください。この画面だけの見た目で、ほかの人には見えません。" },
+	} }
+	groups[#groups + 1] = { "① 色を変える (まず、ここから)", {
+		{ "草の色を変える", "ONにすると、草を、下で決めた色にぬりかえます。スライダーや色のボタンを動かすと、自動でONになります。OFFにすると、色だけ元にもどります。" },
+		{ "色のボタン (20色)", "押すと、草がその色になり、色相・彩度・明るさも、その色に合います。光っているボタンをもう一度押すと、色をやめます。" },
+		{ "色相", "色あいを、赤→黄→緑→水色→青→紫→赤の順に選びます。" },
+		{ "彩度 (あざやかさ)", "色の鮮やかさです。左ほど白っぽく、右ほど鮮やかです。" },
+		{ "明るさ", "色の明るさです。左ほど暗く、右ほど明るいです。" },
+		{ "もとの色をのこす量", "草がもともと持っている色を、どれだけ残すかです。0で、ぜんぶ新しい色。1に近づくほど、もとの色が出ます。" },
+		{ "色むら (草ごとの色のちがい)", "草1枚ごとに、色を少しずつずらします。草原のように、ばらばらの色あいになります。" },
+		{ "虹色にゆっくり変える", "ONにすると、草の色が、虹のようにゆっくり変わりつづけます。" },
+		{ "虹色の速さ", "虹色に変わる速さです。" },
+		{ "色を元にもどす", "色・虹色・色むらだけを、元にもどします。シェーダーと素材は、そのままです。" },
+	} }
+	local sh = {}
+	for i, d in ipairs(G.SHADERS) do sh[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
+	groups[#groups + 1] = { "② シェーダー (質感) " .. #sh .. "種", {
+		{ "シェーダー", "押すと、草の質感が変わります。つるつる・鏡・水たまり・氷・ネオンなど。①の色や、③の素材と組み合わせられます。光っているカードをもう一度押すと、やめます。" },
+		{ "", lines(sh) },
+	}, #sh, sample(sh, 6) }
+	groups[#groups + 1] = { "シェーダーの調整", {
+		{ "シェーダーのつよさ", "シェーダーの効き目です。0で効かなくなり、大きくするほど、はっきり出ます。" },
+		{ "水たまりの数", "水たまりの多さです。0で、水たまりがなくなります。「水たまり」「雨あがり」の時に効きます。" },
+		{ "まわりの物・プレイヤーもうつす (鏡)", "ONだと、鏡や水たまりが、近くの物やプレイヤーもうつします。重い時は、OFFにしてください (空だけをうつします)。" },
+		{ "きらきらを出す (雪・氷・朝つゆなど)", "ONだと、雪・氷・朝つゆなどで、きらきらの粒が出ます。OFFで、粒が消えて軽くなります。" },
+		{ "シェーダーをやめる", "いま使っているシェーダーをやめます。色と素材は、そのままです。" },
+	} }
+	local mt = {}
+	for i, d in ipairs(G.MATS) do mt[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
+	groups[#groups + 1] = { "③ 素材 (もよう) " .. #mt .. "種", {
+		{ "素材 (もよう)", "押すと、草の素材そのものが、ほかの素材のもようになります。砂・石畳・雪など、ロブロックスの本物のもようです。もう一度押すと、やめます。" },
+		{ "", lines(mt) },
+		{ "素材をやめる", "いま使っている素材をやめて、もとの草のもようにもどします。" },
+	}, #mt, sample(mt, 6) }
+	groups[#groups + 1] = { "ぜんぶ元にもどす", {
+		{ "🌿 草をぜんぶ元にもどす", "色・シェーダー・素材を、ぜんぶやめて、もとの草にもどします。画面のスライダーやボタンも、はじめの位置に戻ります。「軽量化」で変えた草は、軽量化の状態にもどります。" },
+	} }
+	return { id = "grass", icon = "🌿", name = "シェーダー", sum = "草の色・シェーダー" .. #sh .. "種・素材" .. #mt .. "種",
+		intro = {
+			"「🌿 草のシェーダー」は、Workspace の Map の中の BaseGround にある「Grass」を、ぜんぶ見つけて、色・質感 (シェーダー)・もようを変えるページです。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。",
+			"順番は、①色 → ②シェーダー → ③素材 (もよう) です。3つは組み合わせられます。ボタンはもう一度押すと、やめられます。",
+			"鏡や水たまりは、近くの物だけを少しずつ作るので、重い時は「まわりの物・プレイヤーもうつす」をOFFにしてください。",
+		},
+		groups = groups }
+end
+
+---------------------------------------------------------------------
 -- 効果
 ---------------------------------------------------------------------
 function HP.fx()
@@ -15852,7 +18770,8 @@ return {
 			{ "画面の見かた", {
 				{ "🎨 丸いボタン", "押すと、この画面が開きます。もう一度押すと閉じます。ドラッグすると、好きな場所へ動かせます。" },
 				{ "上のバー (ヘルプ・プレビュー・✕)", "「ヘルプ」「プレビュー」は、ホームのボタンと同じです (どのページからでも押せます)。✕ は画面を閉じます。板の見た目は変わりません。バーをドラッグすると、画面ごと動かせます。「選択中: 板○」は、いま選んでいる板です。" },
-				{ "左のページ一覧", "ホーム / 色 / 素材 / プリセット / 質感 / 光 / 効果 / 背景 / その他 を切り替えます。「その他」の中に、視野・軽量化・UI設定があります。スマホを横に持った時は、上の帯に並びます。" },
+				{ "左のページ一覧", "ホーム / 色 / 素材 / プリセット / 質感 / 光 / 効果 / 背景 / シェーダー / その他 を切り替えます。「その他」の中に、視野・軽量化・高画質化・UI設定があります。ページが多くて見切れる時は、一覧をスクロール (指でなぞる・ホイール) できます。スマホを横に持った時は、上の帯に並び、よこにスクロールできます。" },
+				{ "🔎 検索バー", "画面の右の上にある、文字を入れる欄です。いま開いているページの中の機能だけを、さがします (「素材」を開いていれば、素材の中だけ)。名前がぴったりでなくても、「ほうせき」→ ルビー・ダイヤのような言いかえや、打ちまちがい、ひらがな・カタカナ・英語のちがいでも、近いものが必ず出ます。出ているものは、近い順に並びます。上に「何件見つかったか」が出ます。「その他」を開いている時は、中の4ページ (視野・軽量化・高画質化・UI設定) をまとめてさがして、見つかった数を、ページのボタンに出します。✕ を押すか、文字を消すと、ぜんぶ元にもどります。ページごとに、打った言葉をおぼえています。" },
 				{ "左の「プリセット1・2…」", "プレビューの「メイン保存」で保存した見た目が、「その他」の下に並びます。押すと、選んでいる板がその見た目になります (スマホを横に持った時は、上の帯の右はしに並びます)。" },
 			} },
 			{ "下のバー", {
@@ -15938,6 +18857,7 @@ return {
 	HP.light(),
 	HP.fx(),
 	HP.bg(),
+	HP.grass(),
 
 	{ id = "preview", icon = "👁", name = "プレビュー", sum = "3Dの板で見ながら試して、保存する",
 		intro = {
