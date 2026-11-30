@@ -2,7 +2,7 @@
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
 --       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない (サーバー側も同じ条件の板しか受け付けない)。
 -- 起動時に必ず、サーバー用コードを CodeLoader (ServerScriptService) へ送る。サーバー側が無ければ、この画面だけに直接反映する。
--- タブ: ホーム / 色(単色・2〜3色グラデ・流れるグラデ) / 素材(152種・名前検索・お気に入り・最近・ツートン16種) / プリセット(105種・入れ方3種・色違い・前へ/次へ・ランダム・全部の板に同時に反映・他の板へコピー) / 質感(質感セット38種・ツヤ20種・映り込む空14種・光が走る・角の輝き・経年劣化12種) / 光(光のレシピ45種・色の動き7種・明滅18種・深さ/波・夜だけ・スポット幅・縁取り・オーラ・影) / 効果(効果18種・効果のレシピ18種・炎/煙/紙吹雪の色・全体の量/大きさ/速さ/色・レインボー) / 背景(時刻・細かい時間帯12種・夕焼けと星空・背景スタイル24種・好きな色合い・空のこまかい調整・GitHubの画像/GIF) / その他(視野・軽量化・UI設定)
+-- タブ: ホーム / 色(単色・2〜3色グラデ・流れるグラデ) / 素材(152種・名前検索・お気に入り・最近・ツートン16種) / プリセット(105種・入れ方3種・色違い・前へ/次へ・ランダム・全部の板に同時に反映・他の板へコピー) / 質感(質感セット38種・ツヤ20種・映り込む空14種・光が走る・角の輝き・経年劣化12種) / 光(光のレシピ45種・色の動き7種・明滅18種・深さ/波・夜だけ・スポット幅・縁取り・オーラ・影) / 効果(効果18種・効果のレシピ18種・炎/煙/紙吹雪の色・全体の量/大きさ/速さ/色・レインボー) / 背景(空のシェーダー50種[銀河・オーロラ・キャンディ王国・フルティガーエアロなど。空の色と、空にうかぶ星・雲・山・お菓子などの飾りをひとまとめで変える]・時刻・細かい時間帯12種・夕焼けと星空・背景スタイル24種・好きな色合い・空のこまかい調整・GitHubの画像/GIF) / その他(視野・軽量化・UI設定)
 -- 反射・ツヤは、素材やテクスチャを変えずに、光の帯と空の映り込みを重ねて出す。明滅・色の動き・光の走り・レインボー・グラデの流れは、この画面で毎フレームなめらかに動く(この画面を入れていない人には、止まった見た目で出る)。
 -- 📌 永久保存: 押すと保存、もう一度押すと解除。保存中は、これから出す板に自動でまとめて反映する。
 --       板が出た同じ瞬間に、色・素材・反射などの軽い設定が付く。グラデ/ツヤの重ね貼りは、数を絞って1フレームに少しずつ作る(数フレーム=約0.05秒で出来あがる)ので、出現がカクつかない。
@@ -265,6 +265,7 @@ end
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ANIM_TAG = "PalletStudioAnim"   -- 動きのある板に付ける目印 (この画面のアニメ担当が見つける)
+local GLOW_TAG = "PalletStudioGlow"   -- 発光(光)がある板に付ける目印 (速く動く板の光を、この画面で見守る担当が見つける)
 
 local orig = setmetatable({}, { __mode = "k" })
 local stateOf = setmetatable({}, { __mode = "k" })
@@ -455,6 +456,7 @@ local function setGlow(model, color, brightness, range)
 		s.glowB = 0
 		model:SetAttribute("PS_GlowB", 0)
 		if l then l:Destroy() end
+		CollectionService:RemoveTag(model, GLOW_TAG)
 		syncAnim(model)   -- 光の色の動き / 夜だけ光る は、光がある間だけ動かす
 		return
 	end
@@ -481,6 +483,7 @@ local function setGlow(model, color, brightness, range)
 	l.Range = range or l.Range
 	model:SetAttribute("PS_GlowB", brightness)
 	model:SetAttribute("PS_GlowCol", color)
+	CollectionService:AddTag(model, GLOW_TAG)   -- 速く動かした時の光のおくれを、各自の画面で見守る目印
 	syncAnim(model)
 end
 
@@ -3020,6 +3023,7 @@ function applySkin(model, kind, value)
 			p:SetAttribute("PS_W", nil)
 		end
 		CollectionService:RemoveTag(model, ANIM_TAG)   -- 動かす担当には、最後に伝える (色は上で元に戻し済み)
+		CollectionService:RemoveTag(model, GLOW_TAG)
 		for _, n in ipairs(ANIM_ATTRS) do model:SetAttribute(n, nil) end
 		return "元に戻しました"
 	end
@@ -3180,7 +3184,7 @@ end)
 --   ③ HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにする (サーバーが読んで中継する。読むだけ・何も保存しない)。
 --      実行ツールの HttpGet が使える環境なら、それを先に使う。
 local PALLET_BG = {
-	repo = "eisyu-tech/pallet",             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
+	repo = "",                             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
 	branch = "main",
 	file = "pallet-backgrounds.json",
 }
@@ -3885,6 +3889,7 @@ end
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ANIM_TAG = "PalletStudioAnim"   -- 動きのある板に付ける目印 (この画面のアニメ担当が見つける)
+local GLOW_TAG = "PalletStudioGlow"   -- 発光(光)がある板に付ける目印 (速く動く板の光を、この画面で見守る担当が見つける)
 
 local orig = setmetatable({}, { __mode = "k" })
 local stateOf = setmetatable({}, { __mode = "k" })
@@ -4075,6 +4080,7 @@ local function setGlow(model, color, brightness, range)
 		s.glowB = 0
 		model:SetAttribute("PS_GlowB", 0)
 		if l then l:Destroy() end
+		CollectionService:RemoveTag(model, GLOW_TAG)
 		syncAnim(model)   -- 光の色の動き / 夜だけ光る は、光がある間だけ動かす
 		return
 	end
@@ -4101,6 +4107,7 @@ local function setGlow(model, color, brightness, range)
 	l.Range = range or l.Range
 	model:SetAttribute("PS_GlowB", brightness)
 	model:SetAttribute("PS_GlowCol", color)
+	CollectionService:AddTag(model, GLOW_TAG)   -- 速く動かした時の光のおくれを、各自の画面で見守る目印
 	syncAnim(model)
 end
 
@@ -6640,6 +6647,7 @@ function applySkin(model, kind, value)
 			p:SetAttribute("PS_W", nil)
 		end
 		CollectionService:RemoveTag(model, ANIM_TAG)   -- 動かす担当には、最後に伝える (色は上で元に戻し済み)
+		CollectionService:RemoveTag(model, GLOW_TAG)
 		for _, n in ipairs(ANIM_ATTRS) do model:SetAttribute(n, nil) end
 		return "元に戻しました"
 	end
@@ -6659,7 +6667,12 @@ SK.FX_COUNT = #FX_NAMES
 --   flowFar : これより遠い板は、流れを止める (studs)
 --   flowFace: false なら、流れは板のパーツごとの色だけ (面のなめらかな色の並びは書き換えない。いちばん軽い)
 --   sheenFar: これより遠い板は、光の走りを止める (studs)
-local ANIMCFG = { flowMul = 1, flowFar = 300, flowFace = true, sheenFar = 160, nearN = 6 }
+--   glowGuard: 速く動く板の光のおくれを補う (false で止める)
+local ANIMCFG = { flowMul = 1, flowFar = 300, flowFace = true, sheenFar = 160, nearN = 6, glowGuard = true }
+-- 光のガード (下の「速く動く板の光を見守る」) と、明滅の担当 (step) が、光の明るさをぶつけずに書くための共有の表
+--   GATE[板] = 光をうすくする倍率 (1 より小さい間だけ入る) / LBW[板] = 明滅の担当が、最後に明るさを書いた時刻
+local GATE = setmetatable({}, { __mode = "k" })
+local LBW = setmetatable({}, { __mode = "k" })
 do
 	local RunService = game:GetService("RunService")
 	local CS = game:GetService("CollectionService")
@@ -7061,7 +7074,8 @@ do
 		if l then
 			local gb = m:GetAttribute("PS_GlowB") or 0
 			if gb > 0 and (fn ~= nil or onlyNight) then
-				l.Brightness = gb * pm * (onlyNight and nightNow() or 1)
+				l.Brightness = gb * pm * (onlyNight and nightNow() or 1) * (GATE[m] or 1)
+				LBW[m] = os.clock()
 				a.litB = true
 			elseif a.litB then
 				restoreLight(m, a, "B")
@@ -7214,6 +7228,196 @@ do
 	for _, m in ipairs(CS:GetTagged(ANIM_TAG)) do add(m) end
 	CS:GetInstanceAddedSignal(ANIM_TAG):Connect(add)
 	CS:GetInstanceRemovedSignal(ANIM_TAG):Connect(remove)
+end
+
+
+---------------------------------------------------------------------
+-- 速く動く板の光を見守る (発光の「置き去り」「一瞬暗くなる」の対策)
+-- 板を速く動かすと、光 (PointLight) の見え方が板の動きにおくれて、光が置き去りにされたり、板が一瞬暗く見えたりすることがある。
+-- 光の描き方そのものはエンジンが決めるので、この画面だけで次のようにする:
+--   ・速く動いている間だけ、おくれて見える光を、少しうすくする (止まると、ゆっくり元の明るさにもどす)
+--   ・かわりに、板にぴったりついてくる やわらかい光のふくらみ (粒) を、動いている間だけ出す
+--     (LockedToPart の粒なので、板といっしょに動き、置き去りにならない。寿命も短い)
+-- 止まっている板は、毎フレーム位置を1つ見るだけ。光にも粒にも何も書かない。
+---------------------------------------------------------------------
+do
+	local RunService = game:GetService("RunService")
+	local CS = game:GetService("CollectionService")
+	local Lighting = game:GetService("Lighting")
+	local HALO_TEX = "rbxasset://textures/particles/smoke_main.dds"
+	local LO, HI = 14, 46     -- この速さ (studs/秒) から効きはじめ、HI でいちばん強い
+	local DIM = 0.5           -- いちばん強い時に、光をうすくする割合
+	local RATE = 11           -- いちばん強い時の、ふくらみの粒の数 (1秒あたり)
+	local FAR = 220           -- これより遠い板は見守らない (studs)
+	local guarded = {}        -- 板 -> 状態
+	local conn = nil
+	local sync
+
+	local function smooth01(x)
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	local function hostOf(m)
+		return m:FindFirstChild("SoundPart") or m.PrimaryPart
+	end
+	-- 夜の度合い 0(昼)〜1(夜)。「夜だけ光る」板の、昼のふくらみを出さないため
+	local function nightF()
+		local ok, c = pcall(function() return Lighting.ClockTime end)
+		if not ok or typeof(c) ~= "number" then return 0 end
+		local d = math.min(math.abs(c), math.abs(24 - c))
+		return smooth01((7 - d) / 2)
+	end
+	local function makeHalo(h)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "SkinGlowSoft"
+		e.Texture = HALO_TEX
+		e.LightEmission = 1
+		e.Lifetime = NumberRange.new(0.32, 0.42)
+		e.Speed = NumberRange.new(0, 0)
+		e.Acceleration = Vector3.new(0, 0, 0)
+		e.Rotation = NumberRange.new(0, 360)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.84), NumberSequenceKeypoint.new(0.75, 0.88), NumberSequenceKeypoint.new(1, 1) })
+		e.Rate = 0
+		pcall(function() e.LightInfluence = 0 end)
+		pcall(function() e.LockedToPart = true end)   -- 板といっしょに動く (置き去りにならない)
+		e.Parent = h
+		return e
+	end
+
+	local function stepOne(m, g, dt, now)
+		local h = g.h
+		if not h or h.Parent ~= m then
+			h = hostOf(m)
+			g.h, g.lp, g.l, g.e = h, nil, nil, nil
+			if not h then return end
+		end
+		local l = g.l
+		if not l or l.Parent ~= h then
+			l = h:FindFirstChild("SkinGlow")
+			g.l = l
+			g.e = h:FindFirstChild("SkinGlowSoft")
+		end
+		-- 速さ (位置の変わり方から測る。物理の速度の値は、持ち主によって取れないことがあるため)
+		local pos = h.Position
+		local sp = 0
+		local lp = g.lp
+		g.lp = pos
+		if lp then
+			local d = (pos - lp).Magnitude
+			if d < 40 then sp = d / dt end   -- 1フレームで 40 studs 以上とんだ時は、ワープなので速さに数えない
+		end
+		g.sp = g.sp + (sp - g.sp) * 0.4
+		if now - g.dT > 0.4 then   -- 遠い板は見守らない (0.4秒ごとに距離を測る)
+			g.dT = now
+			local cam = workspace.CurrentCamera
+			if cam then
+				local ok, v = pcall(function() return (cam.CFrame.Position - pos).Magnitude end)
+				if ok and type(v) == "number" then g.far = v > FAR end
+			end
+		end
+		local tgt = 0
+		if l and ANIMCFG.glowGuard and not g.far then tgt = smooth01((g.sp - LO) / (HI - LO)) end
+		-- 立ち上がりは速く、もどりはゆっくり (止まったあと、光がなめらかに元の明るさにもどる)
+		local k = (tgt > g.f) and (1 - math.exp(-dt * 18)) or (1 - math.exp(-dt * 3.2))
+		g.f = g.f + (tgt - g.f) * k
+		if g.f < 0.004 then g.f = 0 end
+		if g.f == 0 and not g.on then return end   -- 止まっていて、何も書いていない間は、位置を見るだけ
+		local f = g.f
+		local on = f > 0
+		g.on = on
+		if not l then   -- 光が消えた (なくなった) なら、ふくらみも止める
+			if g.e and g.e.Rate ~= 0 then g.e.Rate = 0 end
+			return
+		end
+		local gb = m:GetAttribute("PS_GlowB") or 0
+		-- 光をうすくする。明滅 / 夜だけ光る の板は、そちら (step) が GATE をかけて書くので、ここでは書かない
+		local gate = 1 - DIM * f
+		GATE[m] = (gate < 0.999) and gate or nil
+		if now - (LBW[m] or -9) > 0.25 and gb > 0 then
+			local want = gb * gate
+			if math.abs(l.Brightness - want) > 0.002 then l.Brightness = want end
+		end
+		-- 板についてくる、やわらかい光のふくらみ
+		local rate = 0
+		if f > 0.02 and gb > 0 then
+			local night = (m:GetAttribute("PS_Night") == true) and nightF() or 1
+			rate = RATE * f * math.clamp(0.35 + gb * 0.25, 0.35, 1.4) * night
+		end
+		if rate > 0.05 then
+			local e = g.e
+			if not e or e.Parent ~= h then
+				e = makeHalo(h)
+				g.e = e
+				g.szT = nil
+			end
+			if not g.szT or now - g.szT > 2 then   -- 大きさは、板ぜんたいの大きさに合わせる (ときどき測りなおす)
+				g.szT = now
+				local ok, v = pcall(function() return m:GetExtentsSize() end)
+				local d = (ok and typeof(v) == "Vector3") and math.max(v.X, v.Y, v.Z) or 5
+				d = math.clamp(d, 3, 22)
+				e.Size = NumberSequence.new(0.9 * d, 1.5 * d)
+			end
+			if now - (g.colT or -9) > 0.1 then   -- 色は、光の色 (レインボーなどの動きにも合わせる) を少し白くしたもの
+				g.colT = now
+				local c = l.Color
+				e.Color = ColorSequence.new(Color3.new(c.R + (1 - c.R) * 0.25, c.G + (1 - c.G) * 0.25, c.B + (1 - c.B) * 0.25))
+			end
+			if math.abs(e.Rate - rate) > 0.1 then e.Rate = rate end
+		elseif g.e and g.e.Rate ~= 0 then
+			g.e.Rate = 0
+		end
+	end
+
+	local function drop(m)
+		local g = guarded[m]
+		if not g then return end
+		guarded[m] = nil
+		GATE[m] = nil
+		pcall(function()
+			if g.e then g.e:Destroy() end
+			if g.on and g.l and g.l.Parent then   -- うすくしたまま外れないよう、もとの明るさにもどす
+				local gb = m:GetAttribute("PS_GlowB") or 0
+				if gb > 0 then g.l.Brightness = gb end
+			end
+		end)
+		sync()
+	end
+
+	local function onFrame(dt)
+		if type(dt) ~= "number" or dt <= 0 then return end
+		if dt > 0.1 then dt = 0.1 end   -- 画面が止まった直後の1フレームは、大きな値になるので、おさえる
+		local now = os.clock()
+		for m, g in pairs(guarded) do
+			if m.Parent then
+				if pcall(stepOne, m, g, dt, now) then
+					g.err = 0
+				else
+					g.err = (g.err or 0) + 1
+					if g.err > 30 then drop(m) end   -- 続けて失敗する板は外す (エラーが出つづけないように)
+				end
+			else
+				drop(m)
+			end
+		end
+	end
+	function sync()
+		if next(guarded) ~= nil then
+			if not conn then conn = RunService.RenderStepped:Connect(onFrame) end
+		elseif conn then
+			conn:Disconnect()
+			conn = nil
+		end
+	end
+	local function add(m)
+		if guarded[m] or typeof(m) ~= "Instance" or not m:IsA("Model") then return end
+		if m:GetAttribute("PS_Preview") == true then return end   -- 小さな窓の中のプレビューは、動かないので見守らない
+		guarded[m] = { sp = 0, f = 0, dT = -9, err = 0 }
+		sync()
+	end
+
+	for _, m in ipairs(CS:GetTagged(GLOW_TAG)) do add(m) end
+	CS:GetInstanceAddedSignal(GLOW_TAG):Connect(add)
+	CS:GetInstanceRemovedSignal(GLOW_TAG):Connect(drop)
 end
 	return applySkin, LOOKS, ANIMCFG, SK
 end)()
@@ -11645,6 +11849,7 @@ do
 			faces = nil,         -- 画像の空 { Bk =, Dn =, Ft =, Lf =, Rt =, Up = } (nil = もとのまま)
 			lapse = false,       -- 時間をながす
 			lapseSpeed = 0.5,    -- 1秒に進む時間
+			sov = nil,           -- シェーダーの空の値の表 (あれば、時刻の表のかわりに、いつも100%で使う)
 		}
 		M.st = st
 
@@ -11758,9 +11963,10 @@ do
 
 		local function apply(t)
 			if not st.on then return end
-			local v = M.sample(t)
-			local dr = st.dress and st.styled
-			local w = dr and v.w or 0
+			local sov = st.sov
+			local v = sov or M.sample(t)
+			local dr = (sov ~= nil) or (st.dress and st.styled)
+			local w = sov and 1 or (dr and v.w or 0)
 			local k = st.k
 			if st.tint then tc, tk = st.tint.c, st.tint.k else tc, tk = nil, 0 end
 			local needAtm = dr or tc ~= nil or k.air ~= 1 or k.haze ~= 1 or k.glare ~= 1
@@ -11776,16 +11982,14 @@ do
 			put(L, "ColorShift_Top", tintC(origOf(L, "ColorShift_Top", BLACK):Lerp(v.top, w * 0.5), 0.5))
 
 			-- 空気 (Atmosphere)
-			-- 画像の空を出している間は、空気(もや)を0にする。空気の層が空の画像の手前にかぶさって、画像が暗く・白っぽく隠れてしまうため
-			local A = (needAtm or st.faces ~= nil or cache.Atmosphere) and part("Atmosphere") or nil
+			local A = (needAtm or cache.Atmosphere) and part("Atmosphere") or nil
 			if A then
-				local clearAir = st.faces ~= nil
 				put(A, "Color", tintC(origOf(A, "Color", WHITE):Lerp(v.ac, w), 0.9))
 				put(A, "Decay", tintD(origOf(A, "Decay", BLACK):Lerp(v.ad, w), 0.5, 0.8))
-				put(A, "Density", clearAir and 0 or clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
+				put(A, "Density", clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
 				put(A, "Offset", clamp(mixN(origOf(A, "Offset", 0), v.off, w), 0, 1))
-				put(A, "Glare", clearAir and 0 or clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
-				put(A, "Haze", clearAir and 0 or clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
+				put(A, "Glare", clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
+				put(A, "Haze", clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
 			end
 
 			-- 空 (Sky): 星・太陽・月・空の画像
@@ -11803,7 +12007,7 @@ do
 				for key, p in pairs(FACE) do
 					local face
 					if st.faces then face = st.faces[key] or ""
-					elseif night then face = ""
+					elseif night or sov then face = ""
 					else face = origOf(S, p, "") end
 					put(S, p, face)
 				end
@@ -11874,7 +12078,7 @@ do
 			t = t % 24
 			st.t = t
 			M.setClock(t)
-			if st.dress then st.styled = true st.on = true end
+			if st.dress and not st.sov then st.styled = true st.on = true end
 			if st.on then apply(t) end
 			if M.onTime then pcall(M.onTime, t) end
 		end
@@ -11890,6 +12094,17 @@ do
 			st.on = true
 			M.refresh()
 		end
+		-- シェーダーの空: look = 空の値の表 (時刻の表の1行と同じ項目)。表そのものを使う (飾りが、光らせたり色を動かしたりするため)
+		function M.setShader(look)
+			st.sov = look
+			st.on = true
+			M.refresh()
+		end
+		-- シェーダーをやめる (空は、呼んだ側が settle / refresh で整える)
+		function M.clearShader()
+			st.sov = nil
+		end
+		M.onClear = nil   -- 画面側が、「ぜんぶ元にもどす」の時に、飾りを消すために使う
 
 		-- ===== 動き (なめらかな時刻の変化・時間をながす・GIFの空) =====
 		local hb, mv = nil, nil
@@ -11987,6 +12202,8 @@ do
 			st.on = false
 			st.dress, st.styled, st.nightClear, st.smooth = true, false, true, true
 			st.tint, st.k, st.celest, st.clouds, st.faces = nil, neutralK(), nil, nil, nil
+			st.sov = nil
+			if M.onClear then pcall(M.onClear) end
 			M.restoreSky()
 			if origClock ~= nil then
 				pcall(function() Lighting.ClockTime = origClock end)
@@ -12002,7 +12219,7 @@ do
 			for key, val in pairs(nk) do
 				if k[key] ~= val then return false end
 			end
-			return (not (st.dress and st.styled)) and st.tint == nil and st.celest == nil and st.clouds == nil and st.faces == nil
+			return (not (st.dress and st.styled)) and st.tint == nil and st.celest == nil and st.clouds == nil and st.faces == nil and st.sov == nil
 		end
 		-- 時刻に合わせる設定を切った時など、何も触っていなければ空をもとに戻す
 		function M.settle()
@@ -12018,6 +12235,1760 @@ do
 
 		return M
 	end)()
+
+	-- ===== 空のシェーダーの「飾り」(3D) =====
+	-- 星・雲・月・星雲・オーロラ・虹・山や街のかげ・花火など、空にうかぶ飾りを、この画面だけに作る。
+	-- 飾りは Camera の下の Folder (PalletSkyFX) に入れ、カメラについてくる (遠くの空として見える)。やめる/元にもどす時は、まとめて消す。
+	-- 部品は ParticleEmitter / Beam / BillboardGui (絵文字) / 大きな Part (月・星・山・街) だけ。Roblox に入っている粒の絵しか使わない。
+	-- 作る数には上限をつけてある (スマホは粒を半分ぐらいにする)。ぜんぶ作りなおしても、元の世界には何も残らない。
+	local SX = (function()
+		local M = { amount = 1, speed = 1, mobile = false, look = nil, base = nil, refresh = nil, flashed = false }
+		local RunService = game:GetService("RunService")
+		local Lighting = game:GetService("Lighting")
+		local V3, CF, V2 = Vector3.new, CFrame.new, Vector2.new
+		local NSK, CSK, NS, CS, NR = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new, NumberSequence.new, ColorSequence.new, NumberRange.new
+		local rad, sin, cos, floor, max, min, abs, sqrt = math.rad, math.sin, math.cos, math.floor, math.max, math.min, math.abs, math.sqrt
+		local TEX = {
+			smoke = "rbxasset://textures/particles/smoke_main.dds",    -- やわらかい丸いかたまり
+			spark = "rbxasset://textures/particles/sparkles_main.dds", -- きらっと光る星
+		}
+		local DIST = 520               -- 飾りまでの、ふつうの遠さ (studs)
+		local PCAP = 1500              -- 1つの発生源が、同時に出していい粒の数のめやす
+		local BIND = "PalletSkyFX"
+		local ZERO, IDENT, WHITE = V3(0, 0, 0), CF(), Color3.new(1, 1, 1)
+
+		local root, O                          -- 置き場 (Folder) / 原点の目印 (ビームの取りつけ先)
+		local statics, dyns, ticks, emitters = {}, {}, {}, {}   -- カメラについてくる物 / 動く物 / 時間で動く処理 / 粒の発生源
+		local bound, conn, cur = nil, nil, nil
+		local clock, lastPos, lookAcc = 0, nil, 0
+		local Qv, RCAP = 1, 400                -- 粒の量 (スマホは減らす) / 1つの発生源の、1秒あたりの上限
+		local rebuilds = {}
+		local stat = { parts = 0, emitters = 0, beams = 0, bills = 0, atts = 0, load = 0 }
+
+		-- ===== 小さな道具 =====
+		local function try(o, k, v) pcall(function() o[k] = v end) end   -- 古い版に無い性質は、読みとばす
+		local function new(class, props, parent)
+			local o = Instance.new(class)
+			for k, v in pairs(props) do try(o, k, v) end
+			if parent then o.Parent = parent end
+			return o
+		end
+		local function enum(en, name)
+			local ok, v = pcall(function() return Enum[en][name] end)
+			if ok then return v end
+			return nil
+		end
+		local function lerp(a, b, t) return a + (b - a) * t end
+		-- 方角 (度)。az=0 が北 (-Z)、90 が東 (+X)。el は水平線からの高さ
+		local function dir(az, el)
+			local a, e = rad(az), rad(el)
+			return V3(sin(a) * cos(e), sin(e), -cos(a) * cos(e))
+		end
+		local function ns(list)   -- { {時間, 値, ゆらぎ}, ... } → NumberSequence
+			local keys = {}
+			for i, k in ipairs(list) do keys[i] = NSK(k[1], k[2], k[3] or 0) end
+			return NS(keys)
+		end
+		local function cs(list)   -- 色の並び (等間隔) → ColorSequence
+			if typeof(list) == "Color3" then return CS(list) end
+			local n = #list
+			if n == 1 then return CS(list[1]) end
+			local keys = {}
+			for i, c in ipairs(list) do keys[i] = CSK((i - 1) / (n - 1), c) end
+			return CS(keys)
+		end
+		local function pick(rnd, r)   -- {小, 大} から選ぶ (数ならそのまま)
+			if type(r) == "table" then return lerp(r[1], r[2], rnd:NextNumber()) end
+			return r
+		end
+		local function faceRot(d)   -- 原点 (カメラ) のほうを向く回転だけの CFrame。d = 原点から見た、その物の方角
+			return CFrame.lookAt(ZERO, ZERO - d)
+		end
+		local function alive(o)
+			if not o then return false end
+			local ok, r = pcall(function() return o.Parent ~= nil and o:IsDescendantOf(workspace) end)
+			return ok and r
+		end
+		-- 前に動いていた同じスクリプトの飾りが残っていたら、先に片づける (スクリプトをもう一度動かした時)
+		pcall(function() RunService:UnbindFromRenderStep(BIND) end)
+		pcall(function()
+			local cam = workspace.CurrentCamera
+			local old = cam and cam:FindFirstChild("PalletSkyFX")
+			if old then old:Destroy() end
+		end)
+		local function ensureRoot()
+			if root and alive(root) then return root end
+			if root then pcall(function() root:Destroy() end) end
+			root = Instance.new("Folder")
+			root.Name = "PalletSkyFX"
+			root.Parent = workspace.CurrentCamera or workspace
+			return root
+		end
+		-- 見えない目印のパーツ (飾りの取りつけ先)。props で、見える部品 (月・山など) にもなる
+		local function anchor(size, props)
+			local p = Instance.new("Part")
+			p.Name = "A"
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+			p.Transparency = 1
+			try(p, "Material", enum("Material", "SmoothPlastic"))
+			p.Size = size or V3(1, 1, 1)
+			if props then for k, v in pairs(props) do try(p, k, v) end end
+			p.Parent = ensureRoot()
+			stat.parts = stat.parts + 1
+			return p
+		end
+		local function guard(f)   -- 動く処理が失敗しても、画面を止めない (続けて失敗するものは、はずす)
+			local bad = 0
+			return function(a, b, c)
+				local ok, err = pcall(f, a, b, c)
+				if not ok then
+					bad = bad + 1
+					if bad == 1 then warn("[PalletStudio] sky: " .. tostring(err)) end
+					if bad > 5 then return true end
+				end
+			end
+		end
+		local function reg(p, off, fn, rot)   -- カメラからの位置 off に置く。fn があれば、毎フレーム動かす
+			local it = { p = p, off = off, rot = rot }
+			if fn then
+				it.fn = guard(fn)
+				dyns[#dyns + 1] = it
+			else
+				statics[#statics + 1] = it
+			end
+			return it
+		end
+		local function place(it, pos)
+			it.p.CFrame = CF(pos + it.off) * (it.rot or IDENT)
+		end
+		local function tick(f) ticks[#ticks + 1] = guard(f) end
+		local function getO()
+			if not O or not alive(O) then
+				O = anchor(V3(1, 1, 1))
+				O.Name = "Origin"
+				reg(O, ZERO)
+			end
+			return O
+		end
+
+		-- 粒の発生源
+		local function emit(parent, c)
+			local e = Instance.new("ParticleEmitter")
+			e.Name = c.name or "E"
+			local life = c.life or 8
+			local l1, l2 = life, life
+			if type(life) == "table" then l1, l2 = life[1], life[2] or life[1] end
+			l2 = min(l2, 20)   -- 粒の寿命は、20秒まで
+			l1 = min(l1, l2)
+			local rate = (c.rate or 10) * Qv
+			rate = min(rate, RCAP, PCAP / max(l2, 0.1))
+			e.Texture = c.tex or TEX.smoke
+			e.Rate = rate
+			e.Lifetime = NR(l1, l2)
+			local sp = c.speed or 0
+			if type(sp) == "table" then e.Speed = NR(sp[1], sp[2] or sp[1]) else e.Speed = NR(sp, sp) end
+			e.Size = c.size and ns(c.size) or ns({ { 0, 4 }, { 1, 4 } })
+			e.Transparency = c.tr and ns(c.tr) or ns({ { 0, 1 }, { 0.2, 0.5 }, { 0.8, 0.5 }, { 1, 1 } })
+			e.Color = cs(c.col or WHITE)
+			e.LightEmission = c.light or 0
+			e.Acceleration = c.acc or ZERO
+			e.Rotation = NR(0, 360)
+			local rs = c.rs or 0
+			if type(rs) == "table" then e.RotSpeed = NR(rs[1], rs[2]) else e.RotSpeed = NR(-rs, rs) end
+			local spr = c.spread or 0
+			e.SpreadAngle = V2(spr, spr)
+			try(e, "LightInfluence", c.influence or 0)
+			try(e, "LockedToPart", c.lock ~= false)
+			try(e, "TimeScale", M.speed)
+			if c.drag then try(e, "Drag", c.drag) end
+			if c.squash then try(e, "Squash", ns(c.squash)) end
+			if c.orient then try(e, "Orientation", enum("ParticleOrientation", c.orient)) end
+			if c.shape then
+				try(e, "Shape", enum("ParticleEmitterShape", c.shape))
+				try(e, "ShapeStyle", enum("ParticleEmitterShapeStyle", c.style or "Volume"))
+				try(e, "ShapeInOut", enum("ParticleEmitterShapeInOut", c.inout or "Outward"))
+			end
+			e.Enabled = true
+			e.Parent = parent
+			stat.emitters = stat.emitters + 1
+			stat.load = stat.load + rate * (l1 + l2) / 2
+			emitters[#emitters + 1] = e
+			return e
+		end
+
+		-- ビーム (2つの取りつけ点をむすぶ光の帯)
+		local function att(parent, pos, axis, up)   -- axis があれば、その向きが取りつけ点の +X (ビームの曲がる向き)
+			local a = Instance.new("Attachment")
+			if axis then
+				local u = up or V3(0, 0, 1)
+				local ax = axis.Unit
+				if abs(ax:Dot(u.Unit)) > 0.98 then u = V3(1, 0, 0) end
+				local y = u - ax * u:Dot(ax)
+				a.CFrame = CFrame.fromMatrix(pos, ax, y.Unit)
+			else
+				a.Position = pos
+			end
+			a.Parent = parent
+			stat.atts = stat.atts + 1
+			return a
+		end
+		local function beam(parent, a0, a1, c)
+			local b = Instance.new("Beam")
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.Width0, b.Width1 = c.w0 or c.w or 4, c.w1 or c.w or 4
+			b.Color = cs(c.col or WHITE)
+			b.Transparency = ns(c.tr or { { 0, 0.4 }, { 1, 0.4 } })
+			b.LightEmission = c.light or 1
+			try(b, "LightInfluence", 0)
+			b.FaceCamera = c.face ~= false
+			b.Segments = c.seg or 1
+			if c.c0 then b.CurveSize0 = c.c0 end
+			if c.c1 then b.CurveSize1 = c.c1 end
+			if c.tex then
+				b.Texture = c.tex
+				try(b, "TextureMode", enum("TextureMode", "Stretch"))
+				try(b, "TextureLength", 1)
+			end
+			b.Parent = parent
+			stat.beams = stat.beams + 1
+			return b
+		end
+
+		-- ===== 飾りの種類 =====
+		local LAYER = {}
+
+		-- 星: 大きな球の表面に、ちかちかする星をまく。ゆっくり回る
+		--   n=1秒あたりの数 life=寿命 size={小,大} col={色…} spin=回る速さ(度/秒) tilt=回る軸のかたむき(度) a=透けかたの底
+		LAYER.stars = function(P)
+			local r = min(P.r or (DIST + 40), 1000)
+			local p = anchor(V3(2 * r, 2 * r, 2 * r))
+			local s1, s2 = (P.size or { 3, 7 })[1], (P.size or { 3, 7 })[2]
+			local a = P.a or 0.05
+			emit(p, {
+				name = "Stars", tex = TEX.spark, shape = "Sphere", style = "Surface", rate = P.n or 60, life = { P.life or 16, (P.life or 16) * 1.25 },
+				size = { { 0, 0 }, { 0.2, s2, s2 - s1 }, { 0.5, s1 * 1.2, s1 * 0.5 }, { 0.8, s2, s2 - s1 }, { 1, 0 } },
+				tr = { { 0, 1 }, { 0.15, a }, { 0.5, a + 0.35 }, { 0.85, a }, { 1, 1 } },
+				col = P.col or { WHITE }, light = 1, rs = 30,
+			})
+			if P.spin and P.spin ~= 0 then
+				local tilt = rad(P.tilt or 30)
+				reg(p, ZERO, function(self, t) self.rot = CFrame.Angles(tilt, 0, 0) * CFrame.Angles(0, rad(t * P.spin), 0) end)
+			else
+				reg(p, ZERO)
+			end
+		end
+
+		-- 雲・ガスのかたまり: 方角 (az, el) か v (向きのベクトル) のあたりに、やわらかい丸い粒をただよわせる。星雲・わたあめ雲・霧に使う
+		--   w,h,t=広がり n=1秒あたりの数 life size={小,大} col={色…} a=透けかた(大きいほどうすい) em=光りかた(0〜1)
+		LAYER.patch = function(P)
+			local d = (P.d or DIST) + (P.dd or 0)
+			local dv = P.v and P.v.Unit or dir(P.az or 0, P.el or 20)
+			local w, h, t = P.w or 300, P.h or 160, P.t or 60
+			local p = anchor(V3(min(w, 1990), min(h, 1990), min(t, 1990)))
+			local a = P.a or 0.86
+			local sz = P.size or { 90, 160 }
+			local life = P.life or 14
+			emit(p, {
+				name = "Patch", tex = TEX.smoke, shape = "Box", style = "Volume", rate = P.n or 2, life = { life, life * 1.3 },
+				size = { { 0, sz[1] * 0.7 }, { 0.5, sz[2], sz[2] * 0.3 }, { 1, sz[1] } },
+				tr = { { 0, 1 }, { 0.25, a }, { 0.75, a }, { 1, 1 } },
+				col = P.col or { WHITE }, light = P.em or 0.7, rs = P.rs or 3, speed = P.speed or { 0.3, 1.5 }, spread = 180,
+			})
+			reg(p, dv * d, nil, faceRot(dv))
+		end
+
+		-- 丸い天体 (月・惑星・太陽・水晶)。at = {方角, 高さ} か "sun" / "moon" (いまの太陽・月の向き)
+		--   r=半径 col=色 tr=透けかた neon=false で光らない halo={色, 大きさ(倍), 透けかた} orbit=空をまわる速さ(度/秒) bob=上下にゆれる幅
+		--   ring={色(か色の並び), 大きさ(倍), かたむき(度), 本数} lite={明るい色, 欠けぐあい} (動かない天体だけ) shape="gem" で、まわる宝石
+		--   tail={向き(ベクトル), 長さ, 幅, 色, 本数} (すいせいの尾)
+		LAYER.orb = function(P)
+			local d = P.d or DIST
+			local r = min(P.r or 20, 600)
+			local at = P.at
+			local getDir
+			if at == "sun" then getDir = function() return Lighting:GetSunDirection() end
+			elseif at == "moon" then getDir = function() return Lighting:GetMoonDirection() end
+			else
+				local az0, el = (at and at[1]) or 0, (at and at[2]) or 30
+				if P.orbit then getDir = function(t) return dir(az0 + t * P.orbit, el) end
+				else
+					local fixed = dir(az0, el)
+					getDir = function() return fixed end
+				end
+			end
+			local dv = getDir(0)
+			if dv.Magnitude < 0.5 then dv = dir(0, 30) end
+			local gem = (P.shape == "gem")
+			local size = gem and V3(r * 1.2, r * 2.2, r * 1.2) or V3(2 * r, 2 * r, 2 * r)
+			local p = anchor(size, {
+				Transparency = P.tr or 0, Color = P.col or WHITE,
+				Shape = (not gem) and enum("PartType", "Ball") or nil,
+				Material = enum("Material", (P.neon == false) and "SmoothPlastic" or "Neon"),
+			})
+			local dynamic = (at == "sun" or at == "moon" or P.orbit ~= nil or P.bob ~= nil or P.spin ~= nil)
+			local it
+			if dynamic then
+				local bob = P.bob or 0
+				local ph = (P.ph or 0)
+				local sp = P.spin or 0
+				it = reg(p, dv * d, function(self, t)
+					local v = getDir(t)
+					if v.Magnitude < 0.5 then v = dir(0, 30) end
+					self.off = v * d + V3(0, bob * sin(t * 0.6 + ph), 0)
+					if gem or sp ~= 0 then self.rot = CFrame.Angles(rad(20), rad(t * (sp ~= 0 and sp or 20) + ph * 57), rad(15)) end
+				end)
+			else
+				it = reg(p, dv * d, nil, gem and CFrame.Angles(rad(20), rad(35), rad(15)) or nil)
+			end
+			local hl = P.halo
+			if hl then
+				local k = r * 2 * (hl[2] or 2.4)
+				emit(p, {
+					name = "Halo", tex = TEX.smoke, rate = hl.n or 3, life = { 3, 4 },
+					size = { { 0, k }, { 1, k * 1.12 } },
+					tr = { { 0, 1 }, { 0.3, hl[3] or 0.8 }, { 0.7, hl[3] or 0.8 }, { 1, 1 } },
+					col = { hl[1] or P.col or WHITE }, light = 1,
+				})
+			end
+			local rg = P.ring
+			if rg then
+				local R = r * (rg[2] or 2)
+				local tilt = rad(rg[3] or 20)
+				local u = V3(cos(tilt), sin(tilt), 0)
+				local v = V3(-sin(tilt) * 0.25, cos(tilt) * 0.25, 1).Unit   -- 輪の面の、もう1つの向き (手前→奥)
+				for k = 1, (rg[4] or 2) do
+					local rr = R * (1 - (k - 1) * 0.1)
+					local wd = max(r * 0.2, 1.5)
+					local col = rg[1]
+					if typeof(col) == "table" then col = col[((k - 1) % #col) + 1] end
+					local tr = min(0.15 + 0.1 * k, 0.8)
+					for _, sgn in ipairs({ 1, -1 }) do
+						local a0 = att(p, u * -rr, v * sgn, u)
+						local a1 = att(p, u * rr, v * sgn, u)
+						beam(p, a0, a1, { w = wd, col = col or WHITE, tr = { { 0, tr }, { 1, tr } }, light = 0.6, seg = 28, c0 = rr * 1.33, c1 = -rr * 1.33 })
+					end
+				end
+			end
+			local tl = P.tail
+			if tl then
+				local td = tl[1].Unit
+				local n = tl[5] or 3
+				local a0 = att(p, ZERO)
+				for k = 1, n do
+					local sp = (k - (n + 1) / 2) * 0.12
+					local side = V3(-td.Z, 0, td.X)
+					local end1 = att(p, (td + side * sp).Unit * (tl[2] or 200))
+					beam(p, a0, end1, { w0 = (tl[3] or 20) * (1 - 0.18 * abs(k - (n + 1) / 2)), w1 = 1, col = tl[4] or WHITE, tr = { { 0, 0.25 }, { 1, 1 } }, light = 1 })
+				end
+			end
+			if P.lite and not dynamic then
+				local k = P.lite[2] or 0.12
+				local r2 = r * (1 - k)
+				local lp = anchor(V3(2 * r2, 2 * r2, 2 * r2), { Shape = enum("PartType", "Ball"), Color = P.lite[1], Material = enum("Material", "Neon") })
+				local rot = faceRot(dv)
+				reg(lp, dv * d + rot:VectorToWorldSpace(V3(r * k * 0.9, r * k * 0.9, -3)), nil, nil)
+			end
+			return it
+		end
+
+		-- 半円の帯 (虹・輪): at={方角} R=半径 s=高さの比 bands={色…} bw=帯の幅 a=透けかた
+		LAYER.arc = function(P)
+			local d = P.d or (DIST + 30)
+			local az = (P.at and P.at[1]) or 0
+			local dv = dir(az, 0)
+			local u = V3(cos(rad(az)), 0, sin(rad(az)))    -- 横向き (その方角に直角)
+			local v = V3(0, 1, 0)
+			local R = P.R or 300
+			local s = P.s or 0.85
+			local base = dv * d + V3(0, P.y or -20, 0)
+			local o = getO()
+			local bands = P.bands or { Color3.fromRGB(255, 60, 60), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 235, 60), Color3.fromRGB(90, 220, 90), Color3.fromRGB(60, 170, 255), Color3.fromRGB(110, 90, 240), Color3.fromRGB(190, 90, 230) }
+			local bw = P.bw or 11
+			local a = P.a or 0.35
+			for i, col in ipairs(bands) do
+				local rr = R - (i - 1) * bw * 0.95
+				local h = rr * s * 1.3333
+				local a0 = att(o, base - u * rr, v, u)
+				local a1 = att(o, base + u * rr, v, u)
+				beam(o, a0, a1, { w = bw, col = col, tr = { { 0, 1 }, { 0.07, a }, { 0.93, a }, { 1, 1 } }, light = P.light or 0.8, seg = 36, c0 = h, c1 = -h })
+			end
+		end
+
+		-- オーロラ・光のカーテン: 空にたなびく、やわらかい光の帯 (重ねた短い帯が、ゆらゆら波うつ)
+		--   n=本数 len=長さ hgt=高さ col={色…} wave=ゆれの大きさ a=透けかた az/el=まんなか gap=本どうしの間 speed=ゆれる速さ
+		LAYER.curtain = function(P, rnd)
+			local o = getO()
+			local n = P.n or 3
+			local parts = P.parts or 6
+			local d = P.d or (DIST - 30)
+			local len = P.len or 900
+			local hgt = P.hgt or 170
+			local wave = P.wave or 0.4
+			local a = P.a or 0.5
+			for k = 1, n do
+				local az = (P.az or 0) + (k - (n + 1) / 2) * (P.gap or 26) + (rnd:NextNumber() - 0.5) * 8
+				local el = (P.el or 28) + (rnd:NextNumber() - 0.5) * 8
+				local ph = rnd:NextNumber() * 6.28
+				local cols = P.col or { Color3.fromRGB(60, 255, 150), Color3.fromRGB(80, 220, 220), Color3.fromRGB(170, 100, 255) }
+				local rotc = {}
+				for i = 1, #cols do rotc[i] = cols[((i - 1 + k - 1) % #cols) + 1] end
+				local pts = {}
+				for i = 0, parts do pts[i] = att(o, ZERO) end
+				local list = {}
+				for i = 1, parts - 1 do   -- 1本ごとに、となりの帯と半分かさなる
+					list[i] = beam(o, pts[i - 1], pts[i + 1], { w0 = hgt, w1 = hgt, col = rotc, light = 1, tr = { { 0, a }, { 1, a } }, tex = TEX.smoke })
+				end
+				local spd = P.speed or 0.35
+				tick(function(t)
+					for i = 0, parts do
+						local f = i / parts
+						local az2 = az + (f - 0.5) * (len / d) * 57.3
+						local e2 = el + wave * 14 * sin(t * spd + ph + f * 5.2) + wave * 6 * sin(t * spd * 1.7 + ph * 2 + f * 11)
+						pts[i].Position = dir(az2, e2) * d
+					end
+					for i = 1, parts - 1 do
+						local sz = hgt * (0.8 + 0.3 * sin(t * spd * 1.3 + ph + i))
+						list[i].Width0, list[i].Width1 = sz, sz
+					end
+				end)
+			end
+		end
+
+		-- 光の筋: from="pillars" なら、地平線から立つ光の柱 (サーチライト・木もれ日・オーロラのひだ)
+		--         from="sun"/"moon"/{方角,高さ} なら、そこから広がる光の帯 (後光)
+		LAYER.rays = function(P, rnd)
+			local o = getO()
+			local n = P.n or 7
+			local d = P.d or DIST
+			local a = P.a or 0.88
+			local col = P.col or Color3.new(1, 1, 0.8)
+			local cols = (typeof(col) == "table") and col or { col }
+			if P.from == "pillars" then
+				local az0, az1 = (P.az or { 0, 360 })[1], (P.az or { 0, 360 })[2]
+				local items = {}
+				for i = 1, n do
+					local az = lerp(az0, az1, (i - 0.5) / n) + (rnd:NextNumber() - 0.5) * 6
+					local lean = (rnd:NextNumber() - 0.5) * (P.lean or 14)
+					local a0 = att(o, dir(az, -3) * d)
+					local a1 = att(o, dir(az + lean, P.el or 62) * d)
+					beam(o, a0, a1, { w0 = P.w0 or 18, w1 = P.w1 or 6, col = cols[((i - 1) % #cols) + 1], light = 1, tr = { { 0, a }, { 0.6, a + (1 - a) * 0.6 }, { 1, 1 } } })
+					items[#items + 1] = { a1 = a1, az = az, lean = lean, ph = rnd:NextNumber() * 6.28 }
+				end
+				local sway = P.sway or 0
+				if sway > 0 then
+					tick(function(t)
+						for _, it in ipairs(items) do
+							it.a1.Position = dir(it.az + it.lean + sway * sin(t * 0.3 + it.ph), P.el or 62) * d
+						end
+					end)
+				end
+			else
+				local len = P.len or 600
+				local src = P.from or "sun"
+				local rays = {}
+				for i = 1, n do
+					local a0, a1 = att(o, ZERO), att(o, ZERO)
+					rays[i] = { a0, a1, ph = rnd:NextNumber() * 6.28, ang = (i - 0.5) / n * 360 }
+					beam(o, a0, a1, { w0 = P.w0 or 14, w1 = P.w1 or 90, col = cols[((i - 1) % #cols) + 1], light = 1, tr = { { 0, a }, { 1, 1 } } })
+				end
+				tick(function(t)
+					local sv
+					if src == "sun" then sv = Lighting:GetSunDirection()
+					elseif src == "moon" then sv = Lighting:GetMoonDirection()
+					else sv = dir(src[1], src[2]) end
+					if sv.Magnitude < 0.5 then return end
+					local c = sv * d
+					local r = sv:Cross(V3(0, 1, 0))
+					if r.Magnitude < 0.01 then r = V3(1, 0, 0) end
+					r = r.Unit
+					local up = r:Cross(sv).Unit
+					for _, e in ipairs(rays) do
+						local an = rad(e.ang + t * (P.rot or 1.5))
+						local wob = 0.85 + 0.15 * sin(t * 0.7 + e.ph)
+						e[1].Position = c
+						e[2].Position = c + (r * cos(an) + up * sin(an)) * (len * wob)
+					end
+				end)
+			end
+		end
+
+		-- 空をただよう粒 (カメラのまわりの世界に出る。雪・雨・火の粉・ほたる・あわ・ちりなど)
+		--   kind=名前 area=広さ h=高さ col={色…} k=量の倍率
+		local DRIFT = {
+			snow = { tex = "smoke", size = { 0.5, 1.1 }, life = { 6, 9 }, acc = V3(0, -2.2, 0), speed = { 0, 2 }, col = { Color3.fromRGB(255, 255, 255) }, tr = { { 0, 1 }, { 0.1, 0.1 }, { 0.9, 0.2 }, { 1, 1 } }, light = 0.2, rate = 70, up = 1 },
+			rain = { tex = "smoke", size = { 0.25, 0.5 }, life = { 0.8, 1.1 }, acc = V3(0, -120, 0), speed = { 40, 55 }, col = { Color3.fromRGB(200, 225, 255) }, tr = { { 0, 0.4 }, { 1, 0.7 } }, light = 0.5, rate = 220, up = 1, squash = { { 0, 0.85 }, { 1, 0.85 } }, orient = "FacingCameraWorldUp" },
+			embers = { tex = "spark", size = { 0.5, 1.1 }, life = { 3, 5 }, acc = V3(0, 3, 0), speed = { 1, 6 }, col = { Color3.fromRGB(255, 240, 160), Color3.fromRGB(255, 120, 30), Color3.fromRGB(120, 30, 10) }, tr = { { 0, 1 }, { 0.15, 0.05 }, { 0.8, 0.3 }, { 1, 1 } }, light = 1, rate = 50, up = 0, spread = 180 },
+			fireflies = { tex = "smoke", size = { 0.7, 1.3 }, life = { 5, 8 }, acc = V3(0, 0.3, 0), speed = { 0.5, 2.5 }, col = { Color3.fromRGB(230, 255, 130), Color3.fromRGB(190, 255, 90) }, tr = { { 0, 1 }, { 0.2, 0.15 }, { 0.5, 0.6 }, { 0.8, 0.15 }, { 1, 1 } }, light = 1, rate = 14, up = 0, spread = 180 },
+			bubbles = { tex = "smoke", size = { 0.6, 2.2 }, life = { 6, 10 }, acc = V3(0, 1.8, 0), speed = { 0.5, 2 }, col = { Color3.fromRGB(190, 240, 255) }, tr = { { 0, 1 }, { 0.12, 0.55 }, { 0.8, 0.7 }, { 1, 1 } }, light = 0.6, rate = 28, up = 0, spread = 180 },
+			dust = { tex = "smoke", size = { 0.5, 1.4 }, life = { 6, 10 }, acc = ZERO, speed = { 0.5, 3 }, col = { Color3.fromRGB(255, 230, 170) }, tr = { { 0, 1 }, { 0.2, 0.7 }, { 0.8, 0.8 }, { 1, 1 } }, light = 0.5, rate = 40, up = 0, spread = 180 },
+			spores = { tex = "smoke", size = { 0.6, 1.5 }, life = { 6, 10 }, acc = V3(0, 0.6, 0), speed = { 0.5, 2.5 }, col = { Color3.fromRGB(150, 255, 190), Color3.fromRGB(200, 160, 255) }, tr = { { 0, 1 }, { 0.2, 0.3 }, { 0.8, 0.5 }, { 1, 1 } }, light = 1, rate = 24, up = 0, spread = 180 },
+			confetti = { tex = "spark", size = { 0.6, 1.0 }, life = { 5, 8 }, acc = V3(0, -3.5, 0), speed = { 1, 5 }, col = { Color3.fromRGB(255, 90, 140), Color3.fromRGB(255, 220, 70), Color3.fromRGB(90, 210, 255), Color3.fromRGB(160, 120, 255) }, tr = { { 0, 1 }, { 0.1, 0.05 }, { 0.9, 0.1 }, { 1, 1 } }, light = 0.6, rate = 40, up = 1, spread = 180, rs = 200 },
+			sparkle = { tex = "spark", size = { 0.6, 1.6 }, life = { 2, 4 }, acc = ZERO, speed = { 0, 1 }, col = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 230, 255) }, tr = { { 0, 1 }, { 0.2, 0.1 }, { 0.8, 0.3 }, { 1, 1 } }, light = 1, rate = 36, up = 0, spread = 180, rs = 60 },
+			ash = { tex = "smoke", size = { 0.5, 1.2 }, life = { 6, 9 }, acc = V3(0, -1.2, 0), speed = { 0, 2 }, col = { Color3.fromRGB(120, 110, 110), Color3.fromRGB(70, 65, 65) }, tr = { { 0, 1 }, { 0.15, 0.4 }, { 0.85, 0.5 }, { 1, 1 } }, light = 0, rate = 45, up = 1, influence = 1 },
+			mist = { tex = "smoke", size = { 14, 26 }, life = { 8, 12 }, acc = ZERO, speed = { 0.5, 2 }, col = { Color3.fromRGB(235, 240, 250) }, tr = { { 0, 1 }, { 0.3, 0.88 }, { 0.7, 0.9 }, { 1, 1 } }, light = 0.2, rate = 5, up = 0, spread = 180, influence = 0.6, rs = 5 },
+		}
+		M.DRIFT = DRIFT
+		LAYER.drift = function(P)
+			local kind = DRIFT[P.kind or "snow"] or DRIFT.snow
+			local area = P.area or 90
+			local hh = P.h or 45
+			local yy = (kind.up == 1) and hh or 2
+			local p = anchor(V3(area, (kind.up == 1) and 2 or hh, area))
+			local sz = kind.size
+			emit(p, {
+				name = "Drift", tex = TEX[kind.tex], shape = "Box", style = "Volume", rate = kind.rate * (P.k or 1), life = kind.life,
+				size = { { 0, sz[1] }, { 0.5, sz[2], (sz[2] - sz[1]) * 0.4 }, { 1, sz[1] } },
+				tr = kind.tr, col = P.col or kind.col, light = kind.light, acc = kind.acc, speed = kind.speed, spread = kind.spread or 20, lock = false,
+				influence = kind.influence, rs = kind.rs or 20, squash = kind.squash, orient = kind.orient,
+			})
+			reg(p, V3(0, yy, 0))
+		end
+
+		-- 空にうかぶ絵文字 (BillboardGui)。list = { {絵文字, 方角, 高さ, 大きさ}, ... } か、set/n で自動に散らす
+		--   bob=上下にゆれる幅 orbit=空をゆっくり回る速さ(度/秒) d=遠さ az0/az1/el={低,高}/size={小,大}
+		local function sprite(emoji, off, size, fn)
+			local p = anchor(V3(1, 1, 1))
+			local g = new("BillboardGui", { Size = UDim2.fromScale(size, size), AlwaysOnTop = false, LightInfluence = 0, Active = false, ResetOnSpawn = false }, nil)
+			try(g, "MaxDistance", math.huge)
+			try(g, "Adornee", p)
+			new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = emoji, TextScaled = true, TextColor3 = WHITE, Font = enum("Font", "SourceSans") }, g)
+			g.Parent = p
+			stat.bills = stat.bills + 1
+			return reg(p, off, fn)
+		end
+		LAYER.emoji = function(P, rnd)
+			local d = P.d or DIST
+			local list = P.list
+			if not list then
+				list = {}
+				local set = P.set or { "⭐" }
+				local n = floor((P.n or 8) * (0.5 + 0.5 * M.amount) + 0.5)
+				local az0, az1 = P.az0 or 0, P.az1 or 360
+				local el = P.el or { 8, 50 }
+				for i = 1, n do
+					list[i] = { set[((i - 1) % #set) + 1], lerp(az0, az1, rnd:NextNumber()), lerp(el[1], el[2], rnd:NextNumber()), pick(rnd, P.size or { 30, 60 }) }
+				end
+			end
+			local bob, orbit = P.bob or 0, P.orbit or 0
+			for _, e in ipairs(list) do
+				local az, el, sz = e[2], e[3], e[4] or 40
+				local ph = rnd:NextNumber() * 6.28
+				local dd = d + (e.dd or 0)
+				if bob ~= 0 or orbit ~= 0 then
+					sprite(e[1], dir(az, el) * dd, sz, function(self, t)
+						self.off = dir(az + t * orbit, el) * dd + V3(0, bob * sin(t * 0.5 + ph), 0)
+					end)
+				else
+					sprite(e[1], dir(az, el) * dd, sz)
+				end
+			end
+		end
+
+		-- 近くに降る(のぼる)絵文字 (花びら・落ち葉・ハート。カメラのまわりの世界に出て、はみ出したら反対がわへ回収する)
+		--   set=絵文字 n=数 box={幅,高さ,奥ゆき} fall={下へ進む速さの{最小,最大}} (負なら上へ) sway=横ゆれ size={小,大} spin=回す
+		LAYER.sprites = function(P, rnd)
+			local set = P.set or { "🌸" }
+			local n = floor((P.n or 16) * (0.4 + 0.6 * M.amount) + 0.5)
+			local box = P.box or { 90, 60, 90 }
+			local bx, by, bz = box[1], box[2], box[3]
+			local list = {}
+			local cam = workspace.CurrentCamera
+			local c0 = cam and cam.CFrame.Position or ZERO
+			for i = 1, n do
+				local sz = pick(rnd, P.size or { 1.8, 3.4 })
+				local p = anchor(V3(1, 1, 1))
+				local g = new("BillboardGui", { Size = UDim2.fromScale(sz, sz), AlwaysOnTop = false, LightInfluence = 0, Active = false, ResetOnSpawn = false }, nil)
+				try(g, "Adornee", p)
+				local t = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = set[((i - 1) % #set) + 1], TextScaled = true, TextColor3 = WHITE, Font = enum("Font", "SourceSans") }, g)
+				g.Parent = p
+				stat.bills = stat.bills + 1
+				list[i] = {
+					p = p, t = t,
+					x = c0.X + (rnd:NextNumber() - 0.5) * bx, y = c0.Y + (rnd:NextNumber() - 0.5) * by, z = c0.Z + (rnd:NextNumber() - 0.5) * bz,
+					v = pick(rnd, P.fall or { 3, 7 }), ph = rnd:NextNumber() * 6.28, sw = pick(rnd, { 0.5, 1.2 }), rs = (rnd:NextNumber() - 0.5) * 60,
+				}
+				p.CFrame = CF(list[i].x, list[i].y, list[i].z)
+			end
+			local sway = P.sway or 3
+			tick(function(t, dt, pos)
+				for _, s in ipairs(list) do
+					s.y = s.y - s.v * dt
+					s.x = s.x + sway * sin(t * s.sw + s.ph) * dt
+					s.z = s.z + sway * 0.6 * cos(t * s.sw * 0.8 + s.ph) * dt
+					local rx, ry, rz = s.x - pos.X, s.y - pos.Y, s.z - pos.Z
+					if rx > bx * 0.5 then s.x = s.x - bx elseif rx < -bx * 0.5 then s.x = s.x + bx end
+					if ry > by * 0.5 then s.y = s.y - by elseif ry < -by * 0.5 then s.y = s.y + by end
+					if rz > bz * 0.5 then s.z = s.z - bz elseif rz < -bz * 0.5 then s.z = s.z + bz end
+					s.p.CFrame = CF(s.x, s.y, s.z)
+					if P.spin then s.t.Rotation = (t * s.rs + s.ph * 57) % 360 end
+				end
+			end)
+		end
+
+		-- 山・丘・街・もりの影・城 (地平線にならぶ、大きなかたまり)
+		--   kind=hill/dune/peak/pine/city/castle col={色1,色2} n=数 h={低,高} y=ふもとの高さ d=遠さ az0..az1=範囲
+		--   cap={色, 光るか} (peak の先) glow={色…} (city/castle の窓) at=城の方角 scale=城の大きさ
+		-- 部品の向きは、カメラのほうを向く。手前がわは、局所の -Z
+		local SQ2 = sqrt(2)
+		LAYER.ridge = function(P, rnd)
+			local kind = P.kind or "hill"
+			local d = P.d or (DIST + 60)
+			local y0 = P.y or -20
+			local col1 = (P.col or { Color3.fromRGB(20, 24, 40) })[1]
+			local col2 = (P.col or {})[2] or col1
+			local az0, az1 = P.az0 or 0, P.az1 or 360
+			local span = az1 - az0
+			local H = P.h or { 40, 110 }
+			local n = P.n or floor(span / 14)
+			local smooth = enum("Material", "SmoothPlastic")
+			local neon = enum("Material", "Neon")
+			local function solid(off, size, rot, col, extra)
+				local pr = { Color = col, Material = smooth }
+				if extra then for k, v in pairs(extra) do pr[k] = v end end
+				local p = anchor(size, pr)
+				reg(p, off, nil, rot)
+				return p
+			end
+			local function diamond(base, rot, cx, cy, half, thick, col, extra)   -- 45度かたむけた四角 (頂点が上を向く)。half = 中心から頂点までの高さ
+				local s = half * SQ2
+				return solid(base + rot:VectorToWorldSpace(V3(cx, cy, 0)), V3(s, s, thick), rot * CFrame.Angles(0, 0, rad(45)), col, extra)
+			end
+			if kind == "castle" then
+				local dv = dir(P.at or 200, 0)
+				local rot = faceRot(dv)
+				local base = dv * d + V3(0, y0, 0)
+				local s = P.scale or 1
+				local H0 = (P.h and P.h[2]) or 110
+				local function put(lx, ly, lz, sx, sy, sz, col, rr, extra)
+					return solid(base + rot:VectorToWorldSpace(V3(lx, ly, lz)), V3(sx, sy, sz), rot * (rr or IDENT), col, extra)
+				end
+				put(0, (H0 * 0.5 - 20) * s, 0, 130 * s, (H0 + 40) * s, 60 * s, col1)                               -- 本丸
+				put(0, (H0 + 28) * s, 0, 70 * s, 70 * s, 70 * s, col2, CFrame.Angles(0, 0, rad(45)))               -- 屋根 (ひし形)
+				for _, sx in ipairs({ -1, 1 }) do
+					put(sx * 110 * s, (H0 * 0.4) * s, 0, 40 * s, (H0 * 0.8 + 40) * s, 40 * s, col1)               -- 左右の塔
+					put(sx * 110 * s, (H0 * 0.8 + 34) * s, 0, 44 * s, 44 * s, 44 * s, col2, CFrame.Angles(0, 0, rad(45)))
+					put(sx * 190 * s, (H0 * 0.18) * s, 0, 120 * s, (H0 * 0.36 + 40) * s, 40 * s, col1)           -- 低い城壁
+				end
+				if P.glow then
+					for i = 1, 5 do
+						put(lerp(-60, 60, (i - 1) / 4) * s, (H0 * 0.55) * s, -31 * s, 9 * s, 14 * s, 1, P.glow[((i - 1) % #P.glow) + 1], nil, { Material = neon })
+					end
+				end
+				return
+			end
+			local sw = d * rad(span / max(n, 1))   -- 1つぶんの、横の長さ
+			for i = 1, n do
+				local az = az0 + (i - 0.5) / n * span + (rnd:NextNumber() - 0.5) * (span / n) * 0.7
+				local dv = dir(az, 0)
+				local dd = d + (rnd:NextNumber() - 0.5) * (P.dj or 30)
+				local rot = faceRot(dv)
+				local h = lerp(H[1], H[2], rnd:NextNumber())
+				local col = col1:Lerp(col2, rnd:NextNumber())
+				local base = dv * dd + V3(0, y0, 0)
+				if kind == "hill" or kind == "dune" then
+					local bwid = h * lerp(1.6, 3.0, rnd:NextNumber()) * (kind == "dune" and 1.6 or 1)   -- 底の半分の幅
+					local R = (bwid * bwid + h * h) / (2 * h)
+					solid(base + V3(0, h - R, 0), V3(2 * R, 2 * R, 2 * R), IDENT, col, { Shape = enum("PartType", "Ball") })
+				elseif kind == "peak" then
+					diamond(base, rot, 0, 0, h, 30, col)
+					if P.cap then
+						local hs = h * 0.34
+						diamond(base, rot, 0, h - hs, hs, 30, P.cap[1], { Material = P.cap[2] and neon or smooth })
+						-- 先の色は、山より手前に 4 だけ出す (重なって見えなくなるのを防ぐ)
+						local last = statics[#statics]
+						last.off = last.off + rot:VectorToWorldSpace(V3(0, 0, -4))
+					end
+				elseif kind == "pine" then
+					local tw = max(h * 0.08, 1.5)
+					solid(base + rot:VectorToWorldSpace(V3(0, h * 0.18, 0)), V3(tw, h * 0.36, tw), rot, col)
+					diamond(base, rot, 0, h * 0.40, h * 0.36, tw, col)
+					diamond(base, rot, 0, h * 0.68, h * 0.27, tw, col)
+				elseif kind == "city" then
+					local bw = sw * lerp(0.5, 0.95, rnd:NextNumber())
+					local bd = lerp(26, 50, rnd:NextNumber())
+					solid(base + V3(0, (h - 60) / 2, 0), V3(bw, h + 60, bd), rot, col)
+					if P.glow and rnd:NextNumber() < 0.7 then
+						local gc = P.glow[floor(rnd:NextNumber() * #P.glow) + 1]
+						local ly = lerp(0.2, 0.9, rnd:NextNumber()) * h
+						solid(base + rot:VectorToWorldSpace(V3(0, ly - 5, -(bd / 2 + 0.6))), V3(bw * 0.8, 2, 1), rot, gc, { Material = neon })
+					end
+				end
+			end
+		end
+
+		-- 太陽のしま (レトロな夕日): at の方角にある半径 r の円の下半分に、色のついた横線を入れる (orb と同じ at・d・r にする)
+		LAYER.bars = function(P)
+			local d = (P.d or DIST) - 3
+			local dv = dir(P.at[1], P.at[2])
+			local rot = faceRot(dv)
+			local r = P.r or 100
+			local n = P.n or 5
+			for i = 1, n do
+				local f = i / (n + 1)
+				local y = -r * (0.08 + 0.84 * f)
+				local th = r * (0.03 + 0.07 * f)
+				local half = sqrt(max(r * r - y * y, 1))
+				local p = anchor(V3(2 * half, th, 1), { Color = P.col or Color3.new(0, 0, 0), Material = enum("Material", "Neon") })
+				reg(p, dv * d + rot:VectorToWorldSpace(V3(0, y, 0)), nil, rot)
+			end
+		end
+
+		-- 流れ星: ときどき、空を横ぎる光の線
+		--   every={最短,最長}(秒) col=色 len=長さ speed=速さ pool=同時に走る数
+		LAYER.streak = function(P, rnd)
+			local o = getO()
+			local pool = {}
+			for i = 1, (P.pool or 2) do
+				local a0, a1 = att(o, ZERO), att(o, ZERO)
+				local b = beam(o, a0, a1, { w0 = 0.4, w1 = P.w or 4, col = P.col or Color3.fromRGB(230, 245, 255), light = 1, tr = { { 0, 1 }, { 1, 0 } } })
+				b.Enabled = false
+				pool[i] = { a0 = a0, a1 = a1, b = b, t0 = -9, dur = 0 }
+			end
+			local nextT = (P.first or 2) + rnd:NextNumber() * 3
+			local ev = P.every or { 4, 9 }
+			local len, spd = P.len or 170, P.speed or 750
+			tick(function(t)
+				if t >= nextT then
+					nextT = t + lerp(ev[1], ev[2], rnd:NextNumber()) / max(M.amount, 0.3)
+					for _, s in ipairs(pool) do
+						if t - s.t0 > s.dur then
+							local az = rnd:NextNumber() * 360
+							local el = lerp(20, 62, rnd:NextNumber())
+							local side = V3(cos(rad(az)), 0, sin(rad(az))) * ((rnd:NextNumber() < 0.5) and 1 or -1)
+							s.t0, s.dur, s.start, s.dv = t, 0.7, dir(az, el) * DIST, (side + V3(0, -0.35, 0)).Unit
+							s.b.Enabled = true
+							break
+						end
+					end
+				end
+				for _, s in ipairs(pool) do
+					if s.b.Enabled then
+						local k = t - s.t0
+						if k > s.dur then
+							s.b.Enabled = false
+						else
+							local head = s.start + s.dv * (spd * k)
+							s.a0.Position, s.a1.Position = head - s.dv * (len * min(1, k * 6)), head
+						end
+					end
+				end
+			end)
+		end
+
+		-- 花火: ときどき、空にひらく
+		--   every={最短,最長} cols={色…} size=粒の大きさ n=1回の粒の数 az=まんなかの方角 spread=ひろがり shells=同時に開ける数
+		LAYER.fire = function(P, rnd)
+			local cols = P.cols or { Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 220, 90), Color3.fromRGB(110, 200, 255), Color3.fromRGB(190, 120, 255), Color3.fromRGB(120, 255, 170) }
+			local shells = {}
+			local sz = P.size or 7
+			for i = 1, (P.shells or 3) do
+				local p = anchor(V3(4, 4, 4))
+				local e = emit(p, {
+					name = "Firework", tex = TEX.spark, shape = "Sphere", style = "Surface", rate = 0, life = { 1.4, 2.0 }, speed = { 70, 115 }, drag = 2.4,
+					size = { { 0, sz }, { 0.4, sz * 0.7 }, { 1, 0 } }, tr = { { 0, 0 }, { 0.6, 0.25 }, { 1, 1 } }, col = { cols[1] }, light = 1, acc = V3(0, -9, 0),
+				})
+				shells[i] = { e = e, it = reg(p, ZERO), t0 = -99 }
+			end
+			local nextT = (P.first or 1) + rnd:NextNumber()
+			local ev = P.every or { 0.7, 1.7 }
+			local nPart = floor((P.n or 90) * Qv + 0.5)
+			local k = 0
+			tick(function(t, dt, pos)
+				if t >= nextT then
+					nextT = t + lerp(ev[1], ev[2], rnd:NextNumber()) / max(M.amount, 0.3)
+					k = k % #shells + 1
+					local s = shells[k]
+					if t - s.t0 > 2.2 then
+						s.t0 = t
+						local az = P.az and (P.az + (rnd:NextNumber() - 0.5) * (P.spread or 140)) or rnd:NextNumber() * 360
+						s.it.off = dir(az, lerp(22, 52, rnd:NextNumber())) * (DIST - 40)
+						place(s.it, pos)
+						local c = cols[floor(rnd:NextNumber() * #cols) + 1]
+						s.e.Color = CS({ CSK(0, WHITE), CSK(0.2, c), CSK(1, c:Lerp(Color3.new(0, 0, 0), 0.5)) })
+						s.e:Emit(nPart)
+					end
+				end
+			end)
+		end
+
+		-- かみなり: ときどき、稲妻が走り、空が一瞬ぴかっと光る (空の明るさを、すこし動かす)
+		--   every={最短,最長} col=稲妻の色 k=光の強さ
+		LAYER.flash = function(P, rnd)
+			local o = getO()
+			local ev = P.every or { 5, 12 }
+			local nextT = (P.first or 3) + rnd:NextNumber() * 3
+			local N = 6
+			local seg = {}
+			for i = 1, N do
+				local a0, a1 = att(o, ZERO), att(o, ZERO)
+				local b = beam(o, a0, a1, { w0 = 5, w1 = 4, col = P.col or Color3.fromRGB(235, 230, 255), light = 1, tr = { { 0, 0 }, { 1, 0.1 } } })
+				b.Enabled = false
+				seg[i] = { a0 = a0, a1 = a1, b = b }
+			end
+			local t0, dur, kk = -9, 0.45, P.k or 1
+			local function setLook(f)
+				local L, B = M.look, M.base
+				if not (L and B) then return end
+				if f > 0 then
+					L.brm = (B.brm or 1) + 0.9 * f * kk
+					L.br = (B.br or 0) + 0.12 * f * kk
+					L.bi = (B.bi or 0.4) + 1.2 * f * kk
+				else
+					L.brm, L.br, L.bi = B.brm, B.br, B.bi
+				end
+				if M.refresh then M.refresh() end
+			end
+			tick(function(t)
+				if t >= nextT then
+					nextT = t + lerp(ev[1], ev[2], rnd:NextNumber()) / max(M.amount, 0.3)
+					t0 = t
+					local az = rnd:NextNumber() * 360
+					local prev = dir(az, 48) * (DIST - 60)
+					for i = 1, N do
+						local nx = dir(az + (rnd:NextNumber() - 0.5) * 7, lerp(48, 2, i / N)) * (DIST - 60)
+						seg[i].a0.Position, seg[i].a1.Position = prev, nx
+						prev = nx
+					end
+				end
+				local k = t - t0
+				if k >= 0 and k < dur then
+					-- 2回 ぱちぱちと光る
+					local f = (k < 0.09) and 1 or (k < 0.16 and 0.2 or (k < 0.26 and 0.8 or max(0, 1 - (k - 0.26) / 0.19)))
+					for _, s in ipairs(seg) do s.b.Enabled = f > 0.15 end
+					M.flashed = true
+					setLook(f)
+				elseif M.flashed then
+					M.flashed = false
+					for _, s in ipairs(seg) do s.b.Enabled = false end
+					setLook(0)
+				end
+			end)
+		end
+
+		-- ===== 作る・消す・動かす =====
+		-- 空の色などを、時間でゆっくり動かす。def.live = { {key=, kind="hue"/"mix"/"pulse", ...}, ... }
+		local function live(t)
+			local lv = cur and cur.live
+			local L = M.look
+			if not lv or not L then return end
+			for _, a in ipairs(lv) do
+				if a.kind == "hue" then
+					L[a.key] = Color3.fromHSV((a.h0 + t * a.speed) % 1, a.s, a.v)
+				elseif a.kind == "mix" then
+					L[a.key] = a.c1:Lerp(a.c2, 0.5 + 0.5 * sin(t * a.speed))
+				elseif a.kind == "pulse" then
+					L[a.key] = lerp(a.a, a.b, 0.5 + 0.5 * sin(t * a.speed))
+				end
+			end
+			if M.refresh then M.refresh() end
+		end
+		local function recover()   -- 置き場を消された時は、作りなおす (消され続ける時は、あきらめる)
+			local now = os.clock()
+			local n = 0
+			for i = #rebuilds, 1, -1 do
+				if now - rebuilds[i] > 10 then table.remove(rebuilds, i) else n = n + 1 end
+			end
+			if n >= 3 then
+				warn("[PalletStudio] sky: 飾りが何度も消されたので、やめます。")
+				M.clear()
+				return
+			end
+			rebuilds[#rebuilds + 1] = now
+			M.build(cur, M.look, M.base)
+		end
+		local function frame(dt)
+			if not cur then return end
+			if dt > 0.1 then dt = 0.1 end
+			clock = clock + dt * M.speed
+			local cam = workspace.CurrentCamera
+			if not cam then return end
+			if not (root and alive(root)) then
+				recover()
+				return
+			end
+			if root.Parent ~= cam then pcall(function() root.Parent = cam end) end
+			local pos = cam.CFrame.Position
+			if (not lastPos) or (pos - lastPos).Magnitude > 0.05 then
+				lastPos = pos
+				for i = 1, #statics do place(statics[i], pos) end
+			end
+			for i = #dyns, 1, -1 do
+				local it = dyns[i]
+				if it.fn(it, clock, dt) then
+					table.remove(dyns, i)
+				else
+					place(it, pos)
+				end
+			end
+			for i = #ticks, 1, -1 do
+				if ticks[i](clock, dt, pos) then table.remove(ticks, i) end
+			end
+			if cur and cur.live then
+				lookAcc = lookAcc + dt
+				if lookAcc > 0.1 then
+					lookAcc = 0
+					live(clock)
+				end
+			end
+		end
+		local function sync()
+			if cur and not bound then
+				local ok = pcall(function() RunService:BindToRenderStep(BIND, Enum.RenderPriority.Camera.Value + 1, frame) end)   -- カメラが動いたあとに動かす
+				if ok then
+					bound = "bind"
+				else
+					local ok2, c = pcall(function() return RunService.RenderStepped:Connect(frame) end)
+					if ok2 then
+						conn = c
+						bound = "conn"
+					end
+				end
+			elseif not cur and bound then
+				if bound == "bind" then
+					pcall(function() RunService:UnbindFromRenderStep(BIND) end)
+				elseif conn then
+					conn:Disconnect()
+					conn = nil
+				end
+				bound = nil
+			end
+		end
+		local function wipe()
+			if root then pcall(function() root:Destroy() end) end
+			root, O = nil, nil
+			statics, dyns, ticks, emitters = {}, {}, {}, {}
+			lastPos = nil
+			stat = { parts = 0, emitters = 0, beams = 0, bills = 0, atts = 0, load = 0 }
+		end
+		local function restoreLook()   -- 空の値を、飾りが動かす前にもどす (光った途中・色が動いた途中でやめた時)
+			local L, B = M.look, M.base
+			if L and B and (M.flashed or (cur and cur.live)) then
+				for k, v in pairs(B) do L[k] = v end
+				M.flashed = false
+				if M.refresh then M.refresh() end
+			end
+		end
+
+		function M.clear()
+			restoreLook()
+			cur = nil
+			wipe()
+			M.look, M.base, M.flashed = nil, nil, false
+			sync()
+		end
+		-- def = { layers = { {種類, 設定}, ... }, seed = 数, live = {...} }。ov = いま使っている空の値の表 (かみなり・色の動きが書き換える) / base = そのもとの値
+		function M.build(def, ov, base)
+			wipe()
+			cur = def
+			M.look, M.base, M.flashed = ov, base, false
+			Qv = (M.mobile and 0.55 or 1) * M.amount
+			RCAP = M.mobile and 100 or 400
+			clock, lookAcc = 0, 0
+			ensureRoot()
+			for i, L in ipairs(def.layers or {}) do
+				local fn = LAYER[L[1]]
+				if fn then
+					local ok, err = pcall(fn, L[2] or {}, Random.new((def.seed or 1) * 131 + i))
+					if not ok then warn("[PalletStudio] sky layer " .. tostring(L[1]) .. ": " .. tostring(err)) end
+				end
+			end
+			local cam = workspace.CurrentCamera
+			local pos = cam and cam.CFrame.Position or ZERO
+			for i = 1, #statics do place(statics[i], pos) end
+			for i = #dyns, 1, -1 do
+				local it = dyns[i]
+				if it.fn(it, 0, 0) then table.remove(dyns, i) else place(it, pos) end
+			end
+			sync()
+		end
+		function M.rebuild() if cur then M.build(cur, M.look, M.base) end end
+		function M.setSpeed(v)
+			M.speed = v
+			for _, e in ipairs(emitters) do try(e, "TimeScale", v) end
+		end
+		function M.active() return cur ~= nil end
+		function M.stats() return stat end
+		function M.root() return root end
+		function M.counts() return { statics = #statics, dyns = #dyns, ticks = #ticks, emitters = #emitters } end
+		M.LAYER = LAYER
+		return M
+	end)()
+
+	-- ===== 空のシェーダー 50種類 (データ) =====
+	-- 1つのシェーダー = 空の色の表 (look) + 空にうかぶ飾り (layers) + 色の動き (live)。飾りの作り方は、前の SX にある。
+	-- look は、時刻の表 (KF) の1行と同じ項目。zen = 空の高いところの色 / hor = 地平線のあたりの色 から、のこりを自動で決める (o で上書き)。
+	-- カテゴリ: 1 宇宙・夜空 / 2 自然・天気 / 3 ファンタジー / 4 ネオン・レトロ
+	local SH = (function()
+		local V3 = Vector3.new
+		local rad, sin, cos = math.rad, math.sin, math.cos
+		local function C(r, g, b) return Color3.fromRGB(r, g, b) end
+		local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+		local function M2(a, b)
+			local r = {}
+			for k, v in pairs(a) do r[k] = v end
+			for k, v in pairs(b) do r[k] = v end
+			return r
+		end
+		-- 空の値の表。lum = 全体の明るさ (0〜1)
+		local function LK(zen, hor, o)
+			o = o or {}
+			local lum = o.lum or 0.8
+			local mid = zen:Lerp(hor, 0.5)
+			local v = {
+				ac = hor, ad = zen, dens = 0.30, off = 0.10, glare = 0, haze = 0.5,
+				amb = mid:Lerp(BLACK, 1 - (0.30 + 0.45 * lum)),
+				oamb = mid:Lerp(WHITE, 0.2):Lerp(BLACK, 1 - (0.35 + 0.5 * lum)),
+				brm = 0.5 + 0.55 * lum, top = hor:Lerp(WHITE, 0.4),
+				stars = 0, sunS = 21, moonS = 0, cc = 0.3, cd = 0.6, ccol = hor:Lerp(WHITE, 0.5),
+				bi = 0.4, bs = 26, bt = 0.95, ri = 0.05, rs = 0.7,
+				tint = hor:Lerp(WHITE, 0.85), sat = 0.1, con = 0.05, br = 0,
+			}
+			for k, x in pairs(o) do
+				if k ~= "lum" then v[k] = x end
+			end
+			return v
+		end
+		-- 夜・昼のひながた (M2 で、ほしい所だけ上書きする)
+		local NIGHT = { lum = 0.3, amb = C(26, 28, 58), oamb = C(62, 68, 120), brm = 0.5, stars = 4500, dens = 0.22, off = 0, haze = 0.2, sunS = 0, moonS = 0, cc = 0, cd = 0.5, bi = 0.7, bs = 30, bt = 0.95, ri = 0, sat = 0.1, con = 0.06, top = C(120, 140, 225) }
+		local DAY = { lum = 0.95, stars = 0, sunS = 21, moonS = 0, cc = 0.5, cd = 0.7, ccol = WHITE, bi = 0.35, bs = 24, bt = 1, ri = 0.06, rs = 0.6, sat = 0.15, con = 0.05, dens = 0.3, off = 0.15, haze = 0.4 }
+
+		-- 飾りの並びを平らにする (飾り1つ = {種類, 設定}。飾りの並びを、そのまま入れてもよい)
+		local function L(...)
+			local out = {}
+			local function add(x)
+				if type(x[1]) == "string" then
+					out[#out + 1] = x
+				else
+					for _, y in ipairs(x) do add(y) end
+				end
+			end
+			for _, x in ipairs({ ... }) do add(x) end
+			return out
+		end
+		local function STARS(n, cols, o)
+			local P = { n = n, col = cols }
+			if o then for k, v in pairs(o) do P[k] = v end end
+			return { "stars", P }
+		end
+		-- 地平線のまわりに、雲やもやのかたまりを n 個ならべる。el = {低,高}
+		local function RING(n, el, cols, o)
+			local out = {}
+			o = o or {}
+			for i = 1, n do
+				local P = {}
+				for k, v in pairs(o) do P[k] = v end
+				P.az = (i - 0.5) / n * 360 + 10 * sin(i * 12.9898)
+				P.el = el[1] + (el[2] - el[1]) * (0.5 + 0.5 * sin(i * 78.233))
+				P.col = { cols[((i - 1) % #cols) + 1] }
+				P.w, P.h, P.t = P.w or 320, P.h or 110, P.t or 80
+				P.n = P.n or 1.6
+				P.size = P.size or { 100, 190 }
+				P.a = P.a or 0.84
+				P.em = P.em or 0.5
+				out[#out + 1] = { "patch", P }
+			end
+			return out
+		end
+		-- 天の川のような、空を横切る帯。tilt = 帯のかたむき(度) / az0 = 帯の向き(度)。o.core = まんなかの明るい所の色
+		local function BAND(n, tilt, az0, cols, o)
+			local out = {}
+			o = o or {}
+			local t, a = rad(tilt), rad(az0)
+			for i = 1, n do
+				local f = (i - 0.5) / n * 6.2832
+				local x, y, z = cos(f), sin(f) * sin(t), sin(f) * cos(t)
+				if y > 0.03 then
+					out[#out + 1] = { "patch", {
+						v = V3(x * cos(a) + z * sin(a), y, -x * sin(a) + z * cos(a)),
+						w = o.w or 360, h = o.h or 150, t = 60, n = o.n or 1.8, size = o.size or { 110, 190 },
+						col = { cols[((i - 1) % #cols) + 1] }, a = o.a or 0.84, em = o.em or 0.85,
+					} }
+				end
+			end
+			if o.core then
+				out[#out + 1] = { "patch", {
+					v = V3(cos(t) * sin(a), sin(t), cos(t) * cos(a)),
+					w = 420, h = 260, t = 80, n = 2, size = { 160, 260 }, col = o.core, a = 0.8, em = 0.95,
+				} }
+			end
+			return out
+		end
+
+		local D = {}
+		-- def = { id, cat, name, icon, t = 時刻, zen, hor, o = look の上書き, layers = L(...), live = {...} }
+		local function S(def)
+			def.look = LK(def.zen, def.hor, def.o)
+			def.pv = { def.zen, def.zen:Lerp(def.hor, 0.55), def.hor }
+			def.seed = #D + 1
+			D[#D + 1] = def
+		end
+		local RB = { C(255, 60, 60), C(255, 160, 40), C(255, 235, 60), C(90, 220, 90), C(60, 170, 255), C(110, 90, 240), C(190, 90, 230) }
+		local RBR = {}
+		for i = #RB, 1, -1 do RBR[#RBR + 1] = RB[i] end
+
+		-- ================= 1. 宇宙・夜空 (13) =================
+		S { id = "galaxy", cat = 1, name = "銀河", icon = "🌌", t = 1.5, zen = C(6, 4, 34), hor = C(120, 50, 170),
+			o = M2(NIGHT, { amb = C(30, 24, 62), oamb = C(70, 58, 128), stars = 5000, bi = 0.9, bs = 34, bt = 0.9, sat = 0.25, tint = C(228, 218, 255), haze = 0.4 }),
+			layers = L(
+				STARS(70, { WHITE, C(200, 210, 255), C(255, 210, 240) }, { spin = 0.5, tilt = 35 }),
+				BAND(20, 55, 30, { C(150, 90, 255), C(255, 110, 200), C(90, 200, 255) }, { core = { C(255, 225, 255), C(255, 190, 230) } }),
+				{ "streak", { every = { 8, 15 } } }
+			) }
+		S { id = "milkyway", cat = 1, name = "天の川", icon = "✨", t = 0.5, zen = C(3, 6, 30), hor = C(44, 74, 140),
+			o = M2(NIGHT, { amb = C(22, 28, 56), oamb = C(56, 70, 122), stars = 5000, tint = C(220, 230, 255), bi = 0.8 }),
+			layers = L(
+				STARS(80, { WHITE, C(190, 215, 255), C(255, 240, 210) }, { spin = 0.4, tilt = 60, size = { 2.5, 6 } }),
+				BAND(22, 68, 100, { C(215, 228, 255), C(180, 205, 255), C(255, 236, 205) }, { size = { 90, 150 }, a = 0.9, em = 0.9, n = 2.2, w = 320, h = 120, core = { C(255, 250, 235) } }),
+				{ "streak", { every = { 9, 16 } } }
+			) }
+		S { id = "nebula", cat = 1, name = "星雲", icon = "🔮", t = 2, zen = C(8, 4, 40), hor = C(150, 60, 140),
+			o = M2(NIGHT, { amb = C(30, 22, 58), oamb = C(66, 52, 112), stars = 3500, sat = 0.3, tint = C(240, 220, 255), bi = 1.0 }),
+			layers = L(
+				STARS(60, { WHITE, C(255, 220, 240), C(210, 230, 255) }, { spin = 0.3, tilt = 20 }),
+				{ "patch", { az = 20, el = 26, w = 480, h = 240, t = 80, size = { 150, 260 }, col = { C(255, 90, 160) }, a = 0.82, em = 0.9, n = 2 } },
+				{ "patch", { az = 120, el = 36, w = 480, h = 240, t = 80, size = { 150, 260 }, col = { C(60, 220, 200) }, a = 0.82, em = 0.9, n = 2 } },
+				{ "patch", { az = 205, el = 22, w = 480, h = 240, t = 80, size = { 150, 260 }, col = { C(255, 150, 70) }, a = 0.82, em = 0.9, n = 2 } },
+				{ "patch", { az = 290, el = 44, w = 480, h = 240, t = 80, size = { 150, 260 }, col = { C(160, 100, 255) }, a = 0.82, em = 0.9, n = 2 } },
+				{ "patch", { az = 70, el = 58, w = 420, h = 220, t = 80, size = { 140, 240 }, col = { C(80, 140, 255) }, a = 0.82, em = 0.9, n = 2 } },
+				{ "patch", { az = 250, el = 10, w = 420, h = 200, t = 80, size = { 140, 240 }, col = { C(230, 70, 220) }, a = 0.82, em = 0.9, n = 2 } }
+			) }
+		S { id = "aurora", cat = 1, name = "オーロラ", icon = "💫", t = 0, zen = C(4, 14, 40), hor = C(40, 160, 130),
+			o = M2(NIGHT, { amb = C(24, 34, 56), oamb = C(60, 86, 116), stars = 3500, tint = C(220, 255, 240), sat = 0.25, bi = 0.9 }),
+			layers = L(
+				STARS(50, { WHITE, C(210, 255, 240) }, { spin = 0.3, tilt = 40 }),
+				{ "curtain", { n = 3, el = 30, hgt = 190, a = 0.55, wave = 0.5, gap = 30, col = { C(60, 255, 150), C(80, 230, 210), C(170, 110, 255) } } },
+				{ "curtain", { n = 2, az = 40, el = 42, hgt = 140, a = 0.4, wave = 0.7, gap = 45, d = 500, speed = 0.28, col = { C(255, 110, 200), C(160, 110, 255), C(80, 200, 255) } } },
+				{ "rays", { from = "pillars", n = 14, az = { -75, 75 }, el = 58, a = 0.9, col = { C(80, 255, 170), C(130, 230, 230) }, w0 = 22, w1 = 8, lean = 16, sway = 3 } },
+				{ "patch", { az = 0, el = 34, w = 900, h = 220, t = 60, size = { 150, 260 }, col = { C(60, 255, 160) }, a = 0.88, em = 0.9, n = 2 } },
+				{ "ridge", { kind = "hill", n = 16, col = { C(6, 12, 20), C(12, 22, 32) }, h = { 25, 70 }, y = -30 } }
+			),
+			live = {
+				{ key = "ac", kind = "mix", c1 = C(40, 160, 130), c2 = C(100, 90, 200), speed = 0.25 },
+				{ key = "ad", kind = "mix", c1 = C(4, 14, 40), c2 = C(26, 10, 56), speed = 0.2 },
+			} }
+		S { id = "meteors", cat = 1, name = "流星群", icon = "🌠", t = 0, zen = C(2, 4, 24), hor = C(30, 50, 112),
+			o = M2(NIGHT, { amb = C(20, 24, 52), oamb = C(52, 62, 112), stars = 5000, tint = C(215, 225, 255) }),
+			layers = L(
+				STARS(60, { WHITE, C(200, 220, 255) }, { spin = 0.4, tilt = 25 }),
+				{ "streak", { every = { 0.5, 1.4 }, pool = 4, len = 240, speed = 950, w = 4.5 } },
+				{ "streak", { every = { 2, 5 }, pool = 2, len = 420, speed = 700, w = 7, col = C(255, 235, 200) } },
+				{ "orb", { at = "moon", r = 14, col = C(235, 240, 255), halo = { C(200, 215, 255), 3.2, 0.82 } } }
+			) }
+		S { id = "comet", cat = 1, name = "すいせい", icon = "🌟", t = 1, zen = C(4, 6, 34), hor = C(60, 64, 150),
+			o = M2(NIGHT, { stars = 4500, tint = C(225, 230, 255) }),
+			layers = L(
+				STARS(60, { WHITE, C(200, 220, 255), C(255, 235, 210) }, { spin = 0.3, tilt = 30 }),
+				{ "orb", { at = { 40, 36 }, orbit = 0.8, r = 13, col = C(215, 240, 255), halo = { C(150, 210, 255), 5.5, 0.72, n = 4 },
+					tail = { V3(-0.7, -0.35, 0.6), 280, 34, C(150, 215, 255), 4 } } },
+				{ "drift", { kind = "sparkle", k = 0.8 } },
+				{ "streak", { every = { 8, 14 } } }
+			) }
+		S { id = "planets", cat = 1, name = "惑星", icon = "🌏", t = 23, zen = C(4, 6, 34), hor = C(50, 56, 130),
+			o = M2(NIGHT, { stars = 4000, tint = C(225, 230, 255) }),
+			layers = L(
+				STARS(60, { WHITE, C(200, 215, 255) }, { spin = 0.25, tilt = 30 }),
+				{ "orb", { at = { 140, 26 }, r = 100, col = C(236, 176, 112), lite = { C(255, 205, 150), 0.14 }, ring = { C(250, 226, 184), 2.15, 22, 3 }, halo = { C(255, 190, 120), 2.4, 0.84 } } },
+				{ "orb", { at = { 250, 36 }, r = 36, col = C(110, 172, 255), lite = { C(160, 210, 255), 0.16 }, halo = { C(120, 180, 255), 2.4, 0.85 } } },
+				{ "orb", { at = { 205, 12 }, orbit = 0.4, r = 15, col = C(220, 220, 232), halo = { C(210, 215, 235), 2.6, 0.88 } } }
+			) }
+		S { id = "eclipse", cat = 1, name = "皆既日食", icon = "🌑", t = 14.5, zen = C(14, 12, 36), hor = C(90, 70, 110),
+			o = { lum = 0.45, amb = C(40, 38, 62), oamb = C(84, 80, 120), brm = 0.62, dens = 0.28, haze = 0.6, glare = 0, stars = 1750, sunS = 0, moonS = 0, cc = 0.15, cd = 0.5, ccol = C(70, 60, 90), bi = 1.3, bs = 40, bt = 0.8, ri = 0, tint = C(205, 200, 235), sat = -0.1 },
+			layers = L(
+				{ "orb", { at = "sun", r = 44, col = BLACK, halo = { C(255, 236, 200), 3.6, 0.6, n = 4 } } },
+				{ "rays", { from = "sun", n = 18, col = C(255, 240, 210), a = 0.9, w0 = 10, w1 = 70, len = 460, rot = 0.6, d = 500 } },
+				STARS(30, { WHITE, C(255, 240, 220) }, { spin = 0.2 }),
+				RING(8, { 3, 14 }, { C(255, 150, 90) }, { a = 0.88, em = 0.8 })
+			) }
+		S { id = "blackhole", cat = 1, name = "ブラックホール", icon = "⚫", t = 2, zen = C(2, 2, 18), hor = C(120, 50, 40),
+			o = M2(NIGHT, { amb = C(28, 24, 44), oamb = C(66, 56, 92), stars = 4500, sat = 0.2, tint = C(255, 230, 220), bi = 1.2 }),
+			layers = L(
+				STARS(70, { WHITE, C(255, 225, 200), C(200, 215, 255) }, { spin = 0.2, tilt = 20 }),
+				{ "orb", { at = { 200, 30 }, r = 56, col = BLACK, ring = { { C(255, 225, 170), C(255, 160, 70), C(255, 100, 50) }, 3.0, 14, 3 }, halo = { C(255, 150, 60), 3.4, 0.74, n = 4 } } },
+				{ "patch", { az = 200, el = 30, w = 700, h = 300, t = 60, size = { 160, 280 }, col = { C(255, 120, 60) }, a = 0.9, em = 0.9, n = 1.6 } }
+			) }
+		S { id = "redmoon", cat = 1, name = "赤い月", icon = "🌕", t = 0, zen = C(22, 4, 12), hor = C(120, 22, 32),
+			o = M2(NIGHT, { amb = C(48, 24, 36), oamb = C(96, 52, 70), stars = 1500, haze = 1, glare = 0.4, tint = C(255, 215, 205), sat = 0.2, cc = 0.4, cd = 0.7, ccol = C(90, 20, 24), brm = 0.55 }),
+			layers = L(
+				STARS(30, { WHITE, C(255, 200, 190) }, { spin = 0.2 }),
+				{ "orb", { at = { 200, 20 }, r = 120, col = C(255, 64, 40), lite = { C(255, 120, 86), 0.1 }, halo = { C(255, 80, 50), 2, 0.8 } } },
+				RING(8, { 4, 20 }, { C(110, 20, 26), C(70, 14, 22) }, { a = 0.78, em = 0.3 }),
+				{ "ridge", { kind = "pine", n = 26, col = { C(14, 4, 8), C(26, 8, 12) }, h = { 30, 80 }, y = -22 } },
+				{ "emoji", { set = { "🦇" }, n = 8, orbit = 1.5, bob = 6, el = { 10, 40 }, size = { 14, 26 } } }
+			) }
+		S { id = "twinmoons", cat = 1, name = "二つの月", icon = "🌓", t = 22, zen = C(8, 10, 48), hor = C(50, 70, 140),
+			o = M2(NIGHT, { stars = 4000, tint = C(225, 232, 255) }),
+			layers = L(
+				STARS(60, { WHITE, C(200, 220, 255) }, { spin = 0.25, tilt = 30 }),
+				{ "orb", { at = { 70, 38 }, r = 46, col = C(210, 230, 255), lite = { C(235, 245, 255), 0.12 }, halo = { C(150, 190, 255), 2.6, 0.75 } } },
+				{ "orb", { at = { 135, 22 }, r = 30, col = C(255, 200, 150), lite = { C(255, 225, 190), 0.14 }, halo = { C(255, 170, 100), 2.8, 0.8 } } },
+				RING(6, { 6, 22 }, { C(120, 140, 200) }, { a = 0.9, em = 0.4, size = { 120, 200 } }),
+				{ "streak", { every = { 9, 16 } } }
+			) }
+		S { id = "starfall", cat = 1, name = "星降る夜", icon = "⭐", t = 1, zen = C(4, 8, 42), hor = C(64, 74, 160),
+			o = M2(NIGHT, { stars = 5000, tint = C(225, 230, 255) }),
+			layers = L(
+				STARS(70, { WHITE, C(255, 245, 200), C(200, 220, 255) }, { spin = 0.5, tilt = 30 }),
+				{ "sprites", { set = { "⭐", "✨", "💫" }, n = 26, fall = { 2, 5 }, sway = 2, size = { 1.4, 3 }, spin = true } },
+				{ "drift", { kind = "sparkle", k = 1.2 } },
+				{ "emoji", { set = { "⭐", "🌟" }, n = 8, size = { 40, 80 }, bob = 4, el = { 15, 60 } } },
+				{ "streak", { every = { 3, 7 } } }
+			) }
+		S { id = "deepspace", cat = 1, name = "深宇宙", icon = "🔭", t = 2, zen = C(0, 0, 10), hor = C(16, 10, 44),
+			o = M2(NIGHT, { amb = C(22, 22, 44), oamb = C(52, 52, 96), stars = 5000, sat = 0.2, bi = 1.0, haze = 0, dens = 0.15 }),
+			layers = L(
+				STARS(80, { WHITE, C(255, 210, 200), C(190, 210, 255) }, { spin = 0.2, tilt = 25 }),
+				{ "orb", { at = { 30, 30 }, r = 7, col = C(255, 245, 230), ring = { C(255, 190, 160), 6, 24, 2 }, halo = { C(255, 170, 150), 9, 0.8 } } },
+				{ "orb", { at = { 110, 50 }, r = 6, col = C(235, 245, 255), ring = { C(150, 190, 255), 7, 62, 2 }, halo = { C(130, 170, 255), 10, 0.8 } } },
+				{ "orb", { at = { 170, 22 }, r = 8, col = C(255, 240, 255), ring = { C(255, 150, 230), 6, 15, 2 }, halo = { C(255, 130, 220), 9, 0.8 } } },
+				{ "orb", { at = { 235, 40 }, r = 6, col = C(235, 255, 245), ring = { C(130, 235, 200), 7, 40, 2 }, halo = { C(110, 220, 190), 10, 0.8 } } },
+				{ "orb", { at = { 290, 28 }, r = 7, col = C(255, 250, 220), ring = { C(255, 220, 130), 6, 74, 2 }, halo = { C(255, 210, 110), 9, 0.8 } } },
+				{ "orb", { at = { 345, 56 }, r = 6, col = C(240, 235, 255), ring = { C(190, 160, 255), 7, 28, 2 }, halo = { C(170, 140, 255), 10, 0.8 } } },
+				{ "patch", { az = 120, el = 30, w = 600, h = 260, t = 60, size = { 150, 260 }, col = { C(110, 70, 200) }, a = 0.9, em = 0.9, n = 1.4 } },
+				{ "patch", { az = 300, el = 40, w = 600, h = 260, t = 60, size = { 150, 260 }, col = { C(200, 70, 120) }, a = 0.9, em = 0.9, n = 1.4 } }
+			) }
+
+		-- ================= 2. 自然・天気 (14) =================
+		S { id = "goldensunset", cat = 2, name = "黄金の夕焼け", icon = "🌇", t = 18.2, zen = C(70, 56, 130), hor = C(255, 150, 60),
+			o = M2(DAY, { lum = 0.7, dens = 0.38, off = 0.1, glare = 1.4, haze = 2.2, sunS = 44, cc = 0.6, cd = 0.75, ccol = C(255, 170, 110), bi = 1.0, bs = 40, bt = 0.8, ri = 0.35, rs = 0.95,
+				tint = C(255, 230, 208), sat = 0.3, con = 0.08, amb = C(98, 76, 98), oamb = C(170, 122, 120), brm = 0.85, top = C(255, 190, 120) }),
+			layers = L(
+				{ "rays", { from = "sun", n = 9, col = C(255, 214, 150), a = 0.9, w0 = 18, w1 = 120, len = 700, rot = 1 } },
+				RING(10, { 5, 24 }, { C(255, 170, 100), C(255, 120, 90), C(255, 200, 140) }, { a = 0.82, em = 0.55 }),
+				{ "ridge", { kind = "hill", n = 18, col = { C(44, 22, 34), C(76, 34, 44) }, h = { 25, 80 }, y = -24 } },
+				{ "emoji", { set = { "🐦" }, n = 6, orbit = 1.2, bob = 6, el = { 14, 34 }, size = { 14, 24 } } }
+			) }
+		S { id = "sunrise", cat = 2, name = "朝焼けの山", icon = "🌄", t = 5.8, zen = C(80, 90, 170), hor = C(255, 170, 130),
+			o = M2(DAY, { lum = 0.7, dens = 0.34, glare = 1, haze = 1.6, sunS = 36, cc = 0.5, ccol = C(255, 196, 176), ri = 0.25, rs = 0.9, tint = C(255, 236, 228), sat = 0.25, amb = C(88, 78, 108), oamb = C(150, 124, 146), brm = 0.8, top = C(255, 190, 150) }),
+			layers = L(
+				{ "rays", { from = "sun", n = 7, col = C(255, 222, 190), a = 0.92, w0 = 16, w1 = 110, len = 640, rot = 0.8 } },
+				RING(8, { 4, 18 }, { C(255, 190, 170), C(255, 222, 200), C(250, 160, 170) }, { a = 0.84, em = 0.5 }),
+				{ "ridge", { kind = "peak", n = 14, d = 600, col = { C(120, 110, 160), C(160, 140, 180) }, h = { 80, 190 }, y = -50, cap = { C(255, 240, 240), false }, dj = 20 } },
+				{ "ridge", { kind = "peak", n = 10, d = 540, col = { C(64, 58, 104), C(84, 74, 124) }, h = { 60, 150 }, y = -40, cap = { C(255, 232, 232), false }, dj = 20 } },
+				{ "drift", { kind = "mist", k = 1.5 } }
+			) }
+		S { id = "rainbow", cat = 2, name = "虹の空", icon = "🌈", t = 13, zen = C(40, 120, 235), hor = C(190, 228, 255),
+			o = M2(DAY, { lum = 1, dens = 0.28, cc = 0.55, cd = 0.8, sat = 0.3, tint = C(250, 252, 255), bi = 0.4 }),
+			layers = L(
+				{ "arc", { at = { 200 }, R = 360, s = 0.9, a = 0.4, bw = 13 } },
+				{ "arc", { at = { 200 }, R = 470, s = 0.9, a = 0.18, bw = 13, bands = RBR } },
+				RING(8, { 6, 26 }, { WHITE, C(240, 248, 255) }, { a = 0.84, em = 0.3 }),
+				{ "ridge", { kind = "hill", n = 14, col = { C(70, 160, 80), C(100, 190, 90) }, h = { 20, 60 }, y = -24 } },
+				{ "drift", { kind = "sparkle", k = 0.6 } }
+			) }
+		S { id = "storm", cat = 2, name = "雷雨", icon = "⚡", t = 15, zen = C(26, 30, 44), hor = C(88, 94, 108),
+			o = { lum = 0.5, amb = C(58, 62, 78), oamb = C(98, 104, 122), brm = 0.62, dens = 0.4, off = 0.1, haze = 1.6, glare = 0, sunS = 0, moonS = 0, stars = 0, cc = 0.95, cd = 1, ccol = C(66, 70, 84), bi = 0.6, bt = 0.95, ri = 0, tint = C(214, 220, 236), sat = -0.3, con = 0.15, br = -0.02, top = C(160, 170, 200) },
+			layers = L(
+				RING(12, { 8, 46 }, { C(58, 62, 76), C(84, 88, 102), C(46, 50, 64) }, { a = 0.7, em = 0.05, size = { 140, 260 }, w = 420, h = 160, n = 1.8 }),
+				{ "flash", { every = { 4, 10 }, k = 1 } },
+				{ "drift", { kind = "rain", k = 1.3, area = 100 } },
+				{ "drift", { kind = "mist", k = 1.0, col = { C(150, 158, 172) } } },
+				{ "ridge", { kind = "hill", n = 14, col = { C(24, 28, 32), C(36, 40, 46) }, h = { 20, 50 }, y = -24 } }
+			) }
+		S { id = "blizzard", cat = 2, name = "吹雪", icon = "⛄", t = 10, zen = C(150, 165, 188), hor = C(228, 235, 244),
+			o = M2(DAY, { lum = 0.85, dens = 0.5, haze = 2.4, cc = 0.9, cd = 0.9, sunS = 10, bi = 0.7, sat = -0.25, tint = C(235, 243, 255), ri = 0 }),
+			layers = L(
+				RING(9, { 6, 40 }, { C(235, 240, 248), C(205, 214, 226) }, { a = 0.8, em = 0.3, size = { 140, 240 } }),
+				{ "drift", { kind = "snow", k = 2.2, area = 120 } },
+				{ "drift", { kind = "mist", k = 1.6, col = { WHITE } } },
+				{ "drift", { kind = "sparkle", k = 0.4 } }
+			) }
+		S { id = "sakura", cat = 2, name = "桜吹雪", icon = "🌸", t = 16, zen = C(250, 170, 205), hor = C(255, 226, 236),
+			o = M2(DAY, { lum = 0.85, dens = 0.36, haze = 0.8, cc = 0.5, ccol = C(255, 226, 236), sat = 0.2, tint = C(255, 236, 244), glare = 0.3 }),
+			layers = L(
+				{ "sprites", { set = { "🌸" }, n = 30, fall = { 2.5, 5 }, sway = 4, size = { 1.6, 3 }, spin = true } },
+				{ "drift", { kind = "sparkle", k = 0.7, col = { C(255, 200, 225), C(255, 240, 245) } } },
+				RING(9, { 6, 30 }, { C(255, 200, 220), C(255, 226, 236), C(250, 180, 205) }, { a = 0.84, em = 0.4 }),
+				{ "ridge", { kind = "hill", n = 16, col = { C(120, 150, 130), C(150, 178, 156) }, h = { 25, 70 }, y = -24 } },
+				{ "emoji", { set = { "🌸" }, n = 6, size = { 50, 90 }, bob = 3, el = { 18, 52 } } }
+			) }
+		S { id = "autumn", cat = 2, name = "紅葉の夕暮れ", icon = "🍁", t = 17, zen = C(150, 90, 110), hor = C(255, 170, 80),
+			o = M2(DAY, { lum = 0.65, glare = 0.9, haze = 1.6, sunS = 30, ccol = C(255, 190, 120), tint = C(255, 232, 208), sat = 0.3, amb = C(90, 70, 78), oamb = C(160, 124, 112), brm = 0.8 }),
+			layers = L(
+				{ "sprites", { set = { "🍂", "🍁" }, n = 26, fall = { 2, 4.5 }, sway = 4, size = { 1.6, 3 }, spin = true } },
+				{ "rays", { from = "sun", n = 6, col = C(255, 210, 150), a = 0.92, w0 = 14, w1 = 90, len = 560 } },
+				RING(9, { 5, 26 }, { C(255, 170, 90), C(240, 120, 70), C(255, 205, 130) }, { a = 0.84, em = 0.5 }),
+				{ "ridge", { kind = "pine", n = 30, col = { C(60, 30, 24), C(96, 48, 30) }, h = { 30, 80 }, y = -22 } },
+				{ "drift", { kind = "dust", k = 0.8, col = { C(255, 210, 150) } } }
+			) }
+		S { id = "sandstorm", cat = 2, name = "砂嵐", icon = "🌵", t = 14, zen = C(196, 146, 86), hor = C(238, 196, 128),
+			o = M2(DAY, { lum = 0.7, dens = 0.5, haze = 3, glare = 0.4, sunS = 24, cc = 0.6, cd = 0.8, ccol = C(230, 180, 120), tint = C(255, 230, 190), con = 0.1, sat = 0.1, ri = 0.1 }),
+			layers = L(
+				RING(10, { 4, 34 }, { C(226, 176, 112), C(240, 200, 140), C(200, 150, 92) }, { a = 0.8, em = 0.25, size = { 200, 300 }, w = 480 }),
+				{ "drift", { kind = "dust", k = 3, area = 110 } },
+				{ "drift", { kind = "mist", k = 1.5, col = { C(226, 190, 140) } } },
+				{ "rays", { from = "sun", n = 5, col = C(255, 230, 170), a = 0.94, w0 = 20, w1 = 100, len = 500 } },
+				{ "ridge", { kind = "dune", n = 12, col = { C(190, 130, 70), C(220, 160, 90) }, h = { 18, 50 }, y = -22 } }
+			) }
+		S { id = "foggyforest", cat = 2, name = "霧の森", icon = "🌲", t = 7, zen = C(100, 130, 120), hor = C(190, 210, 200),
+			o = M2(DAY, { lum = 0.65, dens = 0.5, haze = 2.5, sunS = 14, cc = 0.7, ccol = C(200, 214, 208), sat = -0.05, tint = C(235, 248, 240), ri = 0.1 }),
+			layers = L(
+				{ "ridge", { kind = "pine", n = 34, d = 600, col = { C(120, 150, 140), C(140, 165, 155) }, h = { 40, 100 }, y = -22 } },
+				{ "ridge", { kind = "pine", n = 30, d = 520, col = { C(50, 70, 60), C(66, 90, 76) }, h = { 40, 100 }, y = -22 } },
+				{ "drift", { kind = "mist", k = 2 } },
+				{ "drift", { kind = "fireflies", k = 0.6 } },
+				{ "rays", { from = "pillars", n = 7, az = { -70, 70 }, el = 66, a = 0.93, col = { C(255, 250, 220) }, w0 = 26, w1 = 10, lean = 26, sway = 2 } }
+			) }
+		S { id = "underwater", cat = 2, name = "海の中", icon = "🌊", t = 12, zen = C(0, 70, 130), hor = C(60, 200, 210),
+			o = M2(DAY, { lum = 0.7, dens = 0.55, haze = 2, glare = 0.5, sunS = 0, cc = 0, bi = 0.8, tint = C(205, 245, 255), sat = 0.2 }),
+			layers = L(
+				{ "rays", { from = "pillars", n = 12, az = { -90, 90 }, el = 70, a = 0.9, col = { C(190, 250, 255) }, w0 = 30, w1 = 8, lean = 20, sway = 4 } },
+				{ "drift", { kind = "bubbles", k = 2 } },
+				RING(8, { 8, 40 }, { C(40, 170, 190), C(20, 120, 170) }, { a = 0.84, em = 0.5 }),
+				{ "emoji", { set = { "🐟", "🐠", "🐡" }, n = 10, orbit = 1.5, bob = 5, el = { 5, 35 }, size = { 18, 36 } } }
+			) }
+		S { id = "volcano", cat = 2, name = "火山", icon = "🌋", t = 19.5, zen = C(40, 8, 10), hor = C(230, 70, 20),
+			o = { lum = 0.45, amb = C(64, 32, 30), oamb = C(120, 70, 60), brm = 0.62, dens = 0.4, glare = 0.8, haze = 2, sunS = 0, moonS = 0, stars = 0, cc = 0.8, cd = 0.9, ccol = C(120, 40, 30), sat = 0.3, bi = 1.2, bs = 34, bt = 0.85, ri = 0, tint = C(255, 215, 195), top = C(255, 160, 100) },
+			layers = L(
+				RING(10, { 6, 40 }, { C(90, 40, 36), C(150, 60, 40), C(60, 30, 30) }, { a = 0.74, em = 0.25, size = { 160, 260 }, w = 440 }),
+				{ "ridge", { kind = "peak", n = 9, col = { C(26, 10, 10), C(48, 18, 14) }, h = { 70, 170 }, y = -40, cap = { C(255, 110, 30), true } } },
+				{ "patch", { az = 200, el = 20, w = 600, h = 200, t = 60, size = { 140, 240 }, col = { C(255, 100, 30) }, a = 0.86, em = 0.95, n = 1.6 } },
+				{ "drift", { kind = "embers", k = 2 } },
+				{ "drift", { kind = "ash", k = 1 } },
+				{ "flash", { every = { 9, 18 }, k = 0.5, col = C(255, 190, 130) } }
+			) }
+		S { id = "firefly", cat = 2, name = "ホタルの森", icon = "🍃", t = 22, zen = C(4, 16, 26), hor = C(20, 60, 60),
+			o = M2(NIGHT, { amb = C(24, 38, 46), oamb = C(56, 84, 96), stars = 3000, tint = C(220, 255, 240), sat = 0.15 }),
+			layers = L(
+				STARS(40, { WHITE, C(210, 255, 230) }, { spin = 0.2 }),
+				{ "orb", { at = "moon", r = 26, col = C(230, 255, 240), halo = { C(190, 255, 220), 3, 0.82 } } },
+				{ "ridge", { kind = "pine", n = 30, d = 600, col = { C(10, 28, 30), C(16, 40, 40) }, h = { 40, 100 }, y = -22 } },
+				{ "ridge", { kind = "pine", n = 26, d = 520, col = { C(4, 14, 16), C(8, 22, 22) }, h = { 40, 90 }, y = -22 } },
+				{ "drift", { kind = "fireflies", k = 3, area = 120 } },
+				{ "drift", { kind = "mist", k = 1, col = { C(160, 200, 190) } } },
+				{ "drift", { kind = "spores", k = 1 } }
+			) }
+		S { id = "summer", cat = 2, name = "入道雲の夏", icon = "🌞", t = 13, zen = C(20, 110, 240), hor = C(170, 225, 255),
+			o = M2(DAY, { lum = 1, dens = 0.28, sunS = 24, cc = 0.7, cd = 0.9, sat = 0.3, con = 0.1, bi = 0.4, ri = 0.1, tint = C(250, 252, 255) }),
+			layers = L(
+				{ "patch", { az = 20, el = 14, w = 500, h = 260, t = 100, size = { 200, 340 }, col = { WHITE }, a = 0.75, em = 0.15, n = 2.2 } },
+				{ "patch", { az = 100, el = 10, w = 500, h = 260, t = 100, size = { 200, 340 }, col = { WHITE }, a = 0.75, em = 0.15, n = 2.2 } },
+				{ "patch", { az = 180, el = 16, w = 500, h = 260, t = 100, size = { 200, 340 }, col = { C(250, 252, 255) }, a = 0.75, em = 0.15, n = 2.2 } },
+				{ "patch", { az = 260, el = 12, w = 500, h = 260, t = 100, size = { 200, 340 }, col = { WHITE }, a = 0.75, em = 0.15, n = 2.2 } },
+				{ "patch", { az = 330, el = 18, w = 500, h = 260, t = 100, size = { 200, 340 }, col = { C(246, 250, 255) }, a = 0.75, em = 0.15, n = 2.2 } },
+				RING(6, { 30, 50 }, { WHITE }, { a = 0.88, em = 0.2, size = { 120, 200 } }),
+				{ "ridge", { kind = "hill", n = 16, col = { C(50, 160, 90), C(70, 190, 100) }, h = { 20, 60 }, y = -24 } }
+			) }
+		S { id = "icepeaks", cat = 2, name = "氷の世界", icon = "💎", t = 10, zen = C(96, 186, 255), hor = C(222, 248, 255),
+			o = M2(DAY, { lum = 0.9, dens = 0.32, haze = 0.8, sunS = 16, cc = 0.3, ccol = C(235, 248, 255), sat = 0.3, tint = C(225, 245, 255), bi = 0.9 }),
+			layers = L(
+				{ "ridge", { kind = "peak", n = 12, d = 600, col = { C(150, 210, 245), C(190, 230, 255) }, h = { 90, 200 }, y = -50, cap = { WHITE, false } } },
+				{ "ridge", { kind = "peak", n = 9, d = 540, col = { C(110, 180, 230), C(150, 205, 245) }, h = { 60, 140 }, y = -40, cap = { C(245, 252, 255), false } } },
+				{ "curtain", { n = 2, el = 40, hgt = 150, a = 0.3, wave = 0.5, col = { C(120, 255, 230), C(150, 200, 255) } } },
+				{ "drift", { kind = "sparkle", k = 2, col = { WHITE, C(200, 240, 255) } } },
+				{ "emoji", { set = { "💎", "🔹" }, n = 8, size = { 24, 46 }, bob = 5, el = { 14, 50 } } }
+			) }
+
+		-- ================= 3. ファンタジー (12) =================
+		S { id = "candy", cat = 3, name = "キャンディ王国", icon = "🍭", t = 14, zen = C(255, 150, 210), hor = C(150, 225, 255),
+			o = M2(DAY, { lum = 0.9, dens = 0.36, haze = 0.6, cc = 0.7, cd = 0.8, ccol = C(255, 200, 230), sat = 0.35, con = 0, bi = 0.7, tint = C(255, 235, 245), glare = 0.3 }),
+			layers = L(
+				RING(9, { 6, 28 }, { C(255, 190, 225), C(190, 225, 255), C(255, 235, 200) }, { a = 0.8, em = 0.5 }),
+				{ "arc", { at = { 20 }, R = 330, s = 0.85, a = 0.3, bw = 12 } },
+				{ "ridge", { kind = "castle", at = 200, d = 560, col = { C(255, 150, 190), C(255, 236, 246) }, h = { 60, 120 }, y = -26, scale = 1.4, glow = { C(255, 230, 120), C(255, 255, 200) } } },
+				{ "ridge", { kind = "hill", n = 14, d = 500, col = { C(255, 170, 200), C(170, 240, 210) }, h = { 20, 55 }, y = -22 } },
+				{ "emoji", { set = { "🍭", "🍬", "🍩", "🍪", "🍰", "🎂", "🍓", "🍒" }, n = 18, orbit = 0.8, bob = 5, el = { 10, 50 }, size = { 26, 54 } } },
+				{ "drift", { kind = "confetti", k = 1 } }
+			) }
+		S { id = "cottoncandy", cat = 3, name = "わたあめ雲", icon = "🎀", t = 15, zen = C(240, 170, 240), hor = C(255, 215, 225),
+			o = M2(DAY, { lum = 0.9, dens = 0.36, haze = 0.8, cc = 0.6, ccol = C(255, 210, 235), sat = 0.3, tint = C(255, 238, 248), bi = 0.8 }),
+			layers = L(
+				RING(12, { 6, 40 }, { C(255, 180, 220), C(190, 215, 255), C(235, 200, 255), C(255, 215, 200) }, { a = 0.78, em = 0.55, size = { 180, 300 }, w = 460, h = 160, n = 1.8 }),
+				{ "drift", { kind = "sparkle", k = 1, col = { C(255, 235, 250), WHITE } } },
+				{ "emoji", { set = { "🎀", "💖", "⭐" }, n = 8, size = { 30, 56 }, bob = 4, el = { 20, 55 } } }
+			) }
+		S { id = "magiccastle", cat = 3, name = "魔法の城", icon = "🏰", t = 20, zen = C(40, 20, 100), hor = C(200, 110, 200),
+			o = M2(NIGHT, { lum = 0.55, amb = C(52, 40, 96), oamb = C(104, 86, 160), brm = 0.7, stars = 2500, sat = 0.3, bi = 1.0, tint = C(240, 225, 255), haze = 0.8 }),
+			layers = L(
+				STARS(50, { WHITE, C(255, 220, 255), C(210, 225, 255) }, { spin = 0.3 }),
+				{ "orb", { at = { 60, 40 }, r = 36, col = C(255, 245, 220), halo = { C(255, 225, 190), 3, 0.78 } } },
+				{ "ridge", { kind = "castle", at = 200, d = 560, col = { C(30, 20, 70), C(54, 34, 104) }, h = { 60, 130 }, y = -26, scale = 1.5, glow = { C(255, 230, 140), C(255, 200, 255) } } },
+				{ "ridge", { kind = "hill", n = 14, d = 500, col = { C(18, 14, 44), C(30, 22, 64) }, h = { 20, 55 }, y = -22 } },
+				{ "rays", { from = "pillars", n = 1, az = { 200, 200 }, el = 78, a = 0.9, col = { C(255, 220, 255) }, w0 = 30, w1 = 10, lean = 0 } },
+				{ "drift", { kind = "sparkle", k = 1.5 } },
+				{ "emoji", { set = { "✨", "⭐" }, n = 8, size = { 24, 44 }, bob = 4, el = { 20, 60 } } },
+				{ "streak", { every = { 6, 12 } } }
+			) }
+		S { id = "dreamland", cat = 3, name = "夢の国", icon = "🌙", t = 21, zen = C(60, 50, 130), hor = C(200, 170, 230),
+			o = M2(NIGHT, { lum = 0.55, amb = C(58, 50, 100), oamb = C(112, 100, 164), brm = 0.7, stars = 2500, sat = 0.2, bi = 0.9, tint = C(240, 232, 255), haze = 0.8 }),
+			layers = L(
+				{ "emoji", { list = { { "🌙", 90, 40, 96 } }, bob = 3 } },
+				{ "emoji", { set = { "⭐", "✨" }, n = 10, size = { 28, 54 }, bob = 5, el = { 14, 60 } } },
+				{ "emoji", { set = { "💫" }, n = 6, size = { 26, 44 }, orbit = 1.2, bob = 3, el = { 18, 54 } } },
+				RING(10, { 6, 36 }, { C(210, 190, 255), C(255, 200, 235), C(190, 210, 255) }, { a = 0.8, em = 0.5 }),
+				STARS(40, { WHITE, C(255, 230, 250) }, { spin = 0.2 }),
+				{ "sprites", { set = { "✨" }, n = 14, fall = { 1.5, 3 }, sway = 2, size = { 1.2, 2.4 }, spin = true } }
+			) }
+		S { id = "toybox", cat = 3, name = "おもちゃ箱の空", icon = "🎈", t = 13, zen = C(70, 150, 255), hor = C(200, 235, 255),
+			o = M2(DAY, { lum = 1, dens = 0.28, cc = 0.6, sat = 0.4, con = 0.08, tint = C(255, 252, 255), bi = 0.5 }),
+			layers = L(
+				{ "emoji", { set = { "🎈" }, n = 14, orbit = 1, bob = 8, el = { 8, 50 }, size = { 30, 60 } } },
+				{ "emoji", { set = { "🎁", "🚀", "⚽", "🎲", "🎨", "🎮" }, n = 10, orbit = 0.6, bob = 5, el = { 14, 56 }, size = { 24, 46 } } },
+				{ "arc", { at = { 330 }, R = 340, s = 0.85, a = 0.35, bw = 12 } },
+				RING(8, { 6, 28 }, { WHITE, C(240, 248, 255) }, { a = 0.84, em = 0.3 }),
+				{ "drift", { kind = "confetti", k = 2 } },
+				{ "sprites", { set = { "🎊" }, n = 12, fall = { 1.5, 3 }, sway = 3, size = { 1.4, 2.6 }, spin = true } }
+			) }
+		S { id = "fairyforest", cat = 3, name = "妖精の森", icon = "🍄", t = 21.5, zen = C(10, 40, 60), hor = C(60, 200, 160),
+			o = M2(NIGHT, { lum = 0.45, amb = C(30, 56, 66), oamb = C(70, 112, 118), brm = 0.62, stars = 2000, sat = 0.3, tint = C(215, 255, 240), bi = 1.0, haze = 0.8 }),
+			layers = L(
+				STARS(40, { WHITE, C(200, 255, 235) }, { spin = 0.2 }),
+				{ "orb", { at = "moon", r = 24, col = C(235, 255, 245), halo = { C(190, 255, 225), 3, 0.8 } } },
+				{ "ridge", { kind = "pine", n = 30, d = 600, col = { C(14, 48, 52), C(22, 70, 66) }, h = { 40, 100 }, y = -22 } },
+				{ "ridge", { kind = "pine", n = 26, d = 520, col = { C(6, 26, 30), C(10, 40, 40) }, h = { 40, 90 }, y = -22 } },
+				{ "rays", { from = "pillars", n = 6, az = { -70, 70 }, el = 64, a = 0.93, col = { C(170, 255, 225) }, w0 = 24, w1 = 8, lean = 20, sway = 2 } },
+				{ "drift", { kind = "spores", k = 2.2 } },
+				{ "drift", { kind = "fireflies", k = 1.5 } },
+				{ "sprites", { set = { "✨" }, n = 16, fall = { 1, 2.5 }, sway = 2, size = { 1.2, 2.2 }, spin = true } },
+				RING(6, { 6, 24 }, { C(30, 170, 140), C(60, 200, 180) }, { a = 0.88, em = 0.6 })
+			) }
+		S { id = "pearl", cat = 3, name = "真珠の海", icon = "🐚", t = 15, zen = C(200, 170, 255), hor = C(170, 240, 235),
+			o = M2(DAY, { lum = 0.9, dens = 0.34, haze = 0.8, cc = 0.5, ccol = C(235, 230, 255), sat = 0.3, tint = C(246, 244, 255), bi = 1.0, glare = 0.4 }),
+			layers = L(
+				RING(10, { 6, 34 }, { C(255, 200, 230), C(180, 240, 235), C(215, 195, 255) }, { a = 0.8, em = 0.6 }),
+				{ "drift", { kind = "bubbles", k = 2 } },
+				{ "arc", { at = { 120 }, R = 350, s = 0.8, a = 0.22, bw = 14, bands = { C(255, 190, 230), C(220, 200, 255), C(180, 230, 255), C(190, 255, 235) } } },
+				{ "emoji", { set = { "🐚", "🐠", "💎" }, n = 8, orbit = 0.8, bob = 5, el = { 10, 46 }, size = { 24, 46 } } },
+				{ "drift", { kind = "sparkle", k = 1.2 } }
+			),
+			live = {
+				{ key = "ac", kind = "mix", c1 = C(170, 240, 235), c2 = C(255, 190, 230), speed = 0.22 },
+				{ key = "ad", kind = "mix", c1 = C(200, 170, 255), c2 = C(150, 220, 255), speed = 0.17 },
+			} }
+		S { id = "heaven", cat = 3, name = "天国", icon = "😇", t = 12.5, zen = C(255, 240, 200), hor = C(255, 255, 255),
+			o = M2(DAY, { lum = 1, glare = 0.6, haze = 1.2, sunS = 30, cc = 0.7, bi = 1.3, bs = 40, bt = 0.7, ri = 0.35, rs = 0.9, sat = 0, tint = C(255, 250, 235), con = -0.02, br = 0.04, dens = 0.3 }),
+			layers = L(
+				{ "rays", { from = "pillars", n = 9, az = { -100, 100 }, el = 70, a = 0.86, col = { C(255, 245, 200) }, w0 = 28, w1 = 8, lean = 8, sway = 2 } },
+				{ "rays", { from = "sun", n = 10, col = C(255, 245, 210), a = 0.9, w0 = 16, w1 = 100, len = 600, rot = 0.8 } },
+				RING(9, { 4, 20 }, { WHITE, C(255, 250, 240) }, { a = 0.8, em = 0.4, size = { 150, 260 } }),
+				{ "emoji", { set = { "😇", "👼" }, n = 5, orbit = 0.8, bob = 6, el = { 18, 50 }, size = { 30, 54 } } },
+				{ "drift", { kind = "sparkle", k = 1.5, col = { C(255, 245, 200), WHITE } } }
+			) }
+		S { id = "halloween", cat = 3, name = "ハロウィンの夜", icon = "🎃", t = 0.5, zen = C(24, 8, 40), hor = C(150, 60, 20),
+			o = M2(NIGHT, { lum = 0.35, amb = C(48, 30, 52), oamb = C(96, 64, 100), brm = 0.55, stars = 1500, haze = 1.2, tint = C(255, 222, 200), sat = 0.25 }),
+			layers = L(
+				{ "orb", { at = { 150, 22 }, r = 95, col = C(255, 150, 40), lite = { C(255, 190, 90), 0.1 }, halo = { C(255, 120, 30), 2.2, 0.8 } } },
+				{ "ridge", { kind = "pine", n = 30, col = { C(12, 4, 14), C(24, 8, 22) }, h = { 40, 100 }, y = -22 } },
+				{ "emoji", { set = { "🦇" }, n = 12, orbit = 1.8, bob = 6, el = { 8, 44 }, size = { 14, 28 } } },
+				{ "emoji", { set = { "👻" }, n = 4, orbit = 0.5, bob = 8, el = { 14, 40 }, size = { 34, 52 } } },
+				{ "emoji", { set = { "🎃" }, n = 5, el = { 2, 5 }, size = { 36, 56 } } },
+				{ "drift", { kind = "mist", k = 1.5, col = { C(160, 130, 170) } } },
+				STARS(30, { WHITE, C(255, 220, 190) }, { spin = 0.2 })
+			) }
+		S { id = "hearts", cat = 3, name = "ハートの空", icon = "💖", t = 17.5, zen = C(255, 120, 170), hor = C(255, 200, 200),
+			o = M2(DAY, { lum = 0.85, dens = 0.36, haze = 0.8, glare = 0.4, cc = 0.55, ccol = C(255, 210, 220), sat = 0.35, tint = C(255, 232, 238), bi = 0.9 }),
+			layers = L(
+				{ "sprites", { set = { "💖", "💗", "💕", "💓" }, n = 30, fall = { -5, -2.5 }, sway = 3, size = { 1.6, 3.2 }, spin = true } },
+				{ "emoji", { set = { "💖", "💝" }, n = 8, size = { 40, 80 }, bob = 5, el = { 14, 56 } } },
+				RING(9, { 6, 30 }, { C(255, 170, 200), C(255, 205, 215), C(250, 140, 180) }, { a = 0.82, em = 0.5 }),
+				{ "rays", { from = "sun", n = 6, col = C(255, 220, 225), a = 0.93, w0 = 14, w1 = 90, len = 520 } },
+				{ "drift", { kind = "sparkle", k = 1, col = { C(255, 210, 225), WHITE } } }
+			) }
+		S { id = "fireworks", cat = 3, name = "花火大会", icon = "🎆", t = 20, zen = C(6, 6, 30), hor = C(60, 40, 100),
+			o = M2(NIGHT, { stars = 1500, amb = C(32, 30, 60), oamb = C(70, 68, 116), bi = 1.2, haze = 0.6 }),
+			layers = L(
+				{ "fire", { every = { 0.6, 1.4 }, shells = 4 } },
+				{ "ridge", { kind = "city", n = 40, col = { C(8, 6, 20), C(16, 12, 36) }, h = { 20, 70 }, y = -22, glow = { C(255, 220, 140), C(255, 190, 120) } } },
+				STARS(30, { WHITE, C(255, 235, 200) }, { spin = 0.2 }),
+				{ "emoji", { set = { "🏮" }, n = 6, el = { 3, 8 }, size = { 26, 40 }, bob = 2 } },
+				{ "drift", { kind = "dust", k = 0.5, col = { C(180, 170, 210) } } }
+			) }
+		S { id = "christmas", cat = 3, name = "雪の夜", icon = "🎄", t = 22.5, zen = C(6, 16, 60), hor = C(40, 90, 150),
+			o = M2(NIGHT, { amb = C(34, 44, 76), oamb = C(76, 92, 140), stars = 3500, tint = C(225, 238, 255), bi = 0.9 }),
+			layers = L(
+				STARS(50, { WHITE, C(255, 245, 200), C(200, 225, 255) }, { spin = 0.3 }),
+				{ "orb", { at = { 80, 40 }, r = 30, col = C(240, 248, 255), halo = { C(200, 225, 255), 3, 0.8 } } },
+				{ "ridge", { kind = "pine", n = 30, col = { C(8, 30, 30), C(16, 48, 40) }, h = { 40, 100 }, y = -22 } },
+				{ "drift", { kind = "snow", k = 1.2 } },
+				{ "emoji", { set = { "⭐" }, list = { { "⭐", 60, 62, 90 } }, bob = 3 } },
+				{ "emoji", { set = { "🎄", "🎁", "🔔", "⛄", "🎅" }, n = 8, el = { 3, 12 }, size = { 30, 54 }, bob = 2 } },
+				{ "streak", { every = { 7, 14 } } }
+			) }
+
+		-- ================= 4. ネオン・レトロ (11) =================
+		S { id = "frutigeraero", cat = 4, name = "フルティガーエアロ", icon = "💧", t = 13, zen = C(10, 130, 230), hor = C(150, 240, 255),
+			o = M2(DAY, { lum = 1, dens = 0.3, off = 0.15, glare = 0.5, haze = 0.5, sunS = 24, cc = 0.55, cd = 0.8, bi = 1.1, bs = 36, bt = 0.8, ri = 0.25, rs = 0.9, sat = 0.45, con = 0.1, br = 0.02, tint = C(235, 252, 255) }),
+			layers = L(
+				{ "drift", { kind = "bubbles", k = 2.5, area = 100 } },
+				RING(7, { 8, 30 }, { WHITE, C(240, 252, 255) }, { a = 0.8, em = 0.3 }),
+				{ "ridge", { kind = "hill", n = 12, col = { C(60, 190, 60), C(110, 220, 70) }, h = { 25, 70 }, y = -26 } },
+				{ "rays", { from = "sun", n = 6, col = C(255, 255, 230), a = 0.9, w0 = 16, w1 = 100, len = 560 } },
+				{ "orb", { at = { 40, 30 }, r = 22, col = C(170, 240, 255), tr = 0.55, neon = false, bob = 6, halo = { C(190, 250, 255), 2.2, 0.86 } } },
+				{ "orb", { at = { 130, 42 }, r = 30, col = C(190, 250, 235), tr = 0.55, neon = false, bob = 8, ph = 1.5, halo = { C(200, 255, 245), 2.2, 0.86 } } },
+				{ "orb", { at = { 215, 26 }, r = 18, col = C(180, 225, 255), tr = 0.55, neon = false, bob = 5, ph = 3, halo = { C(200, 235, 255), 2.2, 0.86 } } },
+				{ "orb", { at = { 300, 36 }, r = 26, col = C(170, 255, 225), tr = 0.55, neon = false, bob = 7, ph = 4.5, halo = { C(190, 255, 235), 2.2, 0.86 } } },
+				{ "drift", { kind = "sparkle", k = 1 } },
+				{ "sprites", { set = { "🍃" }, n = 8, fall = { 1.5, 3 }, sway = 3, size = { 1.4, 2.4 }, spin = true } }
+			) }
+		S { id = "vaporwave", cat = 4, name = "ヴェイパーウェーブ", icon = "🌴", t = 18.5, zen = C(130, 60, 200), hor = C(255, 140, 200),
+			o = M2(DAY, { lum = 0.7, haze = 1.2, glare = 0.8, sunS = 0, cc = 0.5, ccol = C(255, 190, 230), sat = 0.45, tint = C(255, 225, 245), bi = 1.3, bs = 36, amb = C(80, 56, 110), oamb = C(150, 110, 170), brm = 0.8 }),
+			layers = L(
+				{ "orb", { at = { 180, 10 }, r = 110, col = C(255, 120, 170), halo = { C(255, 100, 200), 2.4, 0.82 } } },
+				{ "bars", { at = { 180, 10 }, r = 110, n = 5, col = C(190, 80, 170) } },
+				{ "ridge", { kind = "city", n = 26, col = { C(40, 16, 70), C(70, 26, 100) }, h = { 30, 90 }, y = -24, glow = { C(80, 240, 255), C(255, 120, 220) } } },
+				{ "emoji", { set = { "🌴" }, n = 6, el = { 2, 6 }, size = { 50, 80 } } },
+				{ "emoji", { set = { "🗿" }, n = 2, el = { 3, 5 }, size = { 40, 60 } } },
+				STARS(30, { C(255, 190, 240), C(150, 240, 255) }, { spin = 0.2 }),
+				RING(8, { 8, 30 }, { C(80, 230, 230), C(255, 140, 210) }, { a = 0.84, em = 0.6 }),
+				{ "drift", { kind = "sparkle", k = 0.8, col = { C(255, 200, 240), C(170, 250, 255) } } }
+			) }
+		S { id = "cybercity", cat = 4, name = "サイバーシティ", icon = "🌃", t = 21, zen = C(10, 6, 40), hor = C(30, 20, 110),
+			o = M2(NIGHT, { lum = 0.4, amb = C(36, 28, 76), oamb = C(80, 66, 140), stars = 500, bi = 1.6, bs = 40, bt = 0.7, sat = 0.5, tint = C(230, 215, 255), haze = 1.4, top = C(150, 120, 255) }),
+			layers = L(
+				{ "ridge", { kind = "city", n = 44, d = 580, col = { C(10, 8, 30), C(22, 14, 50) }, h = { 60, 170 }, y = -24, glow = { C(80, 240, 255), C(255, 80, 200) } } },
+				{ "ridge", { kind = "city", n = 40, d = 520, col = { C(4, 3, 16), C(10, 6, 28) }, h = { 30, 90 }, y = -24, glow = { C(255, 80, 200), C(255, 230, 120) } } },
+				{ "rays", { from = "pillars", n = 5, az = { -90, 90 }, el = 72, a = 0.9, col = { C(255, 80, 200), C(80, 240, 255) }, w0 = 24, w1 = 8, lean = 16, sway = 12 } },
+				{ "drift", { kind = "rain", k = 1, col = { C(120, 220, 255) } } },
+				RING(8, { 4, 16 }, { C(255, 60, 190), C(60, 220, 255) }, { a = 0.86, em = 0.8 }),
+				{ "emoji", { set = { "🚁" }, n = 4, orbit = 1.5, bob = 6, el = { 10, 30 }, size = { 18, 28 } } }
+			) }
+		S { id = "synthwave", cat = 4, name = "シンセウェーブ", icon = "🎸", t = 19, zen = C(30, 0, 80), hor = C(255, 60, 140),
+			o = M2(DAY, { lum = 0.55, haze = 1.8, glare = 1.2, sunS = 0, stars = 3000, cc = 0.2, ccol = C(255, 120, 190), sat = 0.5, bi = 1.6, bs = 40, bt = 0.75, tint = C(255, 215, 240), amb = C(60, 30, 100), oamb = C(120, 70, 150), brm = 0.7 }),
+			layers = L(
+				{ "orb", { at = { 0, 12 }, r = 150, col = C(255, 170, 60), halo = { C(255, 70, 150), 2.2, 0.82 } } },
+				{ "bars", { at = { 0, 12 }, r = 150, n = 6, col = C(120, 20, 120) } },
+				{ "ridge", { kind = "peak", n = 12, col = { C(18, 0, 44), C(34, 0, 70) }, h = { 50, 130 }, y = -40, cap = { C(255, 60, 200), true } } },
+				STARS(50, { WHITE, C(255, 180, 230), C(160, 220, 255) }, { spin = 0.25 }),
+				RING(6, { 4, 14 }, { C(255, 70, 160), C(120, 60, 220) }, { a = 0.86, em = 0.7 }),
+				{ "streak", { every = { 7, 14 } } }
+			) }
+		S { id = "y2k", cat = 4, name = "Y2Kきらきら", icon = "💿", t = 14, zen = C(190, 215, 255), hor = C(255, 215, 245),
+			o = M2(DAY, { lum = 0.95, sat = 0.2, bi = 1.4, bs = 40, bt = 0.75, tint = C(245, 245, 255), haze = 0.6, cc = 0.5, ccol = C(245, 235, 255) }),
+			layers = L(
+				{ "emoji", { set = { "⭐", "✨", "💫", "🦋" }, n = 24, orbit = 0.7, bob = 5, el = { 8, 58 }, size = { 22, 50 } } },
+				{ "drift", { kind = "bubbles", k = 1.5 } },
+				RING(9, { 6, 30 }, { C(235, 225, 255), C(255, 225, 245), C(220, 235, 255) }, { a = 0.82, em = 0.5 }),
+				{ "arc", { at = { 60 }, R = 320, s = 0.8, a = 0.25, bw = 10, bands = { C(255, 190, 235), C(210, 200, 255), C(190, 235, 255), C(210, 255, 235) } } },
+				{ "rays", { from = "sun", n = 6, col = C(255, 240, 255), a = 0.92, w0 = 14, w1 = 90, len = 520 } },
+				{ "sprites", { set = { "🦋" }, n = 10, fall = { 0.6, 1.4 }, sway = 5, size = { 1.6, 2.6 }, spin = true } },
+				{ "drift", { kind = "sparkle", k = 1.4, col = { WHITE, C(255, 220, 250), C(210, 235, 255) } } }
+			) }
+		S { id = "bliss", cat = 4, name = "青空と緑の丘", icon = "🍀", t = 11, zen = C(30, 110, 235), hor = C(160, 215, 255),
+			o = M2(DAY, { lum = 1, sat = 0.35, con = 0.08, dens = 0.28, cc = 0.55, tint = C(250, 253, 255) }),
+			layers = L(
+				{ "ridge", { kind = "hill", n = 7, col = { C(70, 170, 40), C(110, 200, 50) }, h = { 40, 80 }, y = -28, d = 500 } },
+				{ "ridge", { kind = "hill", n = 9, col = { C(90, 190, 60), C(130, 215, 70) }, h = { 18, 40 }, y = -24, d = 560 } },
+				RING(8, { 10, 36 }, { WHITE, C(242, 249, 255) }, { a = 0.8, em = 0.2, size = { 140, 240 } }),
+				{ "rays", { from = "sun", n = 5, col = C(255, 255, 235), a = 0.94, w0 = 14, w1 = 90, len = 480 } },
+				{ "drift", { kind = "dust", k = 0.6, col = { WHITE } } },
+				{ "sprites", { set = { "🍃" }, n = 8, fall = { 1, 2.5 }, sway = 4, size = { 1.4, 2.4 }, spin = true } }
+			) }
+		S { id = "neonrainbow", cat = 4, name = "レインボーネオン", icon = "💠", t = 22, zen = C(10, 6, 40), hor = C(120, 40, 200),
+			o = M2(NIGHT, { lum = 0.4, amb = C(34, 26, 70), oamb = C(76, 62, 130), stars = 2500, bi = 1.6, bs = 40, bt = 0.7, sat = 0.5, tint = C(235, 225, 255) }),
+			layers = L(
+				{ "arc", { at = { 90 }, R = 340, s = 0.9, a = 0.55, bw = 15, light = 1 } },
+				{ "arc", { at = { 270 }, R = 340, s = 0.9, a = 0.55, bw = 15, light = 1 } },
+				STARS(50, { WHITE, C(255, 180, 240), C(160, 230, 255) }, { spin = 0.3 }),
+				RING(8, { 6, 26 }, { C(255, 70, 200), C(70, 220, 255), C(150, 90, 255) }, { a = 0.86, em = 0.8 }),
+				{ "rays", { from = "pillars", n = 6, az = { -80, 80 }, el = 66, a = 0.9, col = { C(255, 90, 200), C(90, 230, 255), C(170, 110, 255) }, w0 = 22, w1 = 8, lean = 14, sway = 6 } },
+				{ "drift", { kind = "sparkle", k = 1, col = { C(255, 120, 220), C(120, 230, 255), WHITE } } }
+			),
+			live = {
+				{ key = "ac", kind = "hue", h0 = 0.75, speed = 0.02, s = 0.6, v = 0.8 },
+				{ key = "ad", kind = "hue", h0 = 0.55, speed = 0.02, s = 0.8, v = 0.3 },
+			} }
+		S { id = "arcade", cat = 4, name = "ゲームの世界", icon = "👾", t = 22, zen = C(10, 4, 50), hor = C(60, 30, 140),
+			o = M2(NIGHT, { lum = 0.4, amb = C(36, 28, 76), oamb = C(80, 64, 140), stars = 3000, bi = 1.3, sat = 0.4, tint = C(235, 225, 255) }),
+			layers = L(
+				STARS(50, { WHITE, C(255, 230, 120), C(120, 255, 200) }, { spin = 0.3 }),
+				{ "emoji", { set = { "👾", "🎮", "🍒", "⭐", "💎", "🚀" }, n = 18, orbit = 0.9, bob = 6, el = { 8, 58 }, size = { 24, 48 } } },
+				RING(8, { 6, 30 }, { C(120, 60, 255), C(60, 220, 255), C(255, 70, 190) }, { a = 0.86, em = 0.7 }),
+				{ "ridge", { kind = "city", n = 30, col = { C(10, 6, 30), C(20, 12, 50) }, h = { 20, 60 }, y = -22, glow = { C(120, 255, 200), C(255, 230, 120) } } },
+				{ "streak", { every = { 3, 7 } } }
+			) }
+		S { id = "tropical", cat = 4, name = "トロピカルサンセット", icon = "🍹", t = 18, zen = C(110, 50, 140), hor = C(255, 140, 80),
+			o = M2(DAY, { lum = 0.75, glare = 1.2, haze = 1.6, sunS = 36, cc = 0.4, ccol = C(255, 170, 130), sat = 0.4, tint = C(255, 232, 216), bi = 1.0, ri = 0.3, amb = C(98, 70, 100), oamb = C(170, 120, 130), brm = 0.85 }),
+			layers = L(
+				{ "rays", { from = "sun", n = 8, col = C(255, 200, 140), a = 0.9, w0 = 16, w1 = 110, len = 640, rot = 1 } },
+				RING(9, { 4, 22 }, { C(255, 140, 110), C(255, 190, 130), C(240, 110, 150) }, { a = 0.82, em = 0.55 }),
+				{ "emoji", { set = { "🌴" }, n = 8, el = { 2, 6 }, size = { 54, 90 } } },
+				{ "emoji", { set = { "🕊" }, list = { { "🐦", 100, 30, 20 }, { "🐦", 112, 34, 18 }, { "🐦", 124, 28, 22 } }, orbit = 1, bob = 4 } },
+				{ "ridge", { kind = "dune", n = 12, col = { C(60, 30, 50), C(90, 40, 60) }, h = { 10, 30 }, y = -20 } },
+				{ "drift", { kind = "sparkle", k = 0.6, col = { C(255, 220, 170) } } }
+			) }
+		S { id = "sepia", cat = 4, name = "セピアの記憶", icon = "📷", t = 16, zen = C(190, 160, 120), hor = C(240, 215, 170),
+			o = M2(DAY, { lum = 0.75, sat = -0.45, con = 0.12, tint = C(255, 235, 205), haze = 1.5, bi = 0.8, cc = 0.5, ccol = C(235, 215, 180), glare = 0.4 }),
+			layers = L(
+				{ "drift", { kind = "dust", k = 2, col = { C(255, 235, 190) } } },
+				{ "rays", { from = "pillars", n = 3, az = { -80, 80 }, el = 60, a = 0.94, col = { C(255, 200, 140) }, w0 = 60, w1 = 24, lean = 10, sway = 2 } },
+				RING(8, { 6, 26 }, { C(235, 210, 170), C(250, 232, 200) }, { a = 0.84, em = 0.4 }),
+				{ "ridge", { kind = "hill", n = 14, col = { C(120, 96, 70), C(150, 120, 90) }, h = { 20, 60 }, y = -24 } }
+			) }
+		S { id = "crystal", cat = 4, name = "水晶の空", icon = "💎", t = 18, zen = C(80, 40, 170), hor = C(120, 230, 230),
+			o = M2(DAY, { lum = 0.8, sat = 0.4, bi = 1.3, bs = 38, bt = 0.75, glare = 0.5, haze = 0.8, cc = 0.2, ccol = C(220, 210, 255), tint = C(238, 235, 255) }),
+			layers = L(
+				{ "orb", { at = { 20, 30 }, shape = "gem", r = 20, col = C(170, 120, 255), tr = 0.35, spin = 25, bob = 8, halo = { C(190, 150, 255), 2.4, 0.86 } } },
+				{ "orb", { at = { 80, 44 }, shape = "gem", r = 26, col = C(110, 240, 230), tr = 0.35, spin = 30, bob = 10, ph = 1, halo = { C(140, 250, 240), 2.4, 0.86 } } },
+				{ "orb", { at = { 140, 26 }, shape = "gem", r = 18, col = C(255, 150, 220), tr = 0.35, spin = 22, bob = 7, ph = 2, halo = { C(255, 180, 230), 2.4, 0.86 } } },
+				{ "orb", { at = { 200, 50 }, shape = "gem", r = 30, col = C(120, 190, 255), tr = 0.35, spin = 28, bob = 9, ph = 3, halo = { C(150, 210, 255), 2.4, 0.86 } } },
+				{ "orb", { at = { 260, 32 }, shape = "gem", r = 22, col = C(255, 230, 130), tr = 0.35, spin = 26, bob = 6, ph = 4, halo = { C(255, 240, 160), 2.4, 0.86 } } },
+				{ "orb", { at = { 320, 42 }, shape = "gem", r = 24, col = C(150, 255, 190), tr = 0.35, spin = 24, bob = 8, ph = 5, halo = { C(180, 255, 210), 2.4, 0.86 } } },
+				{ "rays", { from = "pillars", n = 6, az = { -90, 90 }, el = 68, a = 0.92, col = { C(255, 150, 220), C(150, 255, 230), C(170, 150, 255) }, w0 = 26, w1 = 8, lean = 14, sway = 4 } },
+				RING(8, { 6, 28 }, { C(150, 110, 230), C(110, 220, 220) }, { a = 0.84, em = 0.6 }),
+				{ "drift", { kind = "sparkle", k = 1.6 } }
+			) }
+
+		local out = { list = D, cats = { "🌌 宇宙・夜空", "🌳 自然・天気", "🍭 ファンタジー", "📡 ネオン・レトロ" }, LK = LK }
+		return out
+	end)()
+
+	-- ===== 空のシェーダー 50種類 (画面) =====
+	-- 選ぶカードを並べる。押すと、空の色 (BG の「シェーダーの空」) と、空にうかぶ飾り (SX) が、ひとまとめで変わる。もう一度押すとやめる。
+	-- シェーダーと「背景スタイル」「画像の背景」は、同時には使えない (あとから選んだほうになる)。
+	-- あとの部品 (時刻・スタイル・画像) が、SXH に必要な関数を入れて、行き来できるようにする。
+	local SXH = {}
+	local SHS = { cur = nil, look = nil, base = nil, decor = true, lite = (isMobile and true or false), amount = 1, speed = 1 }   -- いまの状態
+	local SHW = {}                                   -- 画面の部品 (説明の欄・スライダー・スイッチ)
+	local shMarks = UIs.lazyMarks()                  -- 選んだカードの印
+	SX.mobile = isMobile and true or false
+	SX.refresh = function() BG.refresh() end         -- 飾りが空の値を動かした時 (かみなり・色の動き) に、空へ書きなおす
+
+	-- 飾りの内容を、短い言葉にする (説明の欄に出す)
+	local describe = (function()
+		local KN = {
+			stars = "星", patch = "ガスの雲", orb = "天体", arc = "にじ・わ", curtain = "光のカーテン", rays = "光の筋", emoji = "うかぶ絵文字",
+			sprites = "舞う絵文字", streak = "流れ星", fire = "花火", flash = "かみなり", bars = "しま",
+		}
+		local RK = { hill = "丘", dune = "砂丘", peak = "山", pine = "森", city = "街", castle = "お城" }
+		local DK = {
+			snow = "雪", rain = "雨", embers = "火の粉", fireflies = "ほたる", bubbles = "あわ", dust = "ちり", spores = "光の胞子",
+			confetti = "紙ふぶき", sparkle = "きらきら", ash = "灰", mist = "もや",
+		}
+		return function(d)
+			local seen, out = {}, {}
+			for _, L in ipairs(d.layers) do
+				local k, P = L[1], L[2] or {}
+				local s
+				if k == "ridge" then s = RK[P.kind or "hill"]
+				elseif k == "drift" then s = DK[P.kind or "snow"]
+				else s = KN[k] end
+				if s and not seen[s] and #out < 8 then
+					seen[s] = true
+					out[#out + 1] = s
+				end
+			end
+			return table.concat(out, "・")
+		end
+	end)()
+
+	local function copyLook(t)
+		local r = {}
+		for k, v in pairs(t) do r[k] = v end
+		return r
+	end
+	-- 飾りを作りなおす (「飾りを出す」を切っている時は、消すだけ)
+	local function buildDecor()
+		if not SHS.cur then return end
+		if SHS.decor then
+			SX.mobile, SX.amount, SX.speed = SHS.lite, SHS.amount, SHS.speed
+			SX.build(SH.list[SHS.cur], SHS.look, SHS.base)
+		else
+			SX.clear()
+		end
+	end
+	-- シェーダーをやめる後始末 (空の値を整えるのは、呼んだ側)。シェーダーを使っていなければ false
+	local function leaveShader()
+		if not SHS.cur then return false end
+		SX.clear()
+		BG.clearShader()
+		SHS.cur, SHS.look, SHS.base = nil, nil, nil
+		shMarks.mark(0)
+		return true
+	end
+	SXH.leave = leaveShader
+	local function dropShader()
+		if not leaveShader() then return end
+		BG.settle()
+		if SHW.info then SHW.info("シェーダーをやめました。時刻はそのままです (「元の時刻にもどす」で戻せます)。") end
+	end
+	local function pickShader(i)
+		local d = SH.list[i]
+		if not d then return end
+		local st = BG.st
+		BG.stopMove()
+		if SXH.stopLapse then SXH.stopLapse() end
+		if SXH.dropImage then SXH.dropImage() end       -- 画像の背景は、やめる
+		if SHS.cur then SX.clear() end                  -- 前のシェーダーの飾りを、先に片づける
+		SHS.cur, SHS.look, SHS.base = i, copyLook(d.look), copyLook(d.look)
+		st.k, st.tint = BG.neutralK(), nil              -- 色合い・こまかい調整は、いったんなし (シェーダーの見た目そのままにする)
+		BG.setShader(SHS.look)
+		buildDecor()
+		if SXH.sync then SXH.sync() end                 -- 色合い・調整の表示と、背景スタイルのカードの印を、合わせる
+		if SXH.goTime and d.t then SXH.goTime(d.t) end  -- 太陽・月の位置が合う時刻へ
+		if SXH.clearMarks then SXH.clearMarks() end
+		if SHW.info then SHW.info(d.icon .. " " .. d.name .. " — " .. describe(d) .. "。もう一度押すとやめます。") end
+	end
+
+	e:title("空のシェーダー " .. #SH.list .. "種")
+	e:note("空の色だけでなく、星・オーロラ・お菓子の国・街あかりなど、空にうかぶ飾りまで、ひとまとめで変わります。もう一度押すとやめます。時刻のスライダーで、太陽や月の位置は動かせます。この画面だけの見た目で、ほかの人には見えません。")
+	SHW.info = UIs.infoRow(e, 32, "シェーダーを押すと、ここに説明が出ます。")
+	local shCols = LAY.cols(LAY.NARROW and 100 or 150)
+	for c = 1, #SH.cats do
+		local idx = {}
+		for i, d in ipairs(SH.list) do
+			if d.cat == c then idx[#idx + 1] = i end
+		end
+		e:title(SH.cats[c] .. " (" .. #idx .. "種)")
+		local row = e:row(gridHeight(#idx, shCols, LAY.CARD_H, 8))
+		grid(row, LAY.cw(shCols), LAY.CARD_H, 8, 8)
+		UIs.addLazy(11, function()
+			UIs.slice(#idx, LAY.NARROW and 6 or 9, function(n)
+				local i = idx[n]
+				local d = SH.list[i]
+				local b = UIs.card(row, n, 48, d.name, d.pv[1], d.pv[3], false)
+				local sw = b:FindFirstChildOfClass("Frame")
+				if sw then text(sw, d.icon, LAY.NARROW and 16 or 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center) end
+				shMarks.add(i, b)
+				b.MouseButton1Click:Connect(function()
+					if shMarks.sel == i then
+						dropShader()
+						return
+					end
+					shMarks.mark(i)
+					local ok, err = pcall(pickShader, i)
+					if not ok then
+						warn("[PalletStudio] shader", err)
+						pcall(leaveShader)
+						pcall(function() BG.settle() end)
+					end
+				end)
+			end)
+		end)
+	end
+
+	e:title("シェーダーの設定")
+	SHW.decorT = e:toggle("空の飾りを出す (星・雲・山・お菓子など)", function(s)
+		SHS.decor = s
+		buildDecor()
+	end, true)
+	SHW.liteT = e:toggle("かんたん表示 (飾りの粒をへらして、軽くする)", function(s)
+		SHS.lite = s
+		if SHS.cur and SHS.decor then buildDecor() end
+	end, SHS.lite)
+	SHW.amountS = e:slider("飾りの量", 0.2, 1.5, function(v, released)
+		SHS.amount = v
+		if released and SHS.cur and SHS.decor then buildDecor() end
+	end, 1)
+	SHW.speedS = e:slider("飾りの動く速さ", 0, 2, function(v)
+		SHS.speed = v
+		SX.setSpeed(v)
+	end, 1)
+	e:button("シェーダーをやめる", dropShader)
+
+	-- 「ぜんぶ元にもどす」の時: 飾りを消して、印と設定を、はじめの状態にする
+	BG.onClear = function()
+		SX.clear()
+		SHS.cur, SHS.look, SHS.base = nil, nil, nil
+		shMarks.mark(0)
+		if SHW.info then SHW.info("シェーダーをやめました。") end
+	end
+	function SXH.reset()
+		SHS.decor, SHS.lite, SHS.amount, SHS.speed = true, (isMobile and true or false), 1, 1
+		SX.setSpeed(1)
+		SHW.decorT:set(true)
+		SHW.liteT:set(SHS.lite)
+		SHW.amountS:set(1)
+		SHW.speedS:set(1)
+	end
 
 	-- ===== 時刻 =====
 	-- (時刻のスライダー・朝/昼/夕方/夜・もとの時刻にもどす は、これまで「光」ページにあったものを、そのままここへ移した)
@@ -12052,6 +14023,7 @@ do
 		stopLapse()
 		BG.go(v, BG.st.smooth and 1.4 or 0, function() showClock(BG.clock(), true) end)
 	end
+	SXH.stopLapse, SXH.goTime, SXH.clearMarks = stopLapse, goTime, clearMarks   -- シェーダーが、時刻を合わせる時に使う
 	showClock(BG.clock(), true)
 
 	clockS = e:slider("時刻", 0, 24, function(v)
@@ -12187,9 +14159,14 @@ do
 		{ "🌃 都会の夜", 21, { 0.07, 0.5, 0.25 }, { stars = 0.3, haze = 1.5 }, { RGB(10, 12, 28), RGB(50, 40, 60), RGB(150, 100, 70) } },
 		{ "🎞 モノクロ", 13, nil, { sat = -1 }, { RGB(70, 70, 70), RGB(150, 150, 150), RGB(225, 225, 225) } },
 	}
+	SXH.sync = function()   -- シェーダーを選んだ時: 色合い・調整の表示と、背景スタイルのカードの印を、合わせる
+		syncControls()
+		if sceneGrp then sceneGrp.mark(0) end
+	end
 	local function pickScene(i)
 		local d = SC[i]
 		local st = BG.st
+		SXH.leave()   -- シェーダーを使っていたら、やめる (空の値は、このあと BG.begin が整える)
 		BG.stopMove()
 		stopLapse()
 		st.k = BG.neutralK()
@@ -12623,6 +14600,7 @@ do
 	local function useItem(i)
 		local it = IMG.items[i]
 		if not it then return end
+		SXH.leave()   -- シェーダーを使っていたら、やめる
 		IMG.cur = it
 		if sceneGrp then sceneGrp.mark(0) end
 		applyItem(it)
@@ -12631,6 +14609,10 @@ do
 		IMG.cur = nil
 		clearSky()
 		setWindow(nil)
+	end
+	SXH.dropImage = function()   -- シェーダーを選んだ時: 画像の背景は、やめる
+		if IMG.cur then dropItem() end
+		if cardGrp then cardGrp.mark(0) end
 	end
 
 	-- ----- ボタン (画像つき) を並べる -----
@@ -12732,7 +14714,8 @@ do
 	-- ===== ぜんぶ元にもどす =====
 	e:title("もどす")
 	e:button("↺ 背景をぜんぶ元にもどす", function()
-		BG.restoreAll()
+		BG.restoreAll()   -- (シェーダーの飾りも、ここから BG.onClear で消える)
+		SXH.reset()
 		IMG.cur, IMG.celAuto = nil, false
 		IMG.autoTint, IMG.prevTint, IMG.prevHue, IMG.prevK, IMG.prevSw = nil, nil, nil, nil, nil
 		IMG.skyOn, IMG.timeOn, IMG.winOn, IMG.alpha = true, true, false, 0.35
@@ -12755,7 +14738,7 @@ do
 	end, Color3.fromRGB(244, 63, 94))
 
 	-- テスト・ほかの部品から見るための窓口
-	UIs.bg = { BG = BG, IMG = IMG, parse = parse, specToUrl = specToUrl, load = loadCatalog, box = srcBox, cards = function() return cardRow end, readout = function() return readout.Text end, scenes = SC, pick = pickScene, phases = PH }
+	UIs.bg = { BG = BG, SX = SX, SH = SH, SHS = SHS, SXH = SXH, pickShader = pickShader, dropShader = dropShader, shMarks = shMarks, describe = describe, IMG = IMG, parse = parse, specToUrl = specToUrl, load = loadCatalog, box = srcBox, cards = function() return cardRow end, readout = function() return readout.Text end, scenes = SC, pick = pickScene, phases = PH }
 end)()
 end
 
@@ -12861,18 +14844,20 @@ do
 	-- このスクリプト自身の動き (板の色の流れ・光の帯) を、この画面だけ軽くする。板そのものは変えない
 	e:title("板の動きを軽くする (この画面だけ)")
 	local animDef = { flowMul = ANIMCFG.flowMul, flowFar = ANIMCFG.flowFar, sheenFar = ANIMCFG.sheenFar, nearN = ANIMCFG.nearN, flowFace = ANIMCFG.flowFace }
-	local animOn = { eco = false, still = false, noSheen = false }
+	local animOn = { eco = false, still = false, noSheen = false, noGuard = false }
 	local function applyAnimCfg()
 		ANIMCFG.flowMul = animOn.eco and 2 or animDef.flowMul
 		ANIMCFG.nearN = animOn.eco and 3 or animDef.nearN
 		ANIMCFG.flowFar = animOn.eco and 120 or animDef.flowFar
 		ANIMCFG.sheenFar = animOn.noSheen and 0 or (animOn.eco and 60 or animDef.sheenFar)
 		ANIMCFG.flowFace = (not animOn.still) and animDef.flowFace or false
+		ANIMCFG.glowGuard = not animOn.noGuard
 	end
 	e:toggle("流れ・光の更新を控えめに", function(sv) animOn.eco = sv applyAnimCfg() end, false)
 	e:toggle("流れる色を止める (いちばん軽い)", function(sv) animOn.still = sv applyAnimCfg() end, false)
 	e:toggle("光の帯を止める", function(sv) animOn.noSheen = sv applyAnimCfg() end, false)
-	local tip2Lbl = e:note("「控えめに」は、遠い板や数の多い板の流れ・光の更新を減らします。「流れる色を止める」は、流れる色が止まって見えます (板は元のまま)。")
+	e:toggle("速く動く板の光の補正を止める", function(sv) animOn.noGuard = sv applyAnimCfg() end, false)
+	local tip2Lbl = e:note("「控えめに」は、遠い板や数の多い板の流れ・光の更新を減らします。「流れる色を止める」は、流れる色が止まって見えます (板は元のまま)。「光の補正」は、板を速く動かした時に光が置き去りになって見えるのを、少しおさえます。")
 end
 
 -- 9: UI設定 (「その他」タブの中の3つめ)
@@ -13693,6 +15678,27 @@ end
 function HP.bg()
 	local B = UIs.bg
 	local groups = {}
+	-- 空のシェーダー (画面と同じ一覧 UIs.bg.SH から作る)
+	local SHL = B.SH
+	groups[#groups + 1] = { "空のシェーダー " .. #SHL.list .. "種", {
+		{ "空のシェーダー", "押すと、空の色・星・雲・光のほかに、空にうかぶ飾り (星ぞら・オーロラ・お菓子・山・街あかり・花火など) が、ひとまとめで変わります。光っているカードをもう一度押すと、やめます。「背景スタイル」や画像の背景とは同時に使えません (あとから押したほうになります)。太陽や月の位置が合うように時刻も変わりますが、やめても時刻はそのままです。時刻のスライダーで、太陽と月の位置だけを動かすこともできます。「好きな色合い」と「空のこまかい調整」は、シェーダーの上に重ねられます。" },
+	} }
+	for c = 1, #SHL.cats do
+		local arr = {}
+		for _, d in ipairs(SHL.list) do
+			if d.cat == c then
+				arr[#arr + 1] = { label = d.name, desc = d.icon .. " " .. B.describe(d) .. " の飾りが付きます。時刻は " .. B.BG.clockText(d.t) .. " ごろになります。" }
+			end
+		end
+		groups[#groups + 1] = { SHL.cats[c] .. " (" .. #arr .. "種)", { { "", lines(arr) } }, #arr, sample(arr, 6) }
+	end
+	groups[#groups + 1] = { "シェーダーの設定", {
+		{ "空の飾りを出す (星・雲・山・お菓子など)", "OFFにすると、空にうかぶ飾りだけが消えて、空の色だけになります。" },
+		{ "かんたん表示 (飾りの粒をへらして、軽くする)", "ONにすると、飾りの粒の数をへらして、動きを軽くします。スマホでは、はじめからONです。" },
+		{ "飾りの量", "飾りの数 (星・雲・粒・絵文字) のかけ算です。離すと、作りなおします。" },
+		{ "飾りの動く速さ", "飾りの動く速さです。0で止まります。" },
+		{ "シェーダーをやめる", "いま使っているシェーダーをやめて、前の空にもどします。" },
+	} }
 	groups[#groups + 1] = { "時刻 (この画面だけ)", {
 		{ "時刻", "ゲームの時刻を、この画面だけで変えます。「夜だけ光る」の確認に便利です。動かすと、時刻に合わせて空の色・星・雲もきれいに変わります。右の数字を直接入れると、17.5 (= 17時30分) のように細かく決められます。" },
 		{ "🌅 朝", "時刻を朝 (7時) にします。" }, { "☀️ 昼", "時刻を昼 (13時) にします。" }, { "🌇 夕方", "時刻を夕方 (18時) にします。" }, { "🌙 夜", "時刻を夜 (0時) にします。" },
@@ -13767,11 +15773,12 @@ function HP.bg()
 		{ "画像のID", "画像は、Robloxにアップロードして、そのIDを数字で書きます (rbxassetid://123 の形でも書けます)。ほかのサイトの画像のURLは使えません。" },
 	} }
 	groups[#groups + 1] = { "もどす", {
-		{ "↺ 背景をぜんぶ元にもどす", "時刻・空・色合い・調整・画像・窓の背景を、ぜんぶ最初の状態に戻します。自分で作った空の部品も消えます。" },
+		{ "↺ 背景をぜんぶ元にもどす", "時刻・空・シェーダー (飾りも)・色合い・調整・画像・窓の背景を、ぜんぶ最初の状態に戻します。自分で作った空の部品も消えます。" },
 	} }
-	return { id = "bg", icon = "🌄", name = "背景", sum = "時刻・夕焼けと星空・色合い・背景スタイル" .. #sc .. "種・GitHubの画像/GIF",
+	return { id = "bg", icon = "🌄", name = "背景", sum = "空のシェーダー" .. #SHL.list .. "種・時刻・夕焼けと星空・色合い・背景スタイル" .. #sc .. "種・GitHubの画像/GIF",
 		intro = {
 			"ゲームの空 (時刻・色・星・雲・光) と、背景の画像を、この画面だけで変えるページです。サーバーの値や、ほかのプレイヤーの画面は変わりません。",
+			"いちばん上の「空のシェーダー」は、押すだけで、空の色と、空にうかぶ飾り (星・オーロラ・お菓子の国・街あかり・花火など) が、ひとまとめで変わります。もう一度押すと、やめます。",
 			"時刻を動かすと、夕方は赤みのある夕焼けの色、夜は星が出ます。「背景スタイル」を押すと、時刻・色合い・雲などが一式で変わります。「↺ 背景をぜんぶ元にもどす」で、ぜんぶ最初の状態に戻ります。",
 			"画像・GIFの背景は、GitHubに置いた JSON (背景カタログ) を読みこみます。画像は、Robloxにアップロードした画像のID (rbxassetid) で書きます。書きかたは、下の「背景カタログ (JSON) の書きかた」と、いっしょに渡す pallet-backgrounds.example.json の見本を見てください。",
 			"HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにして、Play をやり直してください (サーバーが読みこみを中継します。読むだけで、何も保存しません)。",
