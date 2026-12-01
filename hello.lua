@@ -1,7 +1,7 @@
--- PalletStudio v2.1 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
+-- PalletStudio v3.0 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
---       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない (サーバー側も同じ条件の板しか受け付けない)。
--- 起動時に必ず、サーバー用コードを CodeLoader (ServerScriptService) へ送る。サーバー側が無ければ、この画面だけに直接反映する。
+--       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない。
+-- サーバー側のコードは使わない (この LocalScript 1個だけで動く)。変えた見た目は、この画面だけに反映する (ほかの人には見えない)。
 -- タブ: ホーム / 色(単色・2〜3色グラデ・流れるグラデ) / 素材(152種・名前検索・お気に入り・最近・ツートン16種) / プリセット(105種・入れ方3種・色違い・前へ/次へ・ランダム・全部の板に同時に反映・他の板へコピー) / 質感(質感セット38種・ツヤ20種・映り込む空14種・光が走る・角の輝き・経年劣化12種) / 光(光のレシピ45種・色の動き7種・明滅18種・深さ/波・夜だけ・スポット幅・縁取り・オーラ・影) / 効果(効果18種・効果のレシピ18種・炎/煙/紙吹雪の色・全体の量/大きさ/速さ/色・レインボー) / 背景(空のシェーダー50種[銀河・オーロラ・キャンディ王国・フルティガーエアロなど。空の色と、空にうかぶ星・雲・山・お菓子などの飾りをひとまとめで変える]・時刻・細かい時間帯12種・夕焼けと星空・背景スタイル24種・好きな色合い・空のこまかい調整・GitHubの画像/GIF) / シェーダー(Workspace の Map の BaseGround の中にある Grass をすべて見つけて、色の変更・シェーダー10種[つるつる・ミラー(空・まわりの物・プレイヤーをうつす)・水たまり・雨あがり・氷のリンク・ガラスの床・大理石・ネオンの床・雪原・朝つゆ]・模様(素材)15種[芝・草むら・土・砂・泥・石畳・レンガ・岩・玄武岩・大理石・タイル・木の床・雪・氷・溶岩]。Workspace に新しい物は増やさない) / その他(視野・軽量化・高画質化・UI設定)
 -- 検索バー: 右の画面の上に、文字を入れる欄がある。いま開いているページの中の機能だけをさがし、名前がぴったりでなくても(言いかえ・打ちまちがい・ひらがな/カタカナ/英語)近いものを必ず出す。「その他」は、中の4ページをまとめてさがす。
 -- 左のページ一覧は、10個ならんでいてスクロールできる。「その他」の中は、視野 / 軽量化 / 高画質化 / UI設定 を、横にスクロールして切り替える。
@@ -9,3003 +9,17 @@
 -- 反射・ツヤは、素材やテクスチャを変えずに、光の帯と空の映り込みを重ねて出す。明滅・色の動き・光の走り・レインボー・グラデの流れは、この画面で毎フレームなめらかに動く(この画面を入れていない人には、止まった見た目で出る)。
 -- 📌 永久保存: 押すと保存、もう一度押すと解除。保存中は、これから出す板に自動でまとめて反映する。
 --       板が出た同じ瞬間に、色・素材・反射などの軽い設定が付く。グラデ/ツヤの重ね貼りは、数を絞って1フレームに少しずつ作る(数フレーム=約0.05秒で出来あがる)ので、出現がカクつかない。
---       ※サーバー側のコードは1回だけ読み込まれるので、更新した時は Studio の Play をやり直して(サーバーを作り直して)ください。
 -- 板を切り替えた時は、スライダー/トグルの表示だけを初期位置へ戻す(板そのものは「元に戻す」ボタンの時だけ戻る)。
 -- ホーム: 「ヘルプ」= 別の窓が開いて、各ページ→各機能の説明を読める(閉じると元の画面にもどる) / 「プレビュー」= 左に小さな窓が開いて、ふつうの見た目の板の3Dモデルが回る。
---   本体で色や素材を変えると、プレビューの板だけが変わる(本物の板・サーバーには送らない)。ドラッグで360度まわせる(さわっている間と10秒は自動回転を止める)。
+--   本体で色や素材を変えると、プレビューの板だけが変わる(本物の板には送らない)。ドラッグで360度まわせる(さわっている間と10秒は自動回転を止める)。
 --   プレビューを閉じると、本体のスライダー/ボタンは初期の位置にもどる。「💾 メイン保存」で、左の「その他」の下に「プリセットN」が出て、押すと一瞬でその見た目になる。
 -- 起動時、右下に make by aino の演出が出て、終わると開閉ボタンが現れる (画面の部品は、1フレームに数ミリ秒ずつ作るので、起動のあとに画面が固まらない。作り終わるまで、開閉ボタンは出ない)。
 
-local RS_ = game:GetService("ReplicatedStorage")
-local SERVER_CODE = [=====[
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local function hasMat(n) return (pcall(function() return Enum.Material[n] end)) end
-local MATERIAL_SET = {}
-for _, n in ipairs({ "Plastic", "SmoothPlastic", "Wood", "WoodPlanks", "Metal", "DiamondPlate", "Foil", "Neon", "Glass", "Ice", "Marble", "Granite", "Slate", "Concrete", "Brick", "Cobblestone", "Sand", "Fabric", "ForceField",
-	"Glacier", "Snow", "Mud", "Rubber", "Leather", "Plaster", "CeramicTiles", "Carpet", "Cardboard", "Basalt", "Pebble", "Limestone", "Sandstone", "CorrodedMetal", "CrackedLava",
-	"Grass", "LeafyGrass", "Ground", "Asphalt", "Pavement", "Rock", "Salt", "ClayRoofTiles", "RoofShingles" }) do
-	if hasMat(n) then MATERIAL_SET[n] = true end
-end
-
-local PRESETS = {
-	NeonBlue = { Color = Color3.fromRGB(56, 189, 248), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	NeonPink = { Color = Color3.fromRGB(255, 70, 190), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	NeonGreen = { Color = Color3.fromRGB(60, 255, 130), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	Sunset = { Color = Color3.fromRGB(255, 120, 40), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 1.5, Range = 12 },
-	Gold = { Color = Color3.fromRGB(255, 200, 60), Material = "Metal", Reflectance = 0.35, Transparency = 0, Glow = 0, Range = 10 },
-	Silver = { Color = Color3.fromRGB(200, 205, 215), Material = "Metal", Reflectance = 0.45, Transparency = 0, Glow = 0, Range = 10 },
-	Ice = { Color = Color3.fromRGB(175, 225, 255), Material = "Ice", Reflectance = 0.2, Transparency = 0.3, Glow = 0, Range = 10 },
-	Glass = { Color = Color3.fromRGB(200, 235, 255), Material = "Glass", Reflectance = 0.1, Transparency = 0.5, Glow = 0, Range = 10 },
-	Marble = { Color = Color3.fromRGB(235, 235, 240), Material = "Marble", Reflectance = 0.15, Transparency = 0, Glow = 0, Range = 10 },
-	Lava = { Color = Color3.fromRGB(255, 90, 20), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2.5, Range = 16 },
-	Obsidian = { Color = Color3.fromRGB(20, 18, 28), Material = "Glass", Reflectance = 0.3, Transparency = 0, Glow = 0, Range = 10 },
-	Candy = { Color = Color3.fromRGB(255, 150, 200), Material = "SmoothPlastic", Reflectance = 0.1, Transparency = 0, Glow = 0, Range = 10 },
-	Forest = { Color = Color3.fromRGB(50, 130, 60), Material = "Fabric", Reflectance = 0, Transparency = 0, Glow = 0, Range = 10 },
-	Ghost = { Color = Color3.fromRGB(230, 240, 255), Material = "ForceField", Reflectance = 0, Transparency = 0.2, Glow = 1, Range = 12 },
-	Sakura = { Color = Color3.fromRGB(255, 183, 205), Material = "SmoothPlastic", Reflectance = 0.05, Transparency = 0, Glow = 0.6, Range = 10 },
-	Toxic = { Color = Color3.fromRGB(170, 255, 0), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	Royal = { Color = Color3.fromRGB(88, 60, 200), Material = "Glass", Reflectance = 0.25, Transparency = 0.15, Glow = 1, Range = 12 },
-	RoseGold = { Color = Color3.fromRGB(236, 160, 150), Material = "Metal", Reflectance = 0.4, Transparency = 0, Glow = 0, Range = 10 },
-}
-
-local LOOKS = {}
-do
-	local function look(id, mat, r, g, b, refl, tr, glow)
-		if hasMat(mat) then LOOKS[id] = { Color3.fromRGB(r, g, b), mat, refl or 0, tr or 0, glow or 0 } end
-	end
-	for _, e in ipairs({
-		{ "Plastic", "Plastic", 70, 130, 230 }, { "SmoothPlastic", "SmoothPlastic", 245, 245, 250, 0.05 }, { "Wood", "Wood", 150, 100, 60 }, { "WoodPlanks", "WoodPlanks", 190, 140, 85 },
-		{ "Metal", "Metal", 150, 158, 170, 0.32 }, { "DiamondPlate", "DiamondPlate", 120, 125, 135, 0.2 }, { "Foil", "Foil", 215, 220, 230, 0.5 }, { "Neon", "Neon", 60, 255, 200, 0, 0, 1.5 },
-		{ "Glass", "Glass", 190, 225, 240, 0.1, 0.45 }, { "Ice", "Ice", 170, 220, 255, 0.15, 0.25 }, { "Marble", "Marble", 236, 236, 240, 0.12 }, { "Granite", "Granite", 125, 120, 118 },
-		{ "Slate", "Slate", 75, 82, 95 }, { "Concrete", "Concrete", 160, 160, 158 }, { "Brick", "Brick", 170, 70, 55 }, { "Cobblestone", "Cobblestone", 130, 125, 120 },
-		{ "Sand", "Sand", 225, 200, 140 }, { "Fabric", "Fabric", 90, 120, 200 }, { "ForceField", "ForceField", 120, 200, 255, 0, 0.2, 1 },
-		{ "Glacier", "Glacier", 190, 230, 245, 0.1 }, { "Snow", "Snow", 245, 248, 252 }, { "Mud", "Mud", 95, 70, 50 }, { "Rubber", "Rubber", 40, 40, 46 }, { "Leather", "Leather", 125, 72, 46 },
-		{ "Plaster", "Plaster", 232, 225, 212 }, { "CeramicTiles", "CeramicTiles", 236, 240, 242, 0.08 }, { "Carpet", "Carpet", 150, 60, 72 }, { "Cardboard", "Cardboard", 192, 152, 102 },
-		{ "Basalt", "Basalt", 62, 64, 70 }, { "Pebble", "Pebble", 150, 140, 130 }, { "Limestone", "Limestone", 222, 214, 192 }, { "Sandstone", "Sandstone", 202, 162, 112 },
-		{ "CorrodedMetal", "CorrodedMetal", 132, 100, 80 }, { "CrackedLava", "CrackedLava", 255, 120, 40, 0, 0, 0.8 },
-		{ "Grass", "Grass", 82, 140, 62 }, { "LeafyGrass", "LeafyGrass", 72, 150, 72 }, { "Ground", "Ground", 122, 96, 70 }, { "Asphalt", "Asphalt", 62, 64, 68 },
-		{ "Pavement", "Pavement", 128, 128, 130 }, { "Rock", "Rock", 112, 106, 100 }, { "Salt", "Salt", 240, 238, 232 }, { "ClayRoofTiles", "ClayRoofTiles", 176, 84, 52 },
-		{ "RoofShingles", "RoofShingles", 92, 82, 78 },
-		{ "Gold", "Metal", 255, 200, 70, 0.45 }, { "Silver", "Metal", 214, 218, 226, 0.5 }, { "Bronze", "Metal", 176, 122, 62, 0.35 }, { "Copper", "Metal", 200, 112, 72, 0.4 },
-		{ "Brass", "Metal", 204, 172, 82, 0.38 }, { "Platinum", "Foil", 232, 235, 242, 0.55 }, { "Titanium", "Metal", 128, 140, 156, 0.4 }, { "Gunmetal", "Metal", 62, 68, 80, 0.35 },
-		{ "Iron", "DiamondPlate", 98, 100, 108, 0.25 }, { "RoseGold", "Metal", 236, 160, 150, 0.42 }, { "BlackChrome", "Foil", 28, 30, 36, 0.75 }, { "Mirror", "Foil", 244, 247, 252, 0.92 },
-		{ "Stainless", "Metal", 202, 206, 212, 0.5 }, { "Mithril", "Metal", 160, 232, 238, 0.5, 0, 0.5 }, { "Orichalcum", "Metal", 255, 140, 90, 0.45, 0, 0.5 },
-		{ "Ruby", "Glass", 224, 30, 64, 0.2, 0.35 }, { "Sapphire", "Glass", 30, 72, 226, 0.2, 0.35 }, { "Emerald", "Glass", 30, 196, 112, 0.2, 0.35 }, { "Amethyst", "Glass", 154, 72, 226, 0.2, 0.35 },
-		{ "Topaz", "Glass", 255, 192, 52, 0.2, 0.35 }, { "Aquamarine", "Glass", 112, 224, 234, 0.2, 0.4 }, { "Diamond", "Glass", 226, 246, 255, 0.4, 0.25 }, { "Amber", "Glass", 255, 172, 44, 0.15, 0.3 },
-		{ "Jade", "Marble", 104, 194, 144, 0.18, 0.08 }, { "Obsidian", "Glass", 26, 22, 32, 0.32 }, { "Pearl", "SmoothPlastic", 246, 240, 236, 0.3 }, { "Crystal", "Glass", 214, 236, 255, 0.3, 0.3, 0.3 },
-		{ "BlueGlass", "Glass", 120, 170, 232, 0.15, 0.4 }, { "SmokeGlass", "Glass", 62, 66, 72, 0.1, 0.45 }, { "FrostGlass", "SmoothPlastic", 236, 246, 250, 0, 0.4 }, { "Opal", "SmoothPlastic", 236, 238, 250, 0.35 },
-		{ "Oak", "Wood", 172, 128, 78 }, { "Cherry", "Wood", 152, 72, 52, 0.05 }, { "Walnut", "Wood", 96, 66, 46 }, { "Birch", "WoodPlanks", 236, 216, 176 }, { "Bamboo", "WoodPlanks", 192, 202, 112 },
-		{ "Ebony", "Wood", 36, 30, 28, 0.06 }, { "Pine", "WoodPlanks", 218, 172, 106 }, { "Mahogany", "Wood", 122, 52, 42, 0.05 }, { "Driftwood", "Wood", 172, 162, 146 }, { "Charred", "Wood", 46, 40, 36 },
-		{ "BlackMarble", "Marble", 30, 30, 36, 0.22 }, { "PinkMarble", "Marble", 236, 202, 208, 0.15 }, { "GreenMarble", "Marble", 72, 122, 102, 0.15 }, { "Quartz", "Marble", 242, 238, 238, 0.22 },
-		{ "Lapis", "Marble", 42, 72, 164, 0.2 }, { "WhiteBrick", "Brick", 226, 220, 212 }, { "MossyStone", "Cobblestone", 110, 128, 96 }, { "Gravel", "Pebble", 152, 150, 142 },
-		{ "RedSand", "Sand", 208, 122, 82 }, { "Clay", "Mud", 192, 122, 88 }, { "Coal", "Basalt", 30, 30, 34, 0.08 }, { "Terracotta", "ClayRoofTiles", 206, 112, 76 },
-		{ "Moss", "LeafyGrass", 74, 128, 56 }, { "Autumn", "LeafyGrass", 196, 112, 42 }, { "Water", "Glass", 92, 172, 232, 0.25, 0.5 }, { "DeepSea", "Glass", 20, 62, 142, 0.2, 0.35 },
-		{ "Swamp", "Mud", 72, 92, 52 }, { "Cloud", "SmoothPlastic", 248, 250, 255, 0.1, 0.2 }, { "BlueIce", "Ice", 132, 192, 255, 0.2, 0.25 }, { "Frost", "Glacier", 226, 242, 252, 0.12, 0.05 },
-		{ "SakuraPetal", "SmoothPlastic", 255, 208, 222, 0.05 }, { "Lawn", "Grass", 96, 172, 70 },
-		{ "Ceramic", "SmoothPlastic", 246, 242, 232, 0.25 }, { "Porcelain", "CeramicTiles", 250, 250, 253, 0.15 }, { "RedLacquer", "SmoothPlastic", 132, 26, 32, 0.5 }, { "BlackLacquer", "SmoothPlastic", 24, 20, 22, 0.55 },
-		{ "Paper", "Plaster", 248, 246, 240 }, { "Cork", "Cardboard", 206, 164, 114 }, { "Chalkboard", "Slate", 38, 62, 52 }, { "Carbon", "DiamondPlate", 28, 30, 36, 0.28 }, { "Milk", "SmoothPlastic", 252, 250, 246, 0.2 },
-		{ "Denim", "Fabric", 70, 100, 162 }, { "Velvet", "Carpet", 94, 26, 84 }, { "Silk", "Fabric", 236, 222, 240, 0.15 }, { "Wool", "Carpet", 232, 202, 182 }, { "Canvas", "Fabric", 226, 216, 192 },
-		{ "BlackLeather", "Leather", 30, 28, 30, 0.1 }, { "WhiteLeather", "Leather", 242, 240, 234, 0.1 }, { "RedLeather", "Leather", 150, 36, 40, 0.1 }, { "Linen", "Fabric", 220, 208, 184 },
-		{ "Candy", "SmoothPlastic", 255, 150, 205, 0.3 }, { "Jelly", "SmoothPlastic", 255, 120, 160, 0.2, 0.35 }, { "Gummy", "SmoothPlastic", 120, 222, 92, 0.15, 0.3 }, { "Slime", "SmoothPlastic", 112, 232, 92, 0.25, 0.3, 0.3 },
-		{ "Chocolate", "SmoothPlastic", 82, 46, 32, 0.1 }, { "Marshmallow", "Plaster", 255, 246, 250 }, { "Cheese", "SmoothPlastic", 255, 206, 72, 0.05 }, { "Bubblegum", "SmoothPlastic", 255, 122, 190, 0.2 },
-		{ "Balloon", "SmoothPlastic", 238, 70, 70, 0.35 }, { "Lemon", "SmoothPlastic", 255, 236, 80, 0.15 }, { "Mint", "SmoothPlastic", 150, 240, 200, 0.1 }, { "Grape", "SmoothPlastic", 130, 70, 190, 0.25, 0.15 },
-		{ "Peach", "SmoothPlastic", 255, 190, 160, 0.1 },
-		{ "NeonPink", "Neon", 255, 70, 190, 0, 0, 1.8 }, { "NeonBlue", "Neon", 56, 189, 248, 0, 0, 1.8 }, { "NeonGreen", "Neon", 60, 255, 130, 0, 0, 1.8 }, { "NeonOrange", "Neon", 255, 140, 40, 0, 0, 1.8 },
-		{ "NeonPurple", "Neon", 170, 90, 255, 0, 0, 1.8 }, { "NeonRed", "Neon", 255, 50, 60, 0, 0, 1.8 }, { "NeonYellow", "Neon", 255, 240, 70, 0, 0, 1.8 }, { "NeonWhite", "Neon", 245, 250, 255, 0, 0, 1.6 },
-		{ "Plasma", "Neon", 176, 124, 255, 0, 0, 2.4 }, { "Magma", "CrackedLava", 255, 64, 22, 0, 0, 1.6 }, { "Radioactive", "Neon", 170, 255, 0, 0, 0, 2 }, { "Hologram", "ForceField", 100, 220, 255, 0, 0.3, 1 },
-		{ "Aura", "ForceField", 255, 200, 255, 0, 0.25, 1 }, { "Moonlight", "ForceField", 220, 235, 255, 0, 0.2, 1.2 }, { "Sunbeam", "Neon", 255, 220, 120, 0, 0, 2 },
-	}) do
-		look(table.unpack(e))
-	end
-end
-
-do
-	local function C(r, g, b) return Color3.fromRGB(r, g, b) end
-	local function add(name, t)
-		if not hasMat(t.Material) then t.Material = "SmoothPlastic" end
-		t.Full = true
-		t.Range = t.Range or 12
-		t.Transparency = t.Transparency or 0
-		t.Glow = t.Glow or 0
-		t.Reflectance = t.Reflectance or 0
-		PRESETS[name] = t
-	end
-	local function basic(name, mat, r, g, b, refl, tr, glow)
-		if not hasMat(mat) then mat = "SmoothPlastic" end
-		PRESETS[name] = { Color = C(r, g, b), Material = mat, Reflectance = refl or 0, Transparency = tr or 0, Glow = glow or 0, Range = 12 }
-	end
-	add("Aurora", { Color = C(60, 230, 180), Material = "SmoothPlastic", Reflectance = 0.55, GlossStyle = 2, Glow = 1.2,
-		Grad = { a = C(40, 235, 160), c = C(70, 130, 255), b = C(190, 80, 255), axis = "X", flow = 0.12 }, Pulse = { 0.25, "Sine" } })
-	add("Galaxy", { Color = C(60, 40, 140), Material = "SmoothPlastic", Reflectance = 0.3, GlossStyle = 3, Glow = 1,
-		Grad = { a = C(15, 10, 60), c = C(110, 50, 190), b = C(20, 60, 140), axis = "X", flow = 0.06 }, Sparkle = { 40, 0.3 }, Pulse = { 0.35, "Sine" } })
-	add("Chrome", { Color = C(214, 220, 232), Material = "Metal", Reflectance = 1, GlossStyle = 1 })
-	add("Hologram", { Color = C(120, 220, 255), Material = "Glass", Reflectance = 0.8, GlossStyle = 3, Transparency = 0.3, Glow = 1.2,
-		Rainbow = { 0.08, 0.55, 1 }, Pulse = { 0.3, "Sine" } })
-	add("LavaFlow", { Color = C(255, 110, 20), Material = "Neon", Reflectance = 0, Glow = 2.2, Range = 16,
-		Grad = { a = C(255, 40, 0), c = C(255, 140, 20), b = C(255, 230, 70), axis = "X", flow = 0.3 }, Pulse = { 0.8, "Flicker" },
-		Fx = { "fire", "embers" }, FireSize = 4 })
-	add("Frozen", { Color = C(170, 225, 255), Material = "Ice", Reflectance = 0.75, GlossStyle = 3, Transparency = 0.2, Glow = 0.8,
-		GlowColor = C(210, 240, 255), Fx = { "snow" } })
-	add("SakuraStorm", { Color = C(255, 170, 200), Material = "SmoothPlastic", Reflectance = 0.45, GlossStyle = 2, Glow = 0.8,
-		GlowColor = C(255, 170, 205), Fx = { "sakura" } })
-	add("Cyber", { Color = C(20, 24, 40), Material = "Metal", Reflectance = 0.7, GlossStyle = 4, Glow = 1.4, GlowColor = C(0, 255, 230),
-		OutlineHue = 0.5, Pulse = { 1.2, "Beat" } })
-	add("Fireflies", { Color = C(20, 50, 36), Material = "SmoothPlastic", Reflectance = 0.2, Glow = 0.8, GlowColor = C(190, 255, 120),
-		Fx = { "firefly" }, Pulse = { 0.35, "Flicker" } })
-	add("CandyGloss", { Color = C(255, 150, 205), Material = "SmoothPlastic", Reflectance = 0.9, GlossStyle = 1,
-		Grad = { a = C(255, 150, 205), b = C(255, 245, 250), axis = "Y" }, Sparkle = { 30, 0.3 } })
-	add("SunsetSky", { Color = C(255, 110, 70), Material = "SmoothPlastic", Reflectance = 0.5, GlossStyle = 2, Glow = 0.8, GlowColor = C(255, 160, 90),
-		Grad = { a = C(255, 110, 40), c = C(255, 90, 150), b = C(110, 60, 200), axis = "Y" } })
-	add("Ocean", { Color = C(20, 130, 200), Material = "SmoothPlastic", Reflectance = 0.7, GlossStyle = 3, Glow = 0.6, GlowColor = C(80, 200, 255),
-		Grad = { a = C(10, 40, 120), c = C(20, 130, 200), b = C(90, 230, 230), axis = "X", flow = 0.1 }, Fx = { "bubbles" } })
-
-	add("Fairy", { Color = C(150, 230, 140), Material = "SmoothPlastic", Reflectance = 0.5, GlossStyle = 6, Sky = 9, Glow = 1.3, GlowColor = C(190, 255, 160), GCol2 = C(255, 240, 150), GMode = "Blend", GSpeed = 0.25,
-		Grad = { a = C(120, 230, 140), b = C(255, 240, 170), axis = "Y" }, Sparkle = { 26, 0.3 }, Fx = { "firefly", "magic" }, Pulse = { 0.4, "Drift" } })
-	add("MagicCircle", { Color = C(110, 60, 200), Material = "Glass", Reflectance = 0.6, Transparency = 0.25, GlossStyle = 15, Glow = 1.8, GlowColor = C(190, 120, 255), GCol2 = C(90, 200, 255), GMode = "Blend", GSpeed = 0.3,
-		Pulse = { 0.7, "Breath" }, Fx = { "magic", "halo" }, OutlineCol = C(200, 140, 255), OFill = 0.15, Edge = 0.6, EdgeCol = 4 })
-	add("Dragon", { Color = C(36, 70, 48), Material = "Metal", Reflectance = 0.5, GlossStyle = 14, Sky = 13, Glow = 1.2, GlowColor = C(255, 110, 40), Var = 0.25,
-		Fx = { "embers", "smoke" }, FireSize = 4, Pulse = { 0.5, "Fire" }, SmokeCol = 2 })
-	add("CrystalCave", { Color = C(140, 90, 230), Material = "Glass", Reflectance = 0.7, Transparency = 0.2, GlossStyle = 20, Sky = 11, Glow = 1.4, GlowColor = C(190, 140, 255),
-		Sparkle = { 36, 0.35 }, Sheen = 0.5, SheenCol = 8, Edge = 0.7, EdgeCol = 4 })
-	add("Phoenix", { Color = C(255, 120, 30), Material = "Neon", Glow = 2.6, Range = 18, Grad = { a = C(255, 60, 20), c = C(255, 160, 30), b = C(255, 240, 120), axis = "Y", flow = 0.25 },
-		Fx = { "fire", "embers" }, FireSize = 7, Pulse = { 0.9, "Fire" }, Sparkle = { 20, 0.3 } })
-	add("Unicorn", { Color = C(255, 220, 245), Material = "SmoothPlastic", Reflectance = 0.7, GlossStyle = 15, Glow = 0.6, GlowColor = C(255, 210, 245), Sheen = 0.5, SheenCol = 3, Edge = 0.4, EdgeCol = 6,
-		Grad = { a = C(255, 190, 230), c = C(200, 200, 255), b = C(190, 255, 235), axis = "X", flow = 0.06 }, Sparkle = { 34, 0.3 } })
-	add("Celestial", { Color = C(245, 240, 225), Material = "Marble", Reflectance = 0.5, GlossStyle = 16, Sky = 8, Glow = 1.6, GlowColor = C(255, 235, 170), Fx = { "halo", "stardust" },
-		Pulse = { 0.3, "Breath" }, Sheen = 0.4, SheenCol = 2, Edge = 0.5, EdgeCol = 2 })
-	add("Meadow", { Color = C(110, 190, 80), Material = "Grass", Sky = 1, Var = 0.2, Fx = { "leaves" }, FxTint = C(120, 210, 80), FxMul = 0.7 })
-	add("Autumn", { Color = C(235, 130, 40), Material = "Wood", Var = 0.3, Sky = 2, Grad = { a = C(255, 200, 60), c = C(235, 110, 30), b = C(160, 50, 25), axis = "Y" }, Fx = { "leaves" } })
-	add("MossyRuins", { Color = C(110, 130, 100), Material = "Cobblestone", Wk = { 3, 0.8 }, Var = 0.35, Fx = { "mist" }, FxTint = C(200, 230, 200), FxMul = 0.7 })
-	add("Desert", { Color = C(222, 184, 120), Material = "Sand", Sky = 10, Wk = { 6, 0.5 }, Fx = { "mist" }, FxTint = C(235, 205, 150), FxMul = 0.5 })
-	add("Rainforest", { Color = C(50, 140, 70), Material = "LeafyGrass", Reflectance = 0.1, GlossStyle = 5, Sky = 9, Glow = 0.5, GlowColor = C(150, 255, 170), Fx = { "droplets", "mist" }, FxTint = C(190, 255, 200) })
-	add("Volcano", { Color = C(50, 40, 40), Material = "Basalt", Grad = { a = C(40, 30, 30), c = C(160, 50, 20), b = C(255, 110, 20), axis = "Y" }, Glow = 2, GlowColor = C(255, 110, 30),
-		Fx = { "fire", "embers", "smoke" }, FireSize = 4, Pulse = { 0.6, "Fire" }, Wk = { 10, 0.4 }, SmokeCol = 2 })
-	add("Campfire", { Color = C(90, 60, 40), Material = "Wood", Glow = 2.4, Range = 18, GlowColor = C(255, 150, 60), GCol2 = C(255, 200, 90), GMode = "Blend", GSpeed = 0.5, Pulse = { 1.4, "Fire" },
-		Fx = { "fire", "embers", "smoke" }, FireSize = 5, Wk = { 5, 0.5 } })
-	add("Torch", { Color = C(110, 70, 45), Material = "Wood", Glow = 2.2, GlowColor = C(255, 160, 60), Pulse = { 1.2, "Flicker" }, Fx = { "fire" }, FireSize = 4 })
-	add("Sun", { Color = C(255, 220, 90), Material = "Neon", Glow = 3.2, Range = 24, GlowColor = C(255, 230, 140), Pulse = { 0.25, "Breath" }, Fx = { "halo" }, Sparkle = { 40, 0.4 } })
-	add("Thunder", { Color = C(170, 200, 255), Material = "Neon", Glow = 3.5, Range = 26, GlowColor = C(190, 210, 255), Pulse = { 1.1, "Lightning", true }, Fx = { "electric" }, Sparkle = { 30, 0.3 }, OutlineCol = C(200, 220, 255) })
-	add("Furnace", { Color = C(120, 70, 50), Material = "Metal", Reflectance = 0.2, Wk = { 5, 0.6 }, Grad = { a = C(60, 40, 40), b = C(255, 100, 30), axis = "Y" }, Glow = 2.6, GlowColor = C(255, 120, 40),
-		Pulse = { 0.7, "Fire", true }, Fx = { "embers" } })
-	add("NeonTube", { Color = C(255, 60, 190), Material = "Neon", Glow = 3, Range = 16, GlowColor = C(255, 80, 200), Pulse = { 0.9, "Neon" }, OutlineCol = C(255, 120, 220), OFill = 0.35, Fx = { "halo" } })
-	add("DeepSea", { Color = C(10, 90, 150), Material = "Glass", Transparency = 0.25, Reflectance = 0.6, GlossStyle = 10, Sky = 12, Glow = 1, GlowColor = C(80, 220, 255),
-		Grad = { a = C(5, 20, 70), c = C(10, 90, 150), b = C(60, 210, 230), axis = "Y", flow = 0.08 }, Pulse = { 0.3, "Drift" }, Fx = { "bubbles", "droplets" } })
-	add("GlacierBlue", { Color = C(170, 225, 245), Material = "Glacier", Reflectance = 0.5, GlossStyle = 3, Sky = 14, Wk = { 8, 0.6 }, Glow = 0.8, GlowColor = C(200, 240, 255), Fx = { "snow", "mist" } })
-	add("RainyDay", { Color = C(70, 86, 104), Material = "Slate", Reflectance = 0.55, GlossStyle = 5, Sky = 8, Fx = { "rain", "mist" }, FxTint = C(170, 200, 230) })
-	add("Coral", { Color = C(255, 140, 120), Material = "SmoothPlastic", Reflectance = 0.4, GlossStyle = 6, Sky = 12, Grad = { a = C(255, 120, 140), c = C(255, 170, 90), b = C(255, 230, 150), axis = "X" },
-		Fx = { "bubbles" }, Sparkle = { 16, 0.25 }, Glow = 0.5, GlowColor = C(255, 170, 140) })
-	add("Waterfall", { Color = C(170, 225, 255), Material = "Glass", Transparency = 0.15, Reflectance = 0.6, GlossStyle = 10, Grad = { a = C(255, 255, 255), c = C(170, 225, 255), b = C(60, 150, 220), axis = "Y", flow = 0.35 },
-		Fx = { "mist", "droplets" } })
-	add("DigitalRain", { Color = C(6, 20, 10), Material = "Metal", Reflectance = 0.4, GlossStyle = 4, Glow = 2, GlowColor = C(60, 255, 120), Pulse = { 2.5, "Glitch" }, Fx = { "rain" }, FxTint = C(60, 255, 120), OutlineCol = C(60, 255, 120) })
-	add("Spaceship", { Color = C(150, 165, 185), Material = "Metal", Reflectance = 0.6, GlossStyle = 4, Sky = 11, Glow = 1.4, GlowColor = C(110, 190, 255), OutlineCol = C(110, 190, 255), OFill = 0.1, Sheen = 0.35, Edge = 0.6, EdgeCol = 3, Pulse = { 0.4, "Sine" } })
-	add("PlasmaBall", { Color = C(130, 60, 230), Material = "Neon", Glow = 3, Range = 20, GlowColor = C(170, 110, 255), GCol2 = C(90, 200, 255), GMode = "Blend", GSpeed = 0.6, Pulse = { 1.6, "Neon" }, Fx = { "electric" } })
-	add("LaserRed", { Color = C(255, 30, 40), Material = "Neon", Glow = 3, Range = 16, GlowColor = C(255, 50, 50), Pulse = { 2, "Strobe" }, Fx = { "halo" } })
-	add("Stealth", { Color = C(18, 20, 24), Material = "SmoothPlastic", Reflectance = 0.2, GlossStyle = 2, Edge = 0.8, Glow = 0.5, GlowColor = C(0, 255, 200), Night = true, Pulse = { 0.2, "Drift" }, OutlineCol = C(0, 255, 200) })
-	add("Android", { Color = C(240, 244, 248), Material = "CeramicTiles", Reflectance = 0.4, GlossStyle = 7, Glow = 1.2, GlowColor = C(0, 230, 255), OutlineCol = C(0, 230, 255), OFill = 0.08, Pulse = { 0.6, "Beat" }, Edge = 0.5, EdgeCol = 3 })
-	add("Bubblegum", { Color = C(255, 120, 190), Material = "SmoothPlastic", Reflectance = 0.85, GlossStyle = 1, Grad = { a = C(255, 110, 190), b = C(255, 200, 230), axis = "Y" }, Sparkle = { 20, 0.3 }, Fx = { "bubbles" }, FxTint = C(255, 170, 220) })
-	add("RainbowPop", { Color = C(255, 150, 200), Material = "SmoothPlastic", Reflectance = 0.8, GlossStyle = 1, Rainbow = { 0.18, 0.85, 0.6 }, Fx = { "confetti" }, Sparkle = { 30, 0.3 } })
-	add("LemonSoda", { Color = C(255, 240, 90), Material = "SmoothPlastic", Transparency = 0.3, Reflectance = 0.5, GlossStyle = 5, Glow = 0.6, GlowColor = C(255, 245, 120), Fx = { "bubbles" }, FxTint = C(255, 250, 150) })
-	add("PuruJelly", { Color = C(255, 100, 170), Material = "SmoothPlastic", Transparency = 0.3, Reflectance = 0.6, GlossStyle = 12, Glow = 0.8, GlowColor = C(255, 120, 190), Pulse = { 0.9, "Wobble", true, 0.5 }, Sparkle = { 10, 0.25 } })
-	add("CottonCandy", { Color = C(255, 190, 230), Material = "Fabric", Reflectance = 0.1, Grad = { a = C(255, 170, 220), c = C(255, 255, 255), b = C(150, 200, 255), axis = "X", flow = 0.08 }, Fx = { "mist" }, FxTint = C(255, 200, 240), Sparkle = { 18, 0.3 } })
-	add("Party", { Color = C(255, 90, 200), Material = "SmoothPlastic", Reflectance = 0.6, GlossStyle = 1, Glow = 2.6, GlowColor = C(255, 90, 200), GMode = "Hue", GSpeed = 0.8, Pulse = { 2, "Beat", true, 0.6 }, Fx = { "confetti" }, Sparkle = { 40, 0.35 } })
-	add("GoldKing", { Color = C(255, 200, 60), Material = "Metal", Reflectance = 0.95, GlossStyle = 11, Glow = 0.6, GlowColor = C(255, 210, 100), Sheen = 0.5, SheenCol = 2, Edge = 0.7, EdgeCol = 2, Sparkle = { 20, 0.3 } })
-	add("DiamondKing", { Color = C(225, 245, 255), Material = "Glass", Transparency = 0.15, Reflectance = 0.9, GlossStyle = 8, Sky = 14, Glow = 0.8, GlowColor = C(220, 240, 255), Sheen = 0.6, SheenCol = 3, Edge = 0.9, EdgeCol = 6, Sparkle = { 50, 0.35 } })
-	add("RubyRed", { Color = C(230, 20, 60), Material = "Glass", Transparency = 0.2, Reflectance = 0.6, GlossStyle = 8, Glow = 1.4, GlowColor = C(255, 40, 80), Sparkle = { 26, 0.3 }, Sheen = 0.4, SheenCol = 7, Edge = 0.6 })
-	add("EmeraldGreen", { Color = C(20, 190, 100), Material = "Glass", Transparency = 0.2, Reflectance = 0.6, GlossStyle = 8, Glow = 1.4, GlowColor = C(60, 255, 140), Sparkle = { 26, 0.3 }, Sheen = 0.4, SheenCol = 6, Edge = 0.6, EdgeCol = 5 })
-	add("PlatinumMirror", { Color = C(230, 234, 240), Material = "Foil", Reflectance = 1, GlossStyle = 13, Edge = 0.8, Sheen = 0.3, SheenCol = 4 })
-	add("BlackGold", { Color = C(40, 34, 20), Material = "Metal", Reflectance = 0.7, GlossStyle = 11, Grad = { a = C(15, 14, 18), c = C(60, 48, 20), b = C(255, 200, 60), axis = "X" }, Sheen = 0.5, SheenCol = 2, Edge = 0.8, EdgeCol = 2 })
-	add("Moonlight", { Color = C(190, 205, 235), Material = "SmoothPlastic", Reflectance = 0.5, GlossStyle = 6, Sky = 3, Glow = 1.3, GlowColor = C(190, 215, 255), Night = true, Fx = { "halo", "mist" }, FxTint = C(190, 210, 255), Pulse = { 0.2, "Breath" } })
-	add("Ghost2", { Color = C(225, 250, 240), Material = "ForceField", Transparency = 0.3, Glow = 1.4, GlowColor = C(160, 255, 210), Fx = { "mist", "firefly" }, FxTint = C(170, 255, 220), Pulse = { 0.35, "Drift" } })
-	add("DarkKnight", { Color = C(24, 26, 34), Material = "Metal", Reflectance = 0.6, GlossStyle = 4, Sky = 3, Glow = 1.2, GlowColor = C(150, 90, 255), OutlineCol = C(150, 90, 255), OFill = 0.1, Edge = 0.8, EdgeCol = 3 })
-	add("Haunted", { Color = C(60, 30, 80), Material = "Slate", Wk = { 10, 0.6 }, Var = 0.3, Glow = 1.5, GlowColor = C(120, 255, 120), Pulse = { 0.8, "Neon" }, Fx = { "mist", "firefly" }, FxTint = C(130, 255, 150) })
-	add("Shadow", { Color = C(12, 10, 16), Material = "SmoothPlastic", Reflectance = 0.3, GlossStyle = 11, Sky = 3, Glow = 1, GlowColor = C(255, 40, 80), Pulse = { 0.25, "Breath" }, Fx = { "mist" }, FxTint = C(90, 40, 110) })
-	add("Christmas", { Color = C(200, 30, 40), Material = "SmoothPlastic", Reflectance = 0.6, GlossStyle = 1, Grad = { a = C(200, 30, 40), c = C(255, 255, 255), b = C(30, 140, 70), axis = "X", stripes = 6 },
-		Glow = 1, GlowColor = C(255, 230, 170), Fx = { "snow" }, Sparkle = { 30, 0.3 } })
-	add("Halloween", { Color = C(255, 120, 20), Material = "SmoothPlastic", Reflectance = 0.3, Grad = { a = C(255, 120, 20), b = C(90, 30, 140), axis = "Y" }, Glow = 2, GlowColor = C(255, 130, 30),
-		Pulse = { 0.9, "Flicker" }, Fx = { "mist", "firefly" }, FxTint = C(255, 150, 50) })
-	add("Festival", { Color = C(210, 40, 40), Material = "Fabric", Glow = 2.2, GlowColor = C(255, 170, 80), Pulse = { 1, "Flicker" }, Sparkle = { 22, 0.3 }, Fx = { "embers" } })
-	add("NewYear", { Color = C(190, 20, 30), Material = "Metal", Reflectance = 0.5, GlossStyle = 11, Grad = { a = C(190, 20, 30), b = C(255, 200, 60), axis = "Y" }, Sheen = 0.4, SheenCol = 2, Fx = { "confetti" }, ConfCol = 2, Sparkle = { 30, 0.3 } })
-	add("Valentine", { Color = C(255, 100, 150), Material = "SmoothPlastic", Reflectance = 0.6, GlossStyle = 7, Glow = 1.4, GlowColor = C(255, 90, 150), Pulse = { 1.1, "Beat", true }, Sparkle = { 26, 0.3 }, Fx = { "sakura" }, FxTint = C(255, 120, 170) })
-
-	basic("Copper", "Metal", 200, 112, 72, 0.4)
-	basic("Bronze", "Metal", 176, 122, 62, 0.35)
-	basic("Steel", "Metal", 130, 140, 156, 0.45)
-	basic("Pearl", "SmoothPlastic", 246, 240, 236, 0.35)
-	basic("Emerald", "Glass", 30, 190, 110, 0.2, 0.3)
-	basic("Ruby", "Glass", 224, 30, 64, 0.2, 0.3)
-	basic("Sapphire", "Glass", 40, 80, 230, 0.2, 0.3)
-	basic("Amethyst", "Glass", 154, 72, 226, 0.2, 0.3)
-	basic("Topaz", "Glass", 255, 192, 52, 0.2, 0.3)
-	basic("Mint", "SmoothPlastic", 150, 240, 200, 0.1)
-	basic("Peach", "SmoothPlastic", 255, 190, 160, 0.1)
-	basic("Lavender", "SmoothPlastic", 190, 170, 240, 0.1)
-	basic("Cocoa", "SmoothPlastic", 110, 70, 50, 0.05)
-	basic("Midnight", "SmoothPlastic", 20, 24, 60, 0.2, 0, 0.3)
-	basic("Coral2", "SmoothPlastic", 255, 120, 120, 0.1)
-	basic("Lemon", "SmoothPlastic", 255, 236, 80, 0.1)
-	basic("SkyBlue", "SmoothPlastic", 130, 200, 255, 0.1)
-	basic("NeonPurple", "Neon", 170, 90, 255, 0, 0, 2)
-	basic("NeonOrange", "Neon", 255, 140, 40, 0, 0, 2)
-	basic("NeonRed", "Neon", 255, 50, 60, 0, 0, 2)
-	basic("NeonYellow", "Neon", 255, 240, 70, 0, 0, 2)
-	basic("NeonWhite", "Neon", 245, 250, 255, 0, 0, 1.8)
-	basic("Sunflower", "Neon", 255, 210, 40, 0, 0, 1.5)
-end
-
-local CollectionService = game:GetService("CollectionService")
-local RunService = game:GetService("RunService")
-local ANIM_TAG = "PalletStudioAnim"   -- 動きのある板に付ける目印 (この画面のアニメ担当が見つける)
-local GLOW_TAG = "PalletStudioGlow"   -- 発光(光)がある板に付ける目印 (速く動く板の光を、この画面で見守る担当が見つける)
-
-local orig = setmetatable({}, { __mode = "k" })
-local stateOf = setmetatable({}, { __mode = "k" })
-
-local TPL_NAME = "PalletStudioTemplate"
-local tplRef = nil   -- nil = まだ / false = 試したが出来なかった / 板 = 控えた見本
-local function stripClone(model)
-	local ok, c = pcall(function() return model:Clone() end)
-	if not ok or not c then return nil end
-	local drop = {}
-	for _, d in ipairs(c:GetDescendants()) do
-		if not (d:IsA("BasePart") or d:IsA("DataModelMesh") or d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Model") or d:IsA("Folder")) then
-			drop[#drop + 1] = d   -- スクリプト・音・ライト・粒・拘束・GUI など、見た目に関係ない物
-		end
-	end
-	for _, d in ipairs(drop) do pcall(function() d:Destroy() end) end
-	return c
-end
-local function captureTemplate(model)
-	if tplRef ~= nil then return end
-	tplRef = false   -- 失敗しても、試すのは1回だけ
-	pcall(function()
-		if model:GetAttribute("PS_Preview") == true then return end   -- プレビュー用の複製は見本にしない
-		local RS = game:GetService("ReplicatedStorage")
-		if RS:FindFirstChild(TPL_NAME) then return end
-		local c = stripClone(model)
-		if not c then return end
-		c.Name = TPL_NAME
-		if RunService:IsServer() then c.Parent = RS end
-		tplRef = c
-	end)
-end
-
-local function st(model)
-	local s = stateOf[model]
-	if not s then
-		s = {}
-		stateOf[model] = s
-		captureTemplate(model)   -- まだ何も変えていない今のうちに、元の姿を控える
-	end
-	return s
-end
-
-local function isNum(v)
-	return typeof(v) == "number" and v == v and v > -math.huge and v < math.huge
-end
-
-local function partsOf(model)
-	local parts = {}
-	for _, p in ipairs(model:GetChildren()) do
-		if p:IsA("BasePart") and p.Name ~= "Main" and p.Name ~= "SoundPart" then
-			parts[#parts + 1] = p
-		end
-	end
-	return parts
-end
-
-local function remember(p)
-	if not orig[p] then orig[p] = { p.Color, p.Material, p.Reflectance, p.Transparency, p.CastShadow } end
-	return orig[p]
-end
-
-local function glowHost(model)
-	return model:FindFirstChild("SoundPart") or model.PrimaryPart
-end
-
-local function setCol(p, c)
-	p.Color = c
-	p:SetAttribute("PS_Col", c)
-end
-
-local function lerpC(a, b, t)
-	return Color3.new(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t)
-end
-
-local WEATHER_KINDS = {
-	false,
-	{ Color3.fromRGB(160, 74, 30), 0.85, 0, 0.1 },     -- 2 さび
-	{ Color3.fromRGB(66, 112, 40), 0.8, -1, 0.08 },    -- 3 こけ (下ほど濃い)
-	{ Color3.fromRGB(246, 250, 255), 0.95, 1, 0 },     -- 4 雪 (上ほど濃い)
-	{ Color3.fromRGB(24, 18, 14), 0.9, 0, 0 },         -- 5 焦げ
-	{ Color3.fromRGB(200, 175, 130), 0.75, -1, 0.04 }, -- 6 砂ぼこり (下ほど濃い)
-	{ Color3.fromRGB(70, 160, 140), 0.8, 0, 0.05 },    -- 7 緑青 (銅のさび)
-	{ Color3.fromRGB(215, 235, 250), 0.85, 1, 0 },     -- 8 霜 (上ほど濃い)
-	{ Color3.fromRGB(92, 68, 46), 0.85, -1, 0.1 },     -- 9 泥はね (下ほど濃い)
-	{ Color3.fromRGB(34, 30, 28), 0.8, 1, 0.1 },       -- 10 すす (上ほど濃い)
-	{ Color3.fromRGB(200, 196, 190), 0.7, 0, 0 },      -- 11 色あせ
-	{ Color3.fromRGB(255, 215, 110), 0.6, 1, 0 },      -- 12 金粉 (上ほど濃い)
-}
-local WEATHER_N = #WEATHER_KINDS
-
-local function tint(s, i, c)
-	local amt, wt = s.variance or 0, s.weather or 0
-	if amt <= 0 and wt <= 0 then return c end
-	local h, sa, v = c:ToHSV()
-	if amt > 0 then
-		v = v + (((i * 37) % 17) / 16 - 0.5) * amt * 0.6
-	end
-	local wk = wt > 0 and WEATHER_KINDS[s.wkind or 1] or false
-	local d = 0.35 + 0.65 * (((i * 53 + 7) % 13) / 12)   -- 板ごとに汚れ方を変える
-	if wt > 0 and not wk then
-		v = v * (1 - 0.5 * wt * d)
-		sa = sa * (1 - 0.4 * wt * d)
-	end
-	local out = Color3.fromHSV(h, math.clamp(sa, 0, 1), math.clamp(v, 0, 1))
-	if wk then   -- さび / こけ / 雪 / 焦げ: 色を目的の色へ近づける (板ごとにムラ。高さに応じて濃さも変わる)
-		local hw = s.wh and s.wh[i] or 0.5
-		local hk = (wk[3] == 0) and 1 or (wk[3] > 0 and (0.2 + 0.8 * hw) or (0.2 + 0.8 * (1 - hw)))
-		out = lerpC(out, wk[1], math.clamp(wt * d * wk[2] * hk, 0, 1))
-		if wk[4] > 0 then
-			local k = 1 - wk[4] * wt * d
-			out = Color3.new(out.R * k, out.G * k, out.B * k)
-		end
-	end
-	return out
-end
-
-local function paint(model, parts, c)
-	local s = st(model)
-	s.base = c
-	local two = s.two
-	for i, p in ipairs(parts) do
-		remember(p)
-		local cc = c
-		if two and two.col and two.set[p] then cc = two.col end
-		setCol(p, tint(s, i, cc))
-	end
-end
-
-local ANIM_ATTRS = { "PS_Rb", "PS_RbSpeed", "PS_RbSat", "PS_RbSpread", "PS_Pulse", "PS_PulseStyle", "PS_PulseBody", "PS_Flow",
-	"PS_GA", "PS_GB", "PS_GC", "PS_GRev", "PS_GMid", "PS_GStripes", "PS_GlowB", "PS_GlowCol",
-	"PS_PulseDepth", "PS_PulseWave", "PS_GMode", "PS_GlowCol2", "PS_GlowCol3", "PS_GSpeed", "PS_Night", "PS_Sheen", "PS_FId" }
-local function syncAnim(model)
-	local s = st(model)
-	local g = s.grad
-	local flow = g and (g.flow or 0) or 0
-	local gm = s.gmode or "Solid"
-	local on = (s.rainbow == true) or (s.pulse or 0) > 0 or flow > 0 or (s.sheen or 0) > 0 or s.night == true
-		or (gm ~= "Solid" and (s.glowB or 0) > 0)
-	model:SetAttribute("PS_Rb", s.rainbow == true)
-	model:SetAttribute("PS_RbSpeed", s.rbSpeed or 0.15)
-	model:SetAttribute("PS_RbSat", s.rbSat or 0.85)
-	model:SetAttribute("PS_RbSpread", s.rbSpread or 0)
-	model:SetAttribute("PS_Pulse", s.pulse or 0)
-	model:SetAttribute("PS_PulseStyle", s.pulseStyle or "Sine")
-	model:SetAttribute("PS_PulseBody", s.pulseBody == true)
-	model:SetAttribute("PS_Flow", flow)
-	model:SetAttribute("PS_GA", g and g.a or nil)
-	model:SetAttribute("PS_GB", g and g.b or nil)
-	model:SetAttribute("PS_GC", g and g.c or nil)
-	model:SetAttribute("PS_GRev", g and g.rev or nil)
-	model:SetAttribute("PS_GMid", g and g.mid or nil)
-	model:SetAttribute("PS_GStripes", g and g.stripes or nil)
-	model:SetAttribute("PS_FId", (g and flow > 0) and g.id or nil)   -- 流れの色の「識別番号」(変わったら、各自の画面が色の表を作り直す)
-	model:SetAttribute("PS_PulseDepth", s.pdepth or 1)
-	model:SetAttribute("PS_PulseWave", s.pwave or 0)
-	model:SetAttribute("PS_GMode", gm)
-	model:SetAttribute("PS_GlowCol2", s.gcol2)
-	model:SetAttribute("PS_GlowCol3", s.gcol3)
-	model:SetAttribute("PS_GSpeed", s.gspeed or 0.3)
-	model:SetAttribute("PS_Night", s.night == true)
-	model:SetAttribute("PS_Sheen", s.sheen or 0)
-	if on then
-		CollectionService:AddTag(model, ANIM_TAG)
-	else
-		CollectionService:RemoveTag(model, ANIM_TAG)
-	end
-end
-
-local LIGHT_CLASS = { Point = "PointLight", Down = "SpotLight", Up = "SpotLight" }
-local function setGlow(model, color, brightness, range)
-	local h = glowHost(model)
-	if not h then return end
-	local s = st(model)
-	local l = h:FindFirstChild("SkinGlow")
-	if brightness <= 0 then
-		s.glowB = 0
-		model:SetAttribute("PS_GlowB", 0)
-		if l then l:Destroy() end
-		CollectionService:RemoveTag(model, GLOW_TAG)
-		syncAnim(model)   -- 光の色の動き / 夜だけ光る は、光がある間だけ動かす
-		return
-	end
-	s.glowB = brightness
-	local shape = s.lightShape or "Point"
-	local cls = LIGHT_CLASS[shape]
-	if l and l.ClassName ~= cls then
-		l:Destroy()
-		l = nil
-	end
-	if not l then
-		l = Instance.new(cls)
-		l.Name = "SkinGlow"
-		l.Shadows = false
-		l.Parent = h
-	end
-	pcall(function() l.Shadows = (s.lshadow == true) end)   -- 光が影を作る (重いので、初期はOFF)
-	if cls == "SpotLight" then
-		l.Face = (shape == "Up") and Enum.NormalId.Top or Enum.NormalId.Bottom
-		l.Angle = s.spot or 120
-	end
-	l.Color = color
-	l.Brightness = brightness
-	l.Range = range or l.Range
-	model:SetAttribute("PS_GlowB", brightness)
-	model:SetAttribute("PS_GlowCol", color)
-	CollectionService:AddTag(model, GLOW_TAG)   -- 速く動かした時の光のおくれを、各自の画面で見守る目印
-	syncAnim(model)
-end
-
-local function setOutline(model, on, color)
-	local o = model:FindFirstChild("SkinOutline")
-	if not on then
-		if o then o:Destroy() end
-		return
-	end
-	if not o then
-		o = Instance.new("Highlight")
-		o.Name = "SkinOutline"
-		o.FillTransparency = 1
-		o.OutlineColor = Color3.fromRGB(56, 189, 248)
-		o.OutlineTransparency = 0
-		o.Parent = model
-	end
-	if color then o.OutlineColor = color end
-	pcall(function() o.DepthMode = st(model).othru and Enum.HighlightDepthMode.AlwaysOnTop or Enum.HighlightDepthMode.Occluded end)   -- 壁の向こうでも見える縁取り
-	local f = st(model).ofill or 0   -- 縁取りの内側を光らせる量 (オーラ)
-	o.FillColor = o.OutlineColor
-	o.FillTransparency = f > 0 and (1 - 0.7 * f) or 1
-end
-
-local function setTexture(parts, show)
-	for _, p in ipairs(parts) do
-		local o = remember(p)
-		if not show then
-			if p:IsA("MeshPart") and p.TextureID ~= "" then
-				o.tex = o.tex or p.TextureID
-				p.TextureID = ""
-			end
-			for _, c in ipairs(p:GetChildren()) do
-				if c:IsA("SurfaceAppearance") or c:IsA("Texture") or c:IsA("Decal") then
-					o.hold = o.hold or {}
-					o.hold[#o.hold + 1] = c
-					c.Parent = nil
-				end
-			end
-		else
-			if o.tex then p.TextureID = o.tex o.tex = nil end
-			if o.hold then
-				for _, c in ipairs(o.hold) do c.Parent = p end
-				o.hold = nil
-			end
-		end
-	end
-end
-
-local function twoOff(model, parts, recolor)
-	local s = st(model)
-	local two = s.two
-	if not two then return end
-	s.two = nil
-	local back = {}
-	for i, p in ipairs(parts) do
-		if two.set[p] then
-			local pm = two.prev[p]
-			if pm then p.Material = pm end
-			back[#back + 1] = p
-			if recolor then
-				local c = s.base or (orig[p] and orig[p][1])
-				if c then setCol(p, tint(s, i, c)) end
-			end
-		end
-	end
-	if s.texUser ~= false then setTexture(back, true) end   -- 板全体の木目を外していなければ、この部分の木目も戻す
-end
-
-local SK = {}
-SK.stripClone = stripClone   -- (a2_base) 見た目に関係ない物を外した複製
-function SK.template()       -- 控えておいた「元の姿」の板 (無ければ nil)
-	if tplRef then return tplRef end
-	local ok, t = pcall(function() return game:GetService("ReplicatedStorage"):FindFirstChild(TPL_NAME) end)
-	return ok and t or nil
-end
-function SK.capture(model)
-	if SK.template() then return SK.template() end
-	if typeof(model) == "Instance" and model.Parent and stateOf[model] == nil then captureTemplate(model) end
-	return SK.template()
-end
-do
-	local AXIS = { X = 1, Y = 2, Z = 3 }
-	local function comp(v, ax) return ax == 1 and v.X or (ax == 2 and v.Y or v.Z) end
-	local function mix(a, b, t)   -- 暗く沈まないよう、光の強さ(リニア)の空間で混ぜる
-		local function m(x, y) return (x ^ 2.2 * (1 - t) + y ^ 2.2 * t) ^ (1 / 2.2) end
-		return Color3.new(m(a.R, b.R), m(a.G, b.G), m(a.B, b.B))
-	end
-	local function gradAt(cfg, t)
-		t = math.clamp(t, 0, 1)
-		if cfg.rev then t = 1 - t end
-		if cfg.stripes > 1 then
-			local k = math.min(math.floor(t * cfg.stripes), cfg.stripes - 1)
-			if cfg.c then
-				local m = k % 3
-				return (m == 0 and cfg.a) or (m == 1 and cfg.c) or cfg.b
-			end
-			return (k % 2 == 0) and cfg.a or cfg.b
-		end
-		if cfg.c then
-			if t <= cfg.mid then return mix(cfg.a, cfg.c, t / cfg.mid) end
-			return mix(cfg.c, cfg.b, (t - cfg.mid) / (1 - cfg.mid))
-		end
-		return mix(cfg.a, cfg.b, t ^ (math.log(0.5) / math.log(cfg.mid)))   -- mid の位置でちょうど半分の色になる
-	end
-	SK.gradAt = gradAt
-
-	local function ease(x) return x * x * (3 - 2 * x) end
-	local function cycAt(cfg, x)
-		x = x % 1
-		if cfg.rev then x = 1 - x end
-		local a, b, c = cfg.a, cfg.b, cfg.c
-		if c then
-			local pc, pb = cfg.mid * (2 / 3), 2 / 3   -- C の位置は「中間の位置」で動く
-			if x < pc then return mix(a, c, ease(x / pc)) end
-			if x < pb then return mix(c, b, ease((x - pc) / (pb - pc))) end
-			return mix(b, a, ease((x - pb) / (1 - pb)))
-		end
-		local pb = cfg.mid
-		if x < pb then return mix(a, b, ease(x / pb)) end
-		return mix(b, a, ease((x - pb) / (1 - pb)))
-	end
-	SK.cycAt = cycAt
-	local LUTN = 256
-	function SK.cycLUT(cfg)
-		local lut = {}
-		for i = 0, LUTN - 1 do lut[i + 1] = cycAt(cfg, i / LUTN) end
-		lut[LUTN + 1] = lut[1]
-		lut[LUTN + 2] = lut[1]   -- (x が -1e-17 のような時、x % 1 が 1.0 ちょうどになることがあるので、もう1つ余分に)
-		local kn
-		if cfg.c then
-			kn = { { 0, cfg.a }, { cfg.mid * (2 / 3), cfg.c }, { 2 / 3, cfg.b } }
-		else
-			kn = { { 0, cfg.a }, { cfg.mid, cfg.b } }
-		end
-		if cfg.rev then
-			for _, k in ipairs(kn) do k[1] = (1 - k[1]) % 1 end
-		end
-		lut.knots = kn
-		return lut
-	end
-	function SK.lutAt(lut, x)
-		local f = (x % 1) * LUTN
-		if f ~= f then f = 0 end
-		local i = math.floor(f)
-		local k = f - i
-		local c1, c2 = lut[i + 1], lut[i + 2]
-		return Color3.new(c1.R + (c2.R - c1.R) * k, c1.G + (c2.G - c1.G) * k, c1.B + (c2.B - c1.B) * k)
-	end
-	function SK.flowKeys(ts)
-		return math.clamp(math.ceil(math.abs(ts) * 12) + 4, 5, 14)
-	end
-	function SK.flowVec(ang)
-		local r = math.rad(ang or 0)
-		return Vector3.new(math.cos(r), 0, math.sin(r))
-	end
-	local atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
-
-	function SK.flowCol(cfg, lut, x)
-		if cfg.stripes > 1 then
-			x = x % 1
-			if cfg.rev then x = 1 - x end
-			local k = math.min(math.floor(x * cfg.stripes), cfg.stripes - 1)
-			if cfg.c then
-				local m = k % 3
-				return (m == 0 and cfg.a) or (m == 1 and cfg.c) or cfg.b
-			end
-			return (k % 2 == 0) and cfg.a or cfg.b
-		end
-		if lut then return SK.lutAt(lut, x) end
-		return cycAt(cfg, x)
-	end
-	local KU, KC = {}, {}   -- 作業用: 点の位置 / 色 (cnt 個だけ有効)
-	function SK.flowSeq(cfg, lut, tc, ts, phase)
-		if ts < 0.004 then
-			return ColorSequence.new(SK.flowCol(cfg, lut, tc - phase))
-		end
-		local keys = {}
-		if cfg.stripes > 1 then
-			local n = cfg.stripes
-			local x0, x1 = tc - 0.5 * ts - phase, tc + 0.5 * ts - phase
-			keys[1] = ColorSequenceKeypoint.new(0, SK.flowCol(cfg, lut, x0 + 1e-5))
-			for m = math.ceil(x0 * n), math.floor(x1 * n) do
-				local u = (m / n - x0) / ts
-				if u > 0.004 and u < 0.996 and #keys < 18 then
-					keys[#keys + 1] = ColorSequenceKeypoint.new(u - 0.002, SK.flowCol(cfg, lut, m / n - 1e-5))
-					keys[#keys + 1] = ColorSequenceKeypoint.new(u + 0.002, SK.flowCol(cfg, lut, m / n + 1e-5))
-				end
-			end
-			keys[#keys + 1] = ColorSequenceKeypoint.new(1, SK.flowCol(cfg, lut, x1 - 1e-5))
-		else
-			local n = SK.flowKeys(ts)
-			local x0 = tc - 0.5 * ts - phase   -- 面の左(上)はしの、パレット上の位置
-			local cnt = 0                      -- (色の変わり目は、色が分かっているのでそのまま入れる)
-			local kn = lut and lut.knots
-			if kn then
-				for q = 1, #kn do
-					local k = kn[q]
-					for j = math.floor(x0 - k[1]), math.ceil(x0 + ts - k[1]) do
-						local u = (k[1] + j - x0) / ts
-						if u > 0.003 and u < 0.997 then
-							cnt = cnt + 1
-							KU[cnt], KC[cnt] = u, k[2]
-						end
-					end
-				end
-			end
-			local nk = cnt
-			KU[cnt + 1], KC[cnt + 1] = 0, SK.flowCol(cfg, lut, x0)
-			KU[cnt + 2], KC[cnt + 2] = 1, SK.flowCol(cfg, lut, x0 + ts)
-			cnt = cnt + 2
-			for i = 1, n - 2 do
-				local u = i / (n - 1)
-				local near = false
-				for q = 1, nk do
-					if math.abs(KU[q] - u) < 0.012 then near = true break end
-				end
-				if not near then
-					cnt = cnt + 1
-					KU[cnt], KC[cnt] = u, SK.flowCol(cfg, lut, x0 + u * ts)
-				end
-			end
-			for i = 2, cnt do
-				local u, c = KU[i], KC[i]
-				local j = i - 1
-				while j >= 1 and KU[j] > u do
-					KU[j + 1], KC[j + 1] = KU[j], KC[j]
-					j = j - 1
-				end
-				KU[j + 1], KC[j + 1] = u, c
-			end
-			local last = -1
-			for i = 1, cnt do
-				if KU[i] > last + 1e-4 and #keys < 20 then
-					keys[#keys + 1] = ColorSequenceKeypoint.new(KU[i], KC[i])
-					last = KU[i]
-				end
-			end
-			if keys[#keys].Time < 1 then keys[#keys] = ColorSequenceKeypoint.new(1, keys[#keys].Value) end
-		end
-		return ColorSequence.new(keys)
-	end
-	local function pickFlowAngle()
-		if math.random() < 0.7 then
-			return (45 + 90 * math.random(0, 3) + math.random(-26, 26)) % 360
-		end
-		return math.random() * 360
-	end
-	SK.pickFlowAngle = pickFlowAngle
-	function SK.flowPhase(speed)
-		local ok, t = pcall(function() return workspace:GetServerTimeNow() end)
-		if not ok or type(t) ~= "number" then t = os.clock() end
-		return (t * speed) % 1
-	end
-
-	local FACES = {
-		{ "Front", Vector3.new(-1, 0, 0), Vector3.new(0, 1, 0) },
-		{ "Back", Vector3.new(1, 0, 0), Vector3.new(0, 1, 0) },
-		{ "Left", Vector3.new(0, 0, 1), Vector3.new(0, 1, 0) },
-		{ "Right", Vector3.new(0, 0, -1), Vector3.new(0, 1, 0) },
-		{ "Top", Vector3.new(0, 0, -1), Vector3.new(-1, 0, 0) },
-	}
-	local FORDER = { FACES[5], FACES[1], FACES[2], FACES[3], FACES[4] }
-	SK.FACES = FACES   -- (プレビューが、面の向きを同じ決まりで読むため)
-
-	local function axisInfo(model, parts, ax)
-		local pv = model:GetPivot()
-		local ex, lo, hi = {}, math.huge, -math.huge
-		for i, p in ipairs(parts) do
-			local rel = pv:ToObjectSpace(p.CFrame)
-			local sz = p.Size
-			local h = 0.5 * (math.abs(comp(rel.RightVector, ax)) * sz.X + math.abs(comp(rel.UpVector, ax)) * sz.Y + math.abs(comp(rel.LookVector, ax)) * sz.Z)
-			local c = comp(rel.Position, ax)
-			ex[i] = { rel = rel, c = c, h = h }
-			if c - h < lo then lo = c - h end
-			if c + h > hi then hi = c + h end
-		end
-		local span = hi - lo
-		for _, e in ipairs(ex) do
-			if span > 1e-3 then
-				e.ta, e.tb = (e.c - e.h - lo) / span, (e.c + e.h - lo) / span
-			else
-				e.ta, e.tb = 0.5, 0.5
-			end
-		end
-		return ex, span
-	end
-	local function faceWindow(e, f, ax, topFlip)
-		local fr, fu = f[2], f[3]
-		if f[1] == "Top" and topFlip then fr, fu = -fr, -fu end   -- 上面だけ向きが逆に見える時の保険
-		local dr = comp(e.rel:VectorToWorldSpace(fr), ax)
-		local du = comp(e.rel:VectorToWorldSpace(fu), ax)
-		if math.abs(dr) > 0.9 then
-			if dr > 0 then return e.ta, e.tb, false end
-			return e.tb, e.ta, false
-		elseif math.abs(du) > 0.9 then
-			if du > 0 then return e.tb, e.ta, true end
-			return e.ta, e.tb, true
-		end
-		return nil
-	end
-
-	local function dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
-	local function dirInfo(model, parts, D)
-		local pv = model:GetPivot()
-		local ex, lo, hi = {}, math.huge, -math.huge
-		for i, p in ipairs(parts) do
-			local rel = pv:ToObjectSpace(p.CFrame)
-			local sz = p.Size
-			local h = 0.5 * (math.abs(dot(D, rel.RightVector)) * sz.X + math.abs(dot(D, rel.UpVector)) * sz.Y + math.abs(dot(D, rel.LookVector)) * sz.Z)
-			local c = dot(D, rel.Position)
-			ex[i] = { rel = rel, c = c, h = h }
-			if c - h < lo then lo = c - h end
-			if c + h > hi then hi = c + h end
-		end
-		local span = hi - lo
-		for _, e in ipairs(ex) do
-			if span > 1e-3 then
-				e.ta, e.tb = (e.c - e.h - lo) / span, (e.c + e.h - lo) / span
-			else
-				e.ta, e.tb = 0.5, 0.5
-			end
-		end
-		return ex, span, lo
-	end
-	local function faceDir(e, f, p, D, span, lo, topFlip)
-		local fr, fu = f[2], f[3]
-		if f[1] == "Top" and topFlip then fr, fu = -fr, -fu end   -- 上面だけ向きが逆に見える時の保険 (axisInfo版と同じ)
-		local z = p.Size
-		local w = math.abs(fr.X) * z.X + math.abs(fr.Y) * z.Y + math.abs(fr.Z) * z.Z
-		local h = math.abs(fu.X) * z.X + math.abs(fu.Y) * z.Y + math.abs(fu.Z) * z.Z
-		local R = e.rel:VectorToWorldSpace(fr)
-		local U = e.rel:VectorToWorldSpace(fu)
-		local a, b = dot(D, R), dot(D, U)
-		local n = Vector3.new(fr.Y * fu.Z - fr.Z * fu.Y, fr.Z * fu.X - fr.X * fu.Z, fr.X * fu.Y - fr.Y * fu.X)
-		local half = 0.5 * (math.abs(n.X) * z.X + math.abs(n.Y) * z.Y + math.abs(n.Z) * z.Z)
-		local tc = (e.c + dot(D, e.rel:VectorToWorldSpace(n)) * half - lo) / span
-		local len = math.sqrt(a * a + b * b)
-		if len < 0.03 then return 0, tc, 0 end
-		local ang = math.deg(atan2(-b, a))   -- 画面は下が +y なので、上向き成分(b)は符号を反転
-		local rad = math.rad(ang)
-		local ext = w * math.abs(math.cos(rad)) + h * math.abs(math.sin(rad))
-		return ang, tc, len * ext / span
-	end
-
-	local GLOSS_STYLES = {
-		{ bands = { { 0.26, 0.10, 0.95 }, { 0.43, 0.03, 0.90 }, { 0.70, 0.17, 0.42 } }, sky = 0.38 },                                 -- 1 くっきり(鏡) ← 標準
-		{ bands = { { 0.30, 0.20, 0.60 }, { 0.62, 0.09, 0.32 } }, sky = 0.26 },                                                       -- 2 やわらか
-		{ bands = { { 0.18, 0.035, 0.90 }, { 0.24, 0.014, 0.95 }, { 0.60, 0.05, 0.55 }, { 0.66, 0.02, 0.6 } }, sky = 0.2 },            -- 3 ガラス
-		{ bands = { { 0.10, 0.11, 0.55 }, { 0.30, 0.11, 0.55 }, { 0.50, 0.11, 0.55 }, { 0.70, 0.11, 0.55 }, { 0.90, 0.11, 0.55 } }, sky = 0.28 }, -- 4 メタル
-		{ bands = { { 0.16, 0.05, 0.92 }, { 0.30, 0.025, 0.8 }, { 0.50, 0.07, 0.72 }, { 0.72, 0.03, 0.88 }, { 0.88, 0.05, 0.6 } }, sky = 0.5 },    -- 5 ウェット (濡れたように、小さな光がたくさん)
-		{ bands = { { 0.20, 0.17, 0.5 }, { 0.54, 0.2, 0.46 }, { 0.86, 0.15, 0.5 } }, sky = 0.3, irid = 1.7 },                                      -- 6 パール (虹色のやさしい光沢)
-		{ bands = { { 0.30, 0.012, 1 }, { 0.345, 0.05, 0.34 }, { 0.72, 0.015, 0.92 } }, sky = 0.12 },                                               -- 7 ニス (細くて鋭い光 + うすい映り込み)
-		{ bands = { { 0.14, 0.07, 0.95 }, { 0.32, 0.045, 0.7 }, { 0.5, 0.09, 0.95 }, { 0.68, 0.045, 0.7 }, { 0.86, 0.07, 0.95 } }, sky = 0.22, irid = 0.9 }, -- 8 ダイヤ (虹色にきらめく面)
-	}
-	for _, st_ in ipairs({
-		{ bands = { { 0.08, 0.04, 0.4 }, { 0.2, 0.04, 0.35 }, { 0.34, 0.04, 0.45 }, { 0.5, 0.04, 0.35 }, { 0.66, 0.04, 0.45 }, { 0.82, 0.04, 0.35 } }, sky = 0.2, thin = true },    -- 9 ブラッシュ (ヘアライン)
-		{ bands = { { 0.18, 0.12, 0.5 }, { 0.5, 0.2, 0.36 }, { 0.82, 0.12, 0.55 } }, sky = 0.58 },                                                                           -- 10 水面 (やわらかな波)
-		{ bands = { { 0.28, 0.02, 1 }, { 0.3, 0.2, 0.3 } }, sky = 0.15 },                                                                                                    -- 11 漆 (するどい1本 + 広いつや)
-		{ bands = { { 0.35, 0.3, 0.55 }, { 0.78, 0.14, 0.3 } }, sky = 0.36 },                                                                                                -- 12 琥珀 (あめ色の、とろんとしたツヤ)
-		{ bands = { { 0.2, 0.05, 1 }, { 0.8, 0.05, 1 } }, sky = 0.1 },                                                                                                       -- 13 蛍光灯 (2本の長い光)
-		{ bands = { { 0.07, 0.016, 0.9 }, { 0.2, 0.014, 0.8 }, { 0.36, 0.018, 0.95 }, { 0.52, 0.014, 0.75 }, { 0.68, 0.016, 0.9 }, { 0.86, 0.016, 0.85 } }, sky = 0.26, irid = 0.6, thin = true }, -- 14 スパークル (小さな光がちらばる)
-		{ bands = { { 0.2, 0.2, 0.55 }, { 0.62, 0.22, 0.5 } }, sky = 0.35, irid = 3.2 },                                                                                     -- 15 マジョーラ (角度で色がかわる)
-		{ bands = { { 0.5, 0.45, 0.4 } }, sky = 0.3 },                                                                                                                       -- 16 サテン (広くてやさしい光沢)
-		{ bands = { { 0.125, 0.07, 0.75 }, { 0.375, 0.07, 0.75 }, { 0.625, 0.07, 0.75 }, { 0.875, 0.07, 0.75 } }, sky = 0.2, thin = true },                                    -- 17 しま (はっきりした縞)
-		{ bands = { { 0.4, 0.018, 1 }, { 0.47, 0.018, 1 } }, sky = 0.18 },                                                                                                   -- 18 ダブルライン (細い2本)
-		{ bands = { { 0.5, 0.3, 0.9 } }, sky = 0.4 },                                                                                                                        -- 19 ドーム (まるいツヤ)
-		{ bands = { { 0.12, 0.012, 0.9 }, { 0.27, 0.01, 0.7 }, { 0.41, 0.013, 0.95 }, { 0.54, 0.01, 0.6 }, { 0.68, 0.012, 0.9 }, { 0.82, 0.01, 0.7 }, { 0.94, 0.013, 0.85 } }, sky = 0.3, irid = 0.3, thin = true }, -- 20 ひび氷
-	}) do
-		GLOSS_STYLES[#GLOSS_STYLES + 1] = st_
-	end
-	SK.GLOSS_STYLES = #GLOSS_STYLES
-	local SKIES = {
-		{ sky = Color3.fromRGB(205, 228, 255), hi = Color3.new(1, 1, 1), a = 1 },                 -- 1 昼の空
-		{ sky = Color3.fromRGB(255, 186, 140), hi = Color3.fromRGB(255, 236, 205), a = 1.15 },    -- 2 夕焼け
-		{ sky = Color3.fromRGB(70, 92, 196), hi = Color3.fromRGB(205, 220, 255), a = 1.3 },       -- 3 夜
-		{ sky = Color3.fromRGB(255, 96, 214), hi = Color3.fromRGB(255, 214, 250), a = 1.15 },     -- 4 ネオン
-		{ sky = Color3.fromRGB(86, 236, 192), hi = Color3.fromRGB(218, 255, 240), a = 1.15 },     -- 5 オーロラ
-		{ sky = Color3.new(1, 1, 1), hi = Color3.new(1, 1, 1), a = 0.7 },                         -- 6 スタジオ (白)
-	}
-	for _, sk_ in ipairs({
-		{ sky = Color3.fromRGB(250, 214, 190), hi = Color3.fromRGB(255, 245, 225), a = 1.05 },    -- 7 朝焼け
-		{ sky = Color3.fromRGB(190, 198, 210), hi = Color3.fromRGB(240, 244, 250), a = 0.85 },    -- 8 くもり
-		{ sky = Color3.fromRGB(120, 190, 130), hi = Color3.fromRGB(230, 255, 225), a = 1 },       -- 9 森
-		{ sky = Color3.fromRGB(255, 214, 140), hi = Color3.fromRGB(255, 246, 210), a = 1.1 },     -- 10 砂漠
-		{ sky = Color3.fromRGB(40, 30, 90), hi = Color3.fromRGB(200, 190, 255), a = 1.4 },        -- 11 宇宙
-		{ sky = Color3.fromRGB(80, 200, 230), hi = Color3.fromRGB(225, 250, 255), a = 1.1 },      -- 12 海
-		{ sky = Color3.fromRGB(255, 90, 40), hi = Color3.fromRGB(255, 200, 120), a = 1.2 },       -- 13 火山
-		{ sky = Color3.fromRGB(225, 240, 255), hi = Color3.fromRGB(255, 255, 255), a = 0.95 },    -- 14 雪原
-	}) do
-		SKIES[#SKIES + 1] = sk_
-	end
-	SK.SKIES = #SKIES
-	local function bandAlpha(bands, t)
-		local a = 0
-		for _, b in ipairs(bands) do
-			local d = math.abs(t - b[1]) / b[2]
-			if d < 1 then
-				local k = 1 - d
-				k = k * k * (3 - 2 * k)
-				a = 1 - (1 - a) * (1 - b[3] * k)
-			end
-		end
-		return a
-	end
-	local function glossK(v) return math.clamp((v - 0.12) / 0.88, 0, 1) ^ 0.85 end
-	SK.glossK = glossK
-
-	local function bandKeys(style, t0, t1)
-		local us = { 0, 1 }
-		if math.abs(t1 - t0) > 1e-6 then
-			for _, b in ipairs(style.bands) do
-				for _, d in ipairs(style.thin and { -1, 0, 1 } or { -1, -0.5, 0, 0.5, 1 }) do
-					local u = (b[1] + d * b[2] - t0) / (t1 - t0)
-					if u > 0.003 and u < 0.997 then us[#us + 1] = u end
-				end
-			end
-		end
-		table.sort(us)
-		local keys, last = {}, -1
-		for _, u in ipairs(us) do
-			if u > last + 1e-4 then
-				keys[#keys + 1] = u
-				last = u
-			end
-		end
-		while #keys > 20 do
-			local nk = {}
-			for i, u in ipairs(keys) do
-				if i == 1 or i == #keys or i % 2 == 1 then nk[#nk + 1] = u end
-			end
-			keys = nk
-		end
-		return keys
-	end
-
-	local function glossSeqs(style, k, t0, t1, top, env)
-		local sky, hi = env.sky, env.hi
-		local sa = math.min(0.95, style.sky * env.a * k * (top and 0.8 or 0.5))   -- 空の映り込みの濃さ (上の面は一様に少し濃く)
-		local cks, nks = {}, {}
-		for _, u in ipairs(bandKeys(style, t0, t1)) do
-			local tt = t0 + (t1 - t0) * u
-			local b = bandAlpha(style.bands, tt) * k   -- 光の帯の濃さ
-			local a = 1 - (1 - b) * (1 - sa)           -- 2つを重ねた全体の濃さ
-			local col = Color3.new(1, 1, 1)
-			if a > 1e-4 then
-				local wb, ws = b / a, (1 - b) * sa / a   -- 帯の色と空色の割合 (足すと1)
-				local hc = hi
-				if style.irid then
-					local ic = Color3.fromHSV((tt * style.irid) % 1, 0.5, 1)
-					hc = Color3.new((hi.R + ic.R) / 2, (hi.G + ic.G) / 2, (hi.B + ic.B) / 2)
-				end
-				col = Color3.new(wb * hc.R + ws * sky.R, wb * hc.G + ws * sky.G, wb * hc.B + ws * sky.B)
-			end
-			cks[#cks + 1] = ColorSequenceKeypoint.new(u, col)
-			nks[#nks + 1] = NumberSequenceKeypoint.new(u, 1 - a)
-		end
-		return ColorSequence.new(cks), NumberSequence.new(nks)
-	end
-
-	local SHEEN_TILT = 24
-	local SHEEN_HIDE = -1.3
-	SK.SHEEN_COLS = 8
-	local function sheenSeqs(id)
-		local nks = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.33, 1), NumberSequenceKeypoint.new(0.44, 0.55),
-			NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(0.56, 0.55), NumberSequenceKeypoint.new(0.67, 1),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		local cs
-		if id == 2 then
-			cs = ColorSequence.new(Color3.fromRGB(255, 224, 140))
-		elseif id == 3 then
-			cs = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 120, 220)),
-				ColorSequenceKeypoint.new(0.42, Color3.fromRGB(120, 205, 255)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
-				ColorSequenceKeypoint.new(0.58, Color3.fromRGB(255, 236, 120)), ColorSequenceKeypoint.new(0.67, Color3.fromRGB(150, 255, 170)),
-				ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
-			})
-		elseif id >= 4 and id <= 8 then   -- 4 青 / 5 ピンク / 6 緑 / 7 赤 / 8 紫
-			local sc = ({ Color3.fromRGB(150, 205, 255), Color3.fromRGB(255, 170, 215), Color3.fromRGB(160, 255, 190), Color3.fromRGB(255, 130, 130), Color3.fromRGB(205, 160, 255) })[id - 3]
-			cs = ColorSequence.new(sc)
-		else
-			cs = ColorSequence.new(Color3.new(1, 1, 1))
-		end
-		return cs, nks
-	end
-	local function edgeCol(a, b, c, d)
-		return ColorSequence.new({ ColorSequenceKeypoint.new(0, a), ColorSequenceKeypoint.new(0.4, b), ColorSequenceKeypoint.new(0.6, c), ColorSequenceKeypoint.new(1, d) })
-	end
-	local EDGE_COLS = {
-		edgeCol(Color3.new(1, 1, 1), Color3.fromRGB(236, 241, 255), Color3.fromRGB(150, 154, 170), Color3.fromRGB(34, 36, 48)),     -- 1 白 (ふつう)
-		edgeCol(Color3.fromRGB(255, 244, 190), Color3.fromRGB(255, 214, 110), Color3.fromRGB(176, 124, 40), Color3.fromRGB(50, 32, 8)),  -- 2 金
-		edgeCol(Color3.fromRGB(215, 240, 255), Color3.fromRGB(120, 190, 255), Color3.fromRGB(50, 100, 200), Color3.fromRGB(10, 20, 60)),  -- 3 青
-		edgeCol(Color3.fromRGB(255, 225, 240), Color3.fromRGB(255, 140, 200), Color3.fromRGB(190, 60, 130), Color3.fromRGB(50, 10, 40)),  -- 4 ピンク
-		edgeCol(Color3.fromRGB(225, 255, 235), Color3.fromRGB(110, 235, 160), Color3.fromRGB(40, 150, 90), Color3.fromRGB(8, 40, 24)),   -- 5 緑
-		ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 120)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 230, 110)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(110, 255, 170)),
-			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(110, 170, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 120, 255)),
-		}),                                                                                                                              -- 6 虹
-	}
-	SK.EDGE_COLS = #EDGE_COLS
-
-	local function buildSeq(cfg, t0, t1, tf)
-		local us = {}
-		if cfg.stripes > 1 then
-			us[#us + 1] = 0
-			for k = 1, cfg.stripes - 1 do
-				local u = (k / cfg.stripes - t0) / ((t1 - t0 == 0) and 1e-9 or (t1 - t0))
-				if u > 0.004 and u < 0.996 then
-					us[#us + 1] = u - 0.002
-					us[#us + 1] = u + 0.002
-				end
-			end
-			us[#us + 1] = 1
-			table.sort(us)
-		else
-			for i = 0, 10 do us[#us + 1] = i / 10 end
-			if cfg.c and t1 ~= t0 then   -- 3色の時は、真ん中の色の位置にも必ず点を置く (角が丸まらないように)
-				local tm = cfg.rev and (1 - cfg.mid) or cfg.mid
-				local um = (tm - t0) / (t1 - t0)
-				if um > 0.004 and um < 0.996 then us[#us + 1] = um end
-			end
-			table.sort(us)
-		end
-		local keys, last = {}, -1
-		for _, u in ipairs(us) do
-			if u > last + 1e-4 then
-				keys[#keys + 1] = ColorSequenceKeypoint.new(u, tf(gradAt(cfg, t0 + (t1 - t0) * u)))
-				last = u
-			end
-		end
-		return ColorSequence.new(keys)
-	end
-
-	local OVC = { budget = 0.004, maxJobs = 60, areaMin = 0.12, partMin = 0.01, maxFaces = 220, canvas = 128, maxSheen = 24, edgeMin = 20 }
-	SK.OVC = OVC
-	local OV = { list = {}, conn = nil }
-	local FSIG = setmetatable({}, { __mode = "k" })   -- 面ごとに「層の中身を、どの設定で作ったか」を覚える (同じなら書き換えない)
-
-	local function findFace(p, name)
-		local want = Enum.NormalId[name]
-		for _, c in ipairs(p:GetChildren()) do
-			if c.Name == "SkinFace" and c.Face == want then return c end
-		end
-		return nil
-	end
-	local FACE_BY = {}
-	for _, f in ipairs(FACES) do FACE_BY[f[1]] = f end
-	local function faceCanvas(p, name)
-		local f = FACE_BY[name]
-		local z, r, u = p.Size, f[2], f[3]
-		local w = math.abs(r.X) * z.X + math.abs(r.Y) * z.Y + math.abs(r.Z) * z.Z
-		local h = math.abs(u.X) * z.X + math.abs(u.Y) * z.Y + math.abs(u.Z) * z.Z
-		local m = math.max(w, h, 1e-3)
-		local c = OVC.canvas
-		return math.max(8, math.floor(c * w / m + 0.5)), math.max(8, math.floor(c * h / m + 0.5))
-	end
-	local function newFaceGui(name, cw, ch)
-		local sg = Instance.new("SurfaceGui")
-		sg.Name = "SkinFace"
-		sg.Face = Enum.NormalId[name]
-		sg.LightInfluence = 1
-		sg.AlwaysOnTop = false
-		pcall(function() sg.Active = false end)
-		pcall(function() sg.MaxDistance = 250 end)
-		pcall(function() sg.CanvasSize = Vector2.new(cw or OVC.canvas, ch or OVC.canvas) end)
-		return sg
-	end
-	local function makeLayer(name, z)
-		local f = Instance.new("Frame")
-		f.Name = name
-		f.Size = UDim2.fromScale(1, 1)
-		f.BackgroundColor3 = Color3.new(1, 1, 1)
-		f.BorderSizePixel = 0
-		f.ZIndex = z
-		local g = Instance.new("UIGradient")
-		g.Parent = f
-		return f, g
-	end
-
-	local WOOD_SEE = 0.55
-	local MAT_SEE = {   -- 素材 → 重ね貼りを透かす量 (模様がはっきりした素材ほど多め。つるつる・光る・透明系は 0)
-		Plastic = 0, SmoothPlastic = 0, Neon = 0, Glass = 0, ForceField = 0, Foil = 0.18, Metal = 0.28, Rubber = 0.2,
-		Wood = 0.44, WoodPlanks = 0.44, Marble = 0.4, Granite = 0.42, Slate = 0.4, Concrete = 0.38, Brick = 0.46, Cobblestone = 0.46,
-		Basalt = 0.42, Pebble = 0.42, Limestone = 0.4, Sandstone = 0.4, Plaster = 0.3, CeramicTiles = 0.36, Sand = 0.4, Mud = 0.4,
-		Snow = 0.3, Ice = 0.28, Glacier = 0.28, Fabric = 0.36, Carpet = 0.4, Leather = 0.38, Cardboard = 0.4, DiamondPlate = 0.46,
-		CorrodedMetal = 0.46, CrackedLava = 0.44, Grass = 0.4, Ground = 0.4, Rock = 0.42, Asphalt = 0.4, Pavement = 0.4, Salt = 0.34,
-		LeafyGrass = 0.4,
-	}
-	local MAT_SEE_DEFAULT = 0.3
-	local function effGTr(s, p)
-		local tr = p.Transparency
-		if s.texUser == true and tr < WOOD_SEE then tr = WOOD_SEE end
-		local sm = s.seeMat
-		if sm == true or (type(sm) == "table" and sm[p]) then   -- 素材を選んだ板(部品)だけ (何も選んでいない板は、今までどおり色がくっきり)
-			local ok, nm = pcall(function() return p.Material.Name end)
-			local see = MAT_SEE[ok and nm or ""]
-			if see == nil then see = MAT_SEE_DEFAULT end
-			if tr < see then tr = see end
-		end
-		return tr
-	end
-	local function effLI(p)
-		local ok, nm = pcall(function() return p.Material.Name end)
-		if ok and (nm == "Neon" or nm == "ForceField") then return 0 end
-		return 1
-	end
-
-	local function ovPlan(model, s, ov)
-		local parts = partsOf(model)
-		local plan = {}
-		local g = s.grad
-		if g and g.smooth then
-			if g.flow > 0 and g.ang then   -- 流れる時: 面ごとに「いまの色の並び」を作る。動かすのは各自の画面 (anim.lua) が、毎フレーム色の並びを書き換える
-				local D = SK.flowVec(g.ang)
-				local ex, span, lo = dirInfo(model, parts, D)
-				if span > 1e-3 then plan.g = { cfg = g, flow = true, D = D, ex = ex, span = span, lo = lo, lut = SK.cycLUT(g) } end
-			elseif g.flow <= 0 then
-				local ex, span = axisInfo(model, parts, AXIS[g.axis])
-				if span > 1e-3 then plan.g = { cfg = g, ax = AXIS[g.axis], ex = ex } end
-			end
-		end
-		local k = glossK(s.refl or 0)
-		if k > 0 then
-			local trMax = 0   -- 板が透けているほど、ツヤの帯も薄くする (透けた板に不透明な白い帯が浮かないように)
-			for _, p in ipairs(parts) do
-				if p.Transparency > trMax then trMax = p.Transparency end
-			end
-			local id = GLOSS_STYLES[s.glossStyle or 1] and (s.glossStyle or 1) or 1
-			local ax = AXIS[s.glossAxis or "X"] or 1
-			local ex = axisInfo(model, parts, ax)
-			local sid = SKIES[s.sky or 1] and (s.sky or 1) or 1
-			plan.gl = { k = k * (1 - 0.6 * trMax), id = id, style = GLOSS_STYLES[id], ax = ax, ex = ex, flip = (g and g.topFlip) == true, sky = sid, env = SKIES[sid] }
-		end
-		if (s.sheen or 0) > 0 then plan.sh = { col = math.clamp(math.floor(s.sheenCol or 1), 1, SK.SHEEN_COLS) } end    -- 光が走る帯
-		if (s.edge or 0) > 0 then plan.ed = { k = math.clamp(s.edge, 0, 1), col = math.clamp(math.floor(s.edgeCol or 1), 1, SK.EDGE_COLS) } end   -- 角のハイライト
-		local areas, amax = {}, 0
-		for i, p in ipairs(parts) do
-			local z = p.Size
-			local xy, zy, xz = z.X * z.Y, z.Z * z.Y, z.X * z.Z
-			areas[i] = { Front = xy, Back = xy, Left = zy, Right = zy, Top = xz, max = math.max(xy, zy, xz) }
-			if areas[i].max > amax then amax = areas[i].max end
-		end
-		local jobs, wanted, count, nSheen = {}, {}, 0, 0
-		if plan.g or plan.gl or plan.sh or plan.ed then
-			for _, f in ipairs(FORDER) do
-				for i, p in ipairs(parts) do
-					local a = areas[i]
-					if count < OVC.maxFaces and a.max >= OVC.partMin * amax and a[f[1]] >= OVC.areaMin * a.max then
-						local jg, jgl, jsh, jed
-						local cw, ch = faceCanvas(p, f[1])
-						if plan.g then
-							if plan.g.flow then
-								local ang, tc, ts = faceDir(plan.g.ex[i], f, p, plan.g.D, plan.g.span, plan.g.lo, plan.g.cfg.topFlip)
-								jg = { flow = true, ang = ang, tc = tc, ts = ts }
-							else
-								local t0, t1, vert = faceWindow(plan.g.ex[i], f, plan.g.ax, plan.g.cfg.topFlip)
-								if t0 then jg = { t0 = t0, t1 = t1, vert = vert } end
-							end
-						end
-						if plan.gl then
-							local e = plan.gl.ex[i]
-							local t0, t1, vert = faceWindow(e, f, plan.gl.ax, plan.gl.flip)
-							if not t0 then
-								t0 = (e.ta + e.tb) / 2   -- 軸に沿わない面は、一定の濃さ
-								t1, vert = t0, false
-							end
-							jgl = { t0 = t0, t1 = t1, vert = vert }
-						end
-						if plan.sh and f[1] == "Top" and nSheen < OVC.maxSheen and math.min(cw, ch) >= 8 then   -- 光が走るのは上の面だけ (動かす数を抑える)
-							jsh = true
-							nSheen = nSheen + 1
-						end
-						if plan.ed and cw >= OVC.edgeMin and ch >= OVC.edgeMin then jed = true end   -- 細すぎる面には線を引かない
-						if jg or jgl or jsh or jed then
-							count = count + 1
-							jobs[#jobs + 1] = { p = p, face = f[1], i = i, g = jg, gl = jgl, sh = jsh, ed = jed, cw = cw, ch = ch }
-							wanted[p] = wanted[p] or {}
-							wanted[p][f[1]] = true
-						end
-					end
-				end
-			end
-		end
-		local work = {}
-		for i, p in ipairs(parts) do
-			for _, c in ipairs(p:GetChildren()) do
-				if c.Name == "SkinFace" then
-					local fname = c.Face and c.Face.Name
-					if not (fname and wanted[p] and wanted[p][fname]) then
-						work[#work + 1] = { p = p, face = fname, i = i, sg = c }
-					end
-				end
-			end
-		end
-		for _, j in ipairs(jobs) do work[#work + 1] = j end
-		ov.plan, ov.jobs, ov.i = plan, work, 1
-	end
-
-	local function ovFace(model, s, plan, job)
-		local p = job.p
-		if p.Parent ~= model then return end
-		local jg, jgl, jsh, jed = job.g, job.gl, job.sh, job.ed
-		local sg = job.sg or findFace(p, job.face)
-		if not jg and not jgl and not jsh and not jed then
-			if sg then sg:Destroy() end
-			return
-		end
-		local fresh = false
-		if not sg then
-			sg = newFaceGui(job.face, job.cw, job.ch)
-			fresh = true
-		end
-		local rec = FSIG[sg]
-		if not rec then rec = {} FSIG[sg] = rec end
-		local cvs = job.cw .. "x" .. job.ch   -- 面の形が変わっていたら、下絵の大きさも合わせる (ふつうは変わらない)
-		if fresh then
-			rec.cv = cvs
-		elseif rec.cv ~= cvs then
-			pcall(function() sg.CanvasSize = Vector2.new(job.cw, job.ch) end)
-			rec.cv = cvs
-			rec.sh, rec.ed = nil, nil
-		end
-
-		local fG = sg:FindFirstChild("G")
-		if jg then
-			local gg
-			if fG then
-				gg = fG:FindFirstChildOfClass("UIGradient")
-			else
-				fG, gg = makeLayer("G", 1)
-				rec.g = nil
-			end
-			if not gg then
-				gg = Instance.new("UIGradient")
-				gg.Parent = fG
-				rec.g = nil
-			end
-			local cfg = plan.g.cfg
-			if jg.flow then
-				local sig = string.format("F%d|%.5f|%.5f|%.2f", cfg.id, jg.tc, jg.ts, jg.ang)
-				if rec.g ~= sig then
-					gg.Rotation = jg.ang
-					gg.Color = SK.flowSeq(cfg, plan.g.lut, jg.tc, jg.ts, SK.flowPhase(cfg.flow))
-					fG:SetAttribute("PS_tc", jg.tc)
-					fG:SetAttribute("PS_ts", jg.ts)
-					rec.g = sig
-				end
-			else
-				local sig = string.format("%d|%d|%.3f|%.3f|%d|%.5f|%.5f|%d", cfg.id, job.i, s.variance or 0, s.weather or 0, s.wkind or 1, jg.t0, jg.t1, jg.vert and 1 or 0)
-				if rec.g ~= sig then
-					local i = job.i
-					gg.Color = buildSeq(cfg, jg.t0, jg.t1, function(c) return tint(s, i, c) end)
-					gg.Rotation = jg.vert and 90 or 0
-					if fG:GetAttribute("PS_tc") ~= nil then   -- 流れていた面が、止まった面になった
-						fG:SetAttribute("PS_tc", nil)
-						fG:SetAttribute("PS_ts", nil)
-					end
-					rec.g = sig
-				end
-			end
-			local tr = effGTr(s, p)   -- 板の透明度に合わせる (重ね貼りだけ不透明に残らないように)
-			if fG.BackgroundTransparency ~= tr then fG.BackgroundTransparency = tr end
-			local li = effLI(p)
-			if sg.LightInfluence ~= li then sg.LightInfluence = li end
-			if fG.Parent ~= sg then fG.Parent = sg end
-		elseif fG then
-			fG:Destroy()
-			rec.g = nil
-		end
-
-		local fL = sg:FindFirstChild("Gloss")
-		if jgl then
-			local gl = plan.gl
-			local top = (job.face == "Top")
-			local lg
-			if fL then
-				lg = fL:FindFirstChildOfClass("UIGradient")
-			else
-				fL, lg = makeLayer("Gloss", 2)
-				rec.gl = nil
-			end
-			if not lg then
-				lg = Instance.new("UIGradient")
-				lg.Parent = fL
-				rec.gl = nil
-			end
-			local sig = string.format("%d|%d|%d|%.5f|%.5f|%.5f|%d", gl.id, gl.sky, top and 1 or 0, gl.k, jgl.t0, jgl.t1, jgl.vert and 1 or 0)
-			if rec.gl ~= sig then
-				lg.Color, lg.Transparency = glossSeqs(gl.style, gl.k, jgl.t0, jgl.t1, top, gl.env)
-				lg.Rotation = jgl.vert and 90 or 0
-				rec.gl = sig
-			end
-			if fL.Parent ~= sg then fL.Parent = sg end
-			s.hasGloss = true
-		elseif fL then
-			fL:Destroy()
-			rec.gl = nil
-		end
-
-		local fS = sg:FindFirstChild("Sheen")
-		if jsh then
-			local sgd
-			if fS then
-				sgd = fS:FindFirstChildOfClass("UIGradient")
-			else
-				fS, sgd = makeLayer("Sheen", 3)
-				rec.sh = nil
-			end
-			if not sgd then
-				sgd = Instance.new("UIGradient")
-				sgd.Parent = fS
-				rec.sh = nil
-			end
-			local vert = job.ch > job.cw * 1.2
-			local sig = string.format("%d|%d", plan.sh.col, vert and 1 or 0)
-			if rec.sh ~= sig then
-				sgd.Color, sgd.Transparency = sheenSeqs(plan.sh.col)
-				sgd.Rotation = vert and (90 - SHEEN_TILT) or SHEEN_TILT
-				sgd.Offset = vert and Vector2.new(0, SHEEN_HIDE) or Vector2.new(SHEEN_HIDE, 0)
-				rec.sh = sig
-			end
-			if fS.Parent ~= sg then fS.Parent = sg end
-			s.hasSheen = true
-		elseif fS then
-			fS:Destroy()
-			rec.sh = nil
-		end
-
-		local fE = sg:FindFirstChild("Edge")
-		if jed then
-			local k = plan.ed.k
-			local es, eg
-			if fE then
-				es = fE:FindFirstChildOfClass("UIStroke")
-			else
-				fE = Instance.new("Frame")
-				fE.Name = "Edge"
-				fE.BackgroundTransparency = 1
-				fE.BorderSizePixel = 0
-				fE.ZIndex = 4
-				rec.ed = nil
-			end
-			if not es then
-				es = Instance.new("UIStroke")
-				pcall(function() es.ApplyStrokeMode = Enum.ApplyStrokeMode.Border end)
-				es.Parent = fE
-				eg = Instance.new("UIGradient")
-				eg.Rotation = 45
-				eg.Parent = es
-				rec.ed = nil
-			end
-			local sig = string.format("%.3f|%s|%d", k, cvs, plan.ed.col)
-			if rec.ed ~= sig then
-				eg = eg or es:FindFirstChildOfClass("UIGradient")
-				if eg then eg.Color = EDGE_COLS[plan.ed.col] or EDGE_COLS[1] end
-				local inset = 2 + 1.5 * k
-				fE.Position = UDim2.fromOffset(inset, inset)
-				fE.Size = UDim2.new(1, -2 * inset, 1, -2 * inset)
-				es.Thickness = 1 + 1.6 * k
-				es.Transparency = 1 - 0.85 * k
-				rec.ed = sig
-			end
-			if fE.Parent ~= sg then fE.Parent = sg end
-			s.hasEdge = true
-		elseif fE then
-			fE:Destroy()
-			rec.ed = nil
-		end
-
-		if fresh then sg.Parent = p end   -- 中身を全部つくってから、最後に板へ付ける (1面ぶんが1回でまとまって届く)
-	end
-
-	local function ovStep(noLimit)
-		local list = OV.list
-		local t0, n = os.clock(), 0
-		while #list > 0 do
-			local ov = list[1]
-			local model, s = ov.model, ov.s
-			if stateOf[model] ~= s or not model.Parent then   -- リセットされた / 消えた板の分は、やめる
-				ov.queued, ov.model, ov.plan, ov.jobs = false, nil, nil, nil
-				table.remove(list, 1)
-			else
-				if not ov.jobs then
-					local ok, err = pcall(ovPlan, model, s, ov)
-					if not ok then
-						ov.plan, ov.jobs, ov.i = {}, {}, 1
-						if not ov.warned then ov.warned = true pcall(warn, "PalletStudio plan: " .. tostring(err)) end
-					end
-				end
-				local job = ov.jobs[ov.i]
-				if not job then
-					ov.queued, ov.model, ov.plan, ov.jobs = false, nil, nil, nil
-					table.remove(list, 1)
-				else
-					ov.i = ov.i + 1
-					local ok, err = pcall(ovFace, model, s, ov.plan, job)
-					if not ok and not ov.warned then ov.warned = true pcall(warn, "PalletStudio face: " .. tostring(err)) end
-					n = n + 1
-					if not ov.jobs[ov.i] then   -- いまのが最後の1つだった → その場で終わりにする (次のフレームまで待たない)
-						ov.queued, ov.model, ov.plan, ov.jobs = false, nil, nil, nil
-						table.remove(list, 1)
-					end
-					if not noLimit and (n >= OVC.maxJobs or os.clock() - t0 >= OVC.budget) then break end
-				end
-			end
-		end
-		if #list == 0 and OV.conn then
-			OV.conn:Disconnect()
-			OV.conn = nil
-		end
-	end
-	function SK.ovFlush()   -- 作業待ちを全部、いますぐ終わらせる (テスト・確認用)
-		local guard = 0
-		while #OV.list > 0 and guard < 100000 do
-			guard = guard + 1
-			ovStep(true)
-		end
-	end
-	function SK.ovPending() return #OV.list end
-
-	local function ovTouch(model)
-		local s = st(model)
-		local ov = s.ov
-		if not ov then
-			ov = { s = s, i = 1 }   -- (板そのものは、作業待ちの間だけ持つ。ずっと持つと、消えた板がメモリに残ってしまう)
-			s.ov = ov
-		end
-		ov.jobs = nil
-		ov.i = 1
-		if not ov.queued then
-			ov.queued = true
-			ov.model = model
-			OV.list[#OV.list + 1] = ov
-			if not OV.conn then
-				OV.conn = RunService.Heartbeat:Connect(function()
-					local ok, err = pcall(ovStep, false)
-					if not ok then   -- 想定外のエラーでも、毎フレーム止まり続けないように、先頭の1件を捨てて先へ進む
-						pcall(warn, "PalletStudio overlay: " .. tostring(err))
-						local bad = table.remove(OV.list, 1)
-						if bad then bad.queued, bad.model, bad.plan, bad.jobs = false, nil, nil, nil end
-					end
-				end)
-			end
-		end
-	end
-	local function ovInvalidate(model)
-		local ov = st(model).ov
-		if ov and ov.queued then
-			ov.jobs = nil
-			ov.i = 1
-		end
-	end
-
-	local function dropLayers(model, names)
-		for _, p in ipairs(partsOf(model)) do
-			for _, c in ipairs(p:GetChildren()) do
-				if c.Name == "SkinFace" then
-					for _, n in ipairs(names) do
-						local f = c:FindFirstChild(n)
-						if f then f:Destroy() end
-					end
-					if #c:GetChildren() == 0 then c:Destroy() end
-				end
-			end
-		end
-	end
-
-	function SK.clearGloss(model)
-		local s = st(model)
-		if s.hasGloss then
-			dropLayers(model, { "Gloss", "Sky", "Band" })   -- 古い版の Sky / Band も片づける
-			s.hasGloss = nil
-		end
-		ovInvalidate(model)
-	end
-
-	function SK.gloss(model, parts)
-		local s = st(model)
-		if glossK(s.refl or 0) <= 0 then
-			SK.clearGloss(model)
-		else
-			ovTouch(model)
-		end
-	end
-
-	function SK.reflect(model, parts, v)
-		local s = st(model)
-		v = math.clamp(v, 0, 1)
-		s.refl = v
-		for _, p in ipairs(parts) do
-			remember(p)
-			p.Reflectance = v
-		end
-		SK.gloss(model, parts)
-	end
-
-	function SK.flowAng(model)
-		local s = stateOf[model]
-		local g = s and s.grad
-		if g and (g.flow or 0) > 0 then return g.ang end
-		return nil
-	end
-
-	function SK.clearGrad(model)
-		local s = st(model)
-		local old = s.grad
-		if not old then return end
-		s.grad = nil
-		dropLayers(model, { "G" })
-		if old.topFlip and glossK(s.refl or 0) > 0 then
-			ovTouch(model)   -- 上面の向きの反転がなくなるので、ツヤの向きも元に戻す
-		else
-			ovInvalidate(model)
-		end
-		syncAnim(model)
-	end
-
-	function SK.dropAll(model)
-		for _, p in ipairs(partsOf(model)) do
-			for _, c in ipairs(p:GetChildren()) do
-				if c.Name == "SkinFace" or c.Name == "SkinGrad" then c:Destroy() end
-			end
-		end
-		ovInvalidate(model)
-	end
-
-	function SK.refreshGradTr(model, parts)
-		local s = st(model)
-		for _, p in ipairs(parts) do
-			local tr = effGTr(s, p)
-			local li = effLI(p)
-			for _, c in ipairs(p:GetChildren()) do
-				if c.Name == "SkinFace" then
-					local fr = c:FindFirstChild("G")
-					if fr and fr.BackgroundTransparency ~= tr then fr.BackgroundTransparency = tr end
-					if c.LightInfluence ~= li then c.LightInfluence = li end
-				end
-			end
-		end
-	end
-
-	local gradSerial = 0
-	local function cfgSig(c)
-		local function col(x) return x and string.format("%.4f,%.4f,%.4f", x.R, x.G, x.B) or "-" end
-		return table.concat({ col(c.a), col(c.b), col(c.c), c.axis, c.rev and 1 or 0, string.format("%.3f", c.mid), c.stripes,
-			c.smooth and 1 or 0, c.topFlip and 1 or 0, c.flow > 0 and string.format("%.2f", c.ang or 0) or "s" }, "|")
-	end
-	function SK.gradient(model, parts, v, keepTex)
-		if typeof(v) ~= "table" or typeof(v.a) ~= "Color3" or typeof(v.b) ~= "Color3" or not AXIS[v.axis] then return false end
-		local s = st(model)
-		local old = s.grad
-		local cfg = {
-			a = v.a, b = v.b, c = (typeof(v.c) == "Color3") and v.c or nil, axis = v.axis, rev = v.rev == true,
-			smooth = v.smooth ~= false, topFlip = v.topFlip == true,
-			mid = isNum(v.mid) and math.clamp(v.mid, 0.1, 0.9) or 0.5,
-			stripes = isNum(v.stripes) and math.clamp(math.floor(v.stripes), 0, 8) or 0,
-			flow = isNum(v.flow) and math.clamp(v.flow, 0, 2) or 0,
-		}
-		if cfg.flow > 0 then
-			if old and (old.flow or 0) > 0 and old.ang then
-				cfg.ang = old.ang   -- すでに流れている: 向きはそのまま
-			elseif isNum(v.ang) then
-				cfg.ang = v.ang % 360   -- 保存したプリセットから呼ばれた時: その時の向きをそのまま使う
-			else
-				cfg.ang = pickFlowAngle()   -- 流し始め: ここで1回だけ決める
-			end
-		end
-		cfg.sig = cfgSig(cfg)
-		if old and old.sig == cfg.sig then
-			cfg.id = old.id   -- 見た目が同じなら、面の作り直しはしない
-		else
-			gradSerial = gradSerial + 1
-			cfg.id = gradSerial
-		end
-		s.rainbow = nil
-		s.userCol = true   -- 自分で選んだ色 (このあと素材を選んでも、色は残す)
-		if not keepTex then
-			s.texUser = false
-			setTexture(parts, false)   -- 木目が上に残ると色が見えないので、外す
-		end
-		s.grad = cfg
-		s.base = gradAt(cfg, 0.5)
-		local span
-		if cfg.flow > 0 then
-			local ex, sp = dirInfo(model, parts, SK.flowVec(cfg.ang))
-			span = sp
-			local lut = SK.cycLUT(cfg)
-			for i, p in ipairs(parts) do
-				remember(p)
-				local e = ex[i]
-				local tc = (e.ta + e.tb) / 2
-				setCol(p, tint(s, i, SK.flowCol(cfg, lut, tc)))   -- 流れない人の画面・重ね貼りしない面・流れの元の色は、この平均色
-				p:SetAttribute("PS_T", tc)
-			end
-		else
-			local ex, sp = axisInfo(model, parts, AXIS[cfg.axis])
-			span = sp
-			for i, p in ipairs(parts) do
-				remember(p)
-				local e = ex[i]
-				local tc = (e.ta + e.tb) / 2
-				setCol(p, tint(s, i, gradAt(cfg, tc)))   -- 重ね貼りしない面(裏・端)の色は、この平均色
-				p:SetAttribute("PS_T", tc)
-			end
-		end
-		syncAnim(model)
-		if cfg.smooth and span > 1e-3 then
-			ovTouch(model)   -- なめらかな重ね貼りは、次のフレームから少しずつ作る / 更新する (すでにあれば、作り直さず色だけ変える)
-		else
-			dropLayers(model, { "G" })   -- 重ね貼りしない設定 (くっきり): いまある分は、すぐ消す
-			ovInvalidate(model)
-		end
-		if keepTex and s.texUser then SK.refreshGradTr(model, parts) end   -- 木目を見せたままの時は、重ね貼りを透かす
-		SK.gloss(model, parts)   -- 上面の向きを反転した時は、ツヤの向きも合わせる
-		return true
-	end
-
-	function SK.assignT(model, parts)
-		local exX, spX = axisInfo(model, parts, 1)
-		local exZ, spZ = axisInfo(model, parts, 3)
-		local ex = (spX >= spZ) and exX or exZ
-		for i, p in ipairs(parts) do
-			p:SetAttribute("PS_T", (ex[i].ta + ex[i].tb) / 2)
-		end
-	end
-
-	function SK.assignW(model, parts)
-		local exX, spX = axisInfo(model, parts, 1)
-		local exZ, spZ = axisInfo(model, parts, 3)
-		local ex = (spX >= spZ) and exX or exZ
-		for i, p in ipairs(parts) do
-			p:SetAttribute("PS_W", (ex[i].ta + ex[i].tb) / 2)
-		end
-	end
-
-	function SK.setHeights(model, parts)
-		local s = st(model)
-		local ex, span = axisInfo(model, parts, 2)
-		local wh = {}
-		for i = 1, #parts do
-			wh[i] = (span > 1e-3) and (ex[i].ta + ex[i].tb) / 2 or 0.5
-		end
-		s.wh = wh
-	end
-
-	local TWO_MODE = { Top = true, Bottom = true, Half1 = true, Half2 = true, Stripe = true, Outer = true, Random = true,
-		Ends = true, Center = true, Third1 = true, Third2 = true, Third3 = true, Every3 = true, Diag = true, Inner = true, Checker = true }
-	function SK.groupParts(model, parts, mode)
-		if not TWO_MODE[mode] then return nil end
-		local n = #parts
-		local exY, spY = axisInfo(model, parts, 2)
-		local exX, spX = axisInfo(model, parts, 1)
-		local exZ, spZ = axisInfo(model, parts, 3)
-		local long = (spX >= spZ) and exX or exZ
-		local function cen(e) return (e.ta + e.tb) / 2 end
-		local score = {}   -- 大きいものから順に選ぶ (同点はパーツの順番)
-		local sel = {}     -- 基準で直接決まる時は、ここに true を入れる
-		local direct = false
-		if mode == "Top" or mode == "Bottom" then
-			local ex = (spY > 1e-3) and exY or long   -- 高さに差がない板は、長い方向で分ける
-			local top = (mode == "Top")
-			for i = 1, n do
-				local t = cen(ex[i])
-				sel[i] = top and t >= 0.66 or (not top and t <= 0.34)
-				score[i] = top and t or -t
-			end
-			direct = true
-		elseif mode == "Half1" or mode == "Half2" then
-			for i = 1, n do
-				local t = cen(long[i])
-				sel[i] = (mode == "Half1") and t < 0.5 or (mode == "Half2" and t >= 0.5)
-				score[i] = (mode == "Half2") and t or -t
-			end
-			direct = true
-		elseif mode == "Stripe" then
-			local order = {}
-			for i = 1, n do order[i] = i end
-			table.sort(order, function(a, b)
-				local ca, cb = cen(long[a]), cen(long[b])
-				if ca ~= cb then return ca < cb end
-				return a < b
-			end)
-			for r, i in ipairs(order) do
-				sel[i] = (r % 2 == 0)
-				score[i] = sel[i] and 1 or 0
-			end
-			direct = true
-		elseif mode == "Ends" or mode == "Center" then   -- 両はし / まんなか (長い方向)
-			for i = 1, n do
-				local d = math.abs(cen(long[i]) - 0.5)
-				sel[i] = (mode == "Ends") and d >= 0.3 or (mode == "Center" and d <= 0.2)
-				score[i] = (mode == "Ends") and d or -d
-			end
-			direct = true
-		elseif mode == "Third1" or mode == "Third2" or mode == "Third3" then   -- 前1/3 / 中1/3 / 後ろ1/3
-			local k = (mode == "Third1") and 1 or (mode == "Third2" and 2 or 3)
-			for i = 1, n do
-				local t = cen(long[i])
-				sel[i] = math.min(2, math.floor(t * 3)) + 1 == k
-				score[i] = -math.abs(t - (k * 2 - 1) / 6)
-			end
-			direct = true
-		elseif mode == "Every3" then   -- 3本に1本
-			local order = {}
-			for i = 1, n do order[i] = i end
-			table.sort(order, function(a, b)
-				local ca, cb = cen(long[a]), cen(long[b])
-				if ca ~= cb then return ca < cb end
-				return a < b
-			end)
-			for r, i in ipairs(order) do
-				sel[i] = (r % 3 == 0)
-				score[i] = sel[i] and 1 or 0
-			end
-			direct = true
-		elseif mode == "Diag" then   -- ななめ半分
-			local other = (long == exX) and exZ or exX
-			for i = 1, n do
-				local a, b = cen(long[i]), cen(other[i])
-				sel[i] = (a + b) >= 1
-				score[i] = a + b
-			end
-			direct = true
-		elseif mode == "Checker" then   -- ちどりがけ (市松)
-			local other = (long == exX) and exZ or exX
-			for i = 1, n do
-				local a, b = cen(long[i]), cen(other[i])
-				sel[i] = (math.floor(a * 4 - 1e-6) + math.floor(b * 2 - 1e-6)) % 2 == 0
-				score[i] = sel[i] and 1 or 0
-			end
-			direct = true
-		elseif mode == "Inner" then   -- まんなかの半分 (Outer の反対)
-			for i = 1, n do
-				local dx = (spX > 1e-3) and math.abs(cen(exX[i]) - 0.5) or 0
-				local dz = (spZ > 1e-3) and math.abs(cen(exZ[i]) - 0.5) or 0
-				score[i] = -math.max(dx, dz) + i * 1e-6
-			end
-		elseif mode == "Outer" then
-			for i = 1, n do
-				local dx = (spX > 1e-3) and math.abs(cen(exX[i]) - 0.5) or 0
-				local dz = (spZ > 1e-3) and math.abs(cen(exZ[i]) - 0.5) or 0
-				score[i] = math.max(dx, dz) + i * 1e-6
-			end
-		else   -- Random: パーツの番号から決める (毎回同じ結果になる)
-			for i = 1, n do score[i] = ((i * 7919 + 13) % 101) / 101 end
-		end
-		local set, c = {}, 0
-		if direct then
-			for i = 1, n do
-				if sel[i] then set[parts[i]] = true c = c + 1 end
-			end
-		end
-		if (not direct or c == 0 or c >= n) and n >= 2 then   -- 基準だけでは決まらない / 全部・ゼロになった時は、点数の上から半分
-			set, c = {}, 0
-			local order = {}
-			for i = 1, n do order[i] = i end
-			table.sort(order, function(a, b)
-				if score[a] ~= score[b] then return score[a] > score[b] end
-				return a < b
-			end)
-			for r = 1, math.max(1, math.floor(n / 2)) do set[parts[order[r]]] = true end
-		end
-		return set
-	end
-
-	function SK.sheen(model, parts, speed)
-		local s = st(model)
-		local was = (s.sheen or 0) > 0
-		if speed > 0 then
-			s.sheen = speed
-			SK.assignW(model, parts)
-			if not was then ovTouch(model) end   -- 付けたばかりの時だけ、層を作る (速さだけ変える時は作り直さない)
-		else
-			s.sheen = nil
-			if s.hasSheen then
-				dropLayers(model, { "Sheen" })
-				s.hasSheen = nil
-			end
-			ovInvalidate(model)
-		end
-		syncAnim(model)
-	end
-	function SK.edge(model, parts, v)
-		local s = st(model)
-		if v > 0 then
-			s.edge = v
-			ovTouch(model)
-		else
-			s.edge = nil
-			if s.hasEdge then
-				dropLayers(model, { "Edge" })
-				s.hasEdge = nil
-			end
-			ovInvalidate(model)
-		end
-	end
-	function SK.relayer(model) ovTouch(model) end   -- 重ね貼りの設定を変えた時に、作り直し/更新を頼む
-end
-
-do
-	function SK.neon(model, parts, on)
-		local s = st(model)
-		if on then
-			s.neonSaved = s.neonSaved or {}
-			for _, p in ipairs(parts) do
-				remember(p)
-				if s.neonSaved[p] == nil then s.neonSaved[p] = p.Material end
-				p.Material = Enum.Material.Neon
-			end
-			s.neon = true
-		else
-			if s.neonSaved then
-				for _, p in ipairs(parts) do
-					local m = s.neonSaved[p]
-					if m ~= nil and p.Material == Enum.Material.Neon then p.Material = m end
-				end
-			end
-			s.neonSaved = nil
-			s.neon = nil
-		end
-		SK.refreshGradTr(model, parts)   -- 素材が変わると、重ね貼りの透け具合の決まりも変わる (ネオンは透かさない)
-	end
-
-	function SK.rainbow(model, parts, on)
-		local s = st(model)
-		if on then
-			SK.clearGrad(model)
-			for _, p in ipairs(parts) do
-				remember(p)
-				if p:GetAttribute("PS_Col") == nil then p:SetAttribute("PS_Col", p.Color) end   -- 止めた時に戻す色
-			end
-			SK.assignT(model, parts)
-			s.rainbow = true
-		else
-			s.rainbow = nil
-		end
-		syncAnim(model)
-	end
-end
-
-local FX = {}
-local FX_NAMES = { "fire", "smoke", "sparkle", "confetti", "snow", "sakura", "firefly", "bubbles", "embers", "electric", "stardust", "leaves", "droplets", "magic", "mist", "halo", "rain", "trail" }
-local FX_TEX = {
-	fire = "rbxasset://textures/particles/fire_main.dds",
-	smoke = "rbxasset://textures/particles/smoke_main.dds",
-	spark = "rbxasset://textures/particles/sparkles_main.dds",
-}
-local FIRE_COLORS = {
-	{ Color3.fromRGB(255, 240, 170), Color3.fromRGB(255, 150, 40), Color3.fromRGB(225, 60, 20), Color3.fromRGB(50, 20, 15) },      -- 1 通常
-	{ Color3.fromRGB(200, 235, 255), Color3.fromRGB(70, 150, 255), Color3.fromRGB(30, 70, 220), Color3.fromRGB(10, 15, 50) },      -- 2 青
-	{ Color3.fromRGB(220, 255, 200), Color3.fromRGB(80, 255, 120), Color3.fromRGB(20, 170, 70), Color3.fromRGB(5, 40, 20) },       -- 3 緑
-	{ Color3.fromRGB(240, 215, 255), Color3.fromRGB(180, 100, 255), Color3.fromRGB(110, 40, 200), Color3.fromRGB(25, 10, 50) },    -- 4 紫
-	{ Color3.fromRGB(255, 225, 240), Color3.fromRGB(255, 110, 190), Color3.fromRGB(210, 40, 130), Color3.fromRGB(50, 10, 35) },    -- 5 ピンク
-	{ Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 215, 90), Color3.fromRGB(230, 160, 30), Color3.fromRGB(60, 40, 10) },     -- 6 金
-	{ Color3.fromRGB(255, 255, 255), Color3.fromRGB(235, 240, 255), Color3.fromRGB(190, 200, 225), Color3.fromRGB(40, 45, 60) },   -- 7 白
-	{ Color3.fromRGB(255, 170, 150), Color3.fromRGB(230, 40, 30), Color3.fromRGB(120, 10, 20), Color3.fromRGB(15, 0, 5) },         -- 8 地獄 (赤黒)
-	{ Color3.fromRGB(210, 190, 255), Color3.fromRGB(110, 70, 170), Color3.fromRGB(45, 20, 80), Color3.fromRGB(8, 4, 16) },         -- 9 闇 (黒紫)
-	{ Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 230, 90), Color3.fromRGB(90, 230, 255), Color3.fromRGB(200, 100, 255) },  -- 10 虹
-}
-local SMOKE_COLORS = {
-	{ Color3.fromRGB(120, 120, 126), Color3.fromRGB(205, 205, 212) },   -- 1 グレー
-	{ Color3.fromRGB(20, 20, 24), Color3.fromRGB(80, 80, 88) },         -- 2 黒
-	{ Color3.fromRGB(235, 235, 240), Color3.fromRGB(255, 255, 255) },   -- 3 白
-	{ Color3.fromRGB(90, 50, 140), Color3.fromRGB(190, 140, 230) },     -- 4 紫
-	{ Color3.fromRGB(230, 120, 170), Color3.fromRGB(255, 200, 225) },   -- 5 ピンク
-	{ Color3.fromRGB(70, 110, 190), Color3.fromRGB(170, 200, 245) },    -- 6 青
-	{ Color3.fromRGB(60, 130, 70), Color3.fromRGB(160, 220, 150) },     -- 7 緑
-}
-local CONF_COLORS = {
-	false,   -- 1 にじ色 (下で作る)
-	{ Color3.fromRGB(255, 215, 90), Color3.fromRGB(235, 235, 245), Color3.fromRGB(255, 240, 190), Color3.fromRGB(200, 205, 220) },       -- 2 金と銀
-	{ Color3.fromRGB(255, 190, 215), Color3.fromRGB(190, 225, 255), Color3.fromRGB(255, 245, 190), Color3.fromRGB(205, 255, 220) },      -- 3 パステル
-	{ Color3.fromRGB(230, 40, 50), Color3.fromRGB(40, 170, 80), Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 205, 70) },          -- 4 赤と緑
-	{ Color3.fromRGB(235, 245, 255), Color3.fromRGB(150, 200, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 220, 250) },      -- 5 雪の色
-	{ Color3.fromRGB(255, 120, 170), Color3.fromRGB(255, 190, 215), Color3.fromRGB(255, 80, 130), Color3.fromRGB(255, 225, 235) },      -- 6 ピンク
-}
-local function lumOf(c) return 0.3 * c.R + 0.59 * c.G + 0.11 * c.B end
-local function tc(s, c)
-	local t = s.fxTint
-	if not t then return c end
-	local l = lumOf(c)
-	return Color3.new(t.R * l, t.G * l, t.B * l)
-end
-local function seqN(list, zs)
-	local k = {}
-	for _, a in ipairs(list) do k[#k + 1] = NumberSequenceKeypoint.new(a[1], a[2] * (zs or 1)) end
-	return NumberSequence.new(k)
-end
-local function seqC(list, s)
-	local k = {}
-	for _, a in ipairs(list) do k[#k + 1] = ColorSequenceKeypoint.new(a[1], s and tc(s, a[2]) or a[2]) end
-	return ColorSequence.new(k)
-end
-local function oneC(s, c) return seqC({ { 0, c }, { 1, c } }, s) end
-local function trySet(o, k, v) pcall(function() o[k] = v end) end
-local function mul(s) return s.fxMul or 1 end
-local function zoom(s) return s.fxSize or 1 end
-local function bigSide(p)
-	if not p then return 4 end
-	local z = p.Size
-	return math.max(z.X, z.Y, z.Z)
-end
-
-FX.fire = function(e, s, n)
-	local sc = (s.fireSize or 6) / 6
-	local pal = FIRE_COLORS[s.fireColor or 1] or FIRE_COLORS[1]
-	e.Texture = FX_TEX.fire
-	e.Color = seqC({ { 0, pal[1] }, { 0.25, pal[2] }, { 0.65, pal[3] }, { 1, pal[4] } }, (s.fireColor or 1) == 1 and s or nil)
-	e.LightEmission = 1
-	trySet(e, "LightInfluence", 0)
-	e.Size = seqN({ { 0, 0.5 * sc }, { 0.2, 1.6 * sc }, { 1, 0.1 * sc } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.12, 0.25 }, { 0.7, 0.55 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(0.7, 1.3)
-	e.Speed = NumberRange.new(0, 0.8)
-	e.Acceleration = Vector3.new(0, 4 + 1.2 * sc, 0)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-45, 45)
-	e.Rate = (28 + 10 * sc) * mul(s) / n
-end
-FX.smoke = function(e, s, n)
-	local sc = (s.fireSize or 6) / 6
-	local pal = SMOKE_COLORS[s.smokeColor or 1] or SMOKE_COLORS[1]
-	e.Texture = FX_TEX.smoke
-	e.Color = seqC({ { 0, pal[1] }, { 1, pal[2] } }, (s.smokeColor or 1) == 1 and s or nil)
-	e.LightEmission = 0
-	trySet(e, "LightInfluence", 0.6)
-	e.Size = seqN({ { 0, 0.8 * sc }, { 1, 3.2 * sc } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.15, 0.55 }, { 0.7, 0.8 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(2.2, 3.8)
-	e.Speed = NumberRange.new(0, 0.6)
-	e.Acceleration = Vector3.new(0, 1.2 + 0.35 * sc, 0)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-25, 25)
-	e.Rate = (7 + 3 * sc) * mul(s) / n
-end
-FX.embers = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(255, 220, 140) }, { 0.5, Color3.fromRGB(255, 120, 30) }, { 1, Color3.fromRGB(120, 30, 10) } }, s)
-	e.LightEmission = 1
-	e.Size = seqN({ { 0, 0.28 }, { 0.3, 0.2 }, { 1, 0 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0.1 }, { 0.8, 0.3 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(1.4, 3)
-	e.Speed = NumberRange.new(0.5, 2.5)
-	e.Acceleration = Vector3.new(0, 3.2, 0)
-	trySet(e, "Drag", 0.8)
-	e.RotSpeed = NumberRange.new(-90, 90)
-	e.Rate = 14 * mul(s) / n
-end
-FX.sparkle = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Lifetime = NumberRange.new(1, 2)
-	e.Speed = NumberRange.new(1, 3)
-	e.Acceleration = Vector3.new(0, 0.6, 0)
-	e.Transparency = seqN({ { 0, 0 }, { 1, 1 } })
-	e.LightEmission = 1
-	e.Color = oneC(s, Color3.new(1, 1, 1))
-	e.Size = seqN({ { 0, s.sparkSize or 0.35 }, { 1, 0 } }, zoom(s))
-	e.Rate = (s.sparkRate or 25) * mul(s) / n
-end
-FX.confetti = function(e, s, n)
-	e.Rate = 40 * mul(s) / n
-	e.Lifetime = NumberRange.new(1.6, 2.6)
-	e.Speed = NumberRange.new(8, 16)
-	e.SpreadAngle = Vector2.new(60, 60)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Acceleration = Vector3.new(0, -22, 0)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-240, 240)
-	e.LightEmission = 0.2
-	e.Size = seqN({ { 0, 0.35 }, { 1, 0.35 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0 }, { 0.8, 0 }, { 1, 1 } })
-	local keys = {}
-	local pal = CONF_COLORS[s.confColor or 1]
-	if pal then
-		for i = 0, 6 do keys[#keys + 1] = { i / 6, pal[i % #pal + 1] } end
-	else
-		for i = 0, 6 do keys[#keys + 1] = { i / 6, Color3.fromHSV(i / 6, 0.85, 1) } end
-	end
-	e.Color = seqC(keys, s)
-end
-FX.snow = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = oneC(s, Color3.new(1, 1, 1))
-	e.LightEmission = 0.5
-	e.Size = seqN({ { 0, 0.22 }, { 1, 0.16 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.1, 0.1 }, { 0.85, 0.2 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(3, 5)
-	e.Speed = NumberRange.new(1, 3)
-	e.Acceleration = Vector3.new(0, -1.6, 0)
-	trySet(e, "Drag", 0.9)
-	e.RotSpeed = NumberRange.new(-60, 60)
-	e.Rate = 18 * mul(s) / n
-end
-FX.sakura = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = oneC(s, Color3.fromRGB(255, 170, 200))
-	e.LightEmission = 0.1
-	e.Size = seqN({ { 0, 0.4 }, { 1, 0.3 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.1, 0.1 }, { 0.85, 0.2 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(3, 5)
-	e.Speed = NumberRange.new(1, 3)
-	e.Acceleration = Vector3.new(0, -0.9, 0)
-	trySet(e, "Drag", 0.8)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-120, 120)
-	e.Rate = 12 * mul(s) / n
-end
-FX.firefly = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = oneC(s, Color3.fromRGB(210, 255, 120))
-	e.LightEmission = 1
-	e.Size = seqN({ { 0, 0 }, { 0.2, 0.4 }, { 0.8, 0.4 }, { 1, 0 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.2, 0.15 }, { 0.8, 0.15 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(3, 5)
-	e.Speed = NumberRange.new(0.4, 1.2)
-	e.Acceleration = Vector3.new(0, 0.3, 0)
-	trySet(e, "Drag", 1.2)
-	e.Rate = 5 * mul(s) / n
-end
-FX.bubbles = function(e, s, n)
-	e.Texture = FX_TEX.smoke
-	e.Color = oneC(s, Color3.fromRGB(190, 235, 255))
-	e.LightEmission = 0.3
-	e.Size = seqN({ { 0, 0.2 }, { 1, 0.6 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0.55 }, { 0.8, 0.65 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(2, 3.5)
-	e.Speed = NumberRange.new(0.3, 1.2)
-	e.Acceleration = Vector3.new(0, 1.8, 0)
-	trySet(e, "Drag", 0.6)
-	e.Rate = 7 * mul(s) / n
-end
-FX.electric = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(255, 255, 255) }, { 0.4, Color3.fromRGB(150, 205, 255) }, { 1, Color3.fromRGB(70, 110, 255) } }, s)
-	e.LightEmission = 1
-	e.Size = seqN({ { 0, 0.5 }, { 0.5, 0.28 }, { 1, 0 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(0.12, 0.34)
-	e.Speed = NumberRange.new(7, 16)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Acceleration = Vector3.new(0, 0, 0)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-400, 400)
-	e.Rate = 34 * mul(s) / n
-end
-FX.stardust = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	local keys = {}
-	for i = 0, 5 do keys[#keys + 1] = { i / 5, Color3.fromHSV((i * 0.17) % 1, 0.5, 1) } end
-	e.Color = seqC(keys, s)
-	e.LightEmission = 1
-	e.Size = seqN({ { 0, 0 }, { 0.2, 0.42 }, { 1, 0.08 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.15, 0.1 }, { 0.8, 0.25 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(2, 3.6)
-	e.Speed = NumberRange.new(0.6, 2.4)
-	e.Acceleration = Vector3.new(0, 0.5, 0)
-	trySet(e, "Drag", 0.6)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-120, 120)
-	e.Rate = 14 * mul(s) / n
-end
-FX.leaves = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(255, 205, 70) }, { 0.5, Color3.fromRGB(230, 120, 35) }, { 1, Color3.fromRGB(140, 70, 25) } }, s)
-	e.LightEmission = 0
-	e.Size = seqN({ { 0, 0.55 }, { 1, 0.45 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.1, 0.05 }, { 0.85, 0.1 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(3.5, 5.5)
-	e.Speed = NumberRange.new(1, 3)
-	e.Acceleration = Vector3.new(0, -1.8, 0)
-	trySet(e, "Drag", 0.7)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-180, 180)
-	e.Rate = 9 * mul(s) / n
-end
-FX.droplets = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(215, 240, 255) }, { 1, Color3.fromRGB(110, 175, 255) } }, s)
-	e.LightEmission = 0.4
-	e.Size = seqN({ { 0, 0.2 }, { 1, 0.1 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0.1 }, { 0.8, 0.3 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(0.8, 1.4)
-	e.Speed = NumberRange.new(3, 8)
-	e.SpreadAngle = Vector2.new(50, 50)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Acceleration = Vector3.new(0, -26, 0)
-	e.Rate = 22 * mul(s) / n
-end
-FX.magic = function(e, s, n)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(130, 70, 255) }, { 0.5, Color3.fromRGB(255, 110, 230) }, { 1, Color3.fromRGB(255, 255, 255) } }, s)
-	e.LightEmission = 1
-	e.Size = seqN({ { 0, 0.2 }, { 0.3, 0.55 }, { 1, 0 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.15, 0.1 }, { 0.8, 0.3 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(1.6, 2.8)
-	e.Speed = NumberRange.new(0.5, 1.8)
-	e.Acceleration = Vector3.new(0, 1.8, 0)
-	trySet(e, "Drag", 0.5)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-200, 200)
-	e.Rate = 18 * mul(s) / n
-end
-FX.mist = function(e, s, n, p)
-	local d = bigSide(p)
-	e.Texture = FX_TEX.smoke
-	e.Color = seqC({ { 0, Color3.fromRGB(215, 225, 235) }, { 1, Color3.fromRGB(240, 245, 250) } }, s)
-	e.LightEmission = 0
-	trySet(e, "LightInfluence", 0.8)
-	e.Size = seqN({ { 0, 0.5 * d }, { 1, 1.1 * d } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.25, 0.74 }, { 0.7, 0.84 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(3.5, 5.5)
-	e.Speed = NumberRange.new(0.2, 0.8)
-	e.Acceleration = Vector3.new(0, 0.3, 0)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-15, 15)
-	e.Rate = 3.5 * mul(s) / n
-end
-FX.halo = function(e, s, n, p)
-	local d = bigSide(p)
-	e.Texture = FX_TEX.smoke
-	local base = s.glowColor or Color3.fromRGB(255, 235, 190)
-	e.Color = seqC({ { 0, base }, { 1, base } }, s and s.fxTint and s or nil)
-	e.LightEmission = 1
-	trySet(e, "LightInfluence", 0)
-	e.Size = seqN({ { 0, 1.1 * d }, { 1, 1.8 * d } }, zoom(s))
-	e.Transparency = seqN({ { 0, 1 }, { 0.2, 0.8 }, { 0.8, 0.88 }, { 1, 1 } })
-	e.Lifetime = NumberRange.new(2.2, 3)
-	e.Speed = NumberRange.new(0, 0)
-	e.Acceleration = Vector3.new(0, 0, 0)
-	trySet(e, "LockedToPart", true)
-	e.Rate = 2.4 * mul(s) / n
-end
-FX.rain = function(e, s, n, p)
-	local d = bigSide(p)
-	e.Texture = FX_TEX.spark
-	e.Color = seqC({ { 0, Color3.fromRGB(230, 242, 255) }, { 1, Color3.fromRGB(150, 190, 255) } }, s)
-	e.LightEmission = 0.5
-	e.Size = seqN({ { 0, 0.16 }, { 1, 0.12 } }, zoom(s))
-	e.Transparency = seqN({ { 0, 0.3 }, { 0.8, 0.45 }, { 1, 1 } })
-	local h = math.clamp(d * 0.6, 5, 14)
-	e.Lifetime = NumberRange.new(h / 34 + 0.05, h / 34 + 0.25)
-	e.Speed = NumberRange.new(26, 34)
-	local ang = math.clamp(math.deg(math.atan((d * 0.5) / h)) + 6, 12, 55)
-	e.SpreadAngle = Vector2.new(ang, ang)
-	e.Acceleration = Vector3.new(0, -24, 0)
-	e.Rate = 60 * mul(s) / n
-end
-
-local function trailOn(model, s, hosts)
-	local p = hosts[1]
-	if not p then return end
-	local tr = p:FindFirstChild("SkinFx_trail")
-	local a0, a1 = p:FindFirstChild("SkinFxAtt_trail0"), p:FindFirstChild("SkinFxAtt_trail1")
-	if not a0 then
-		a0 = Instance.new("Attachment")
-		a0.Name = "SkinFxAtt_trail0"
-		a0.Parent = p
-	end
-	if not a1 then
-		a1 = Instance.new("Attachment")
-		a1.Name = "SkinFxAtt_trail1"
-		a1.Parent = p
-	end
-	local z = p.Size
-	local ax = Vector3.new(0, 1, 0)   -- いちばん長い辺の向きに、帯の幅をとる
-	local len = z.Y
-	if z.X >= len and z.X >= z.Z then ax, len = Vector3.new(1, 0, 0), z.X elseif z.Z >= len then ax, len = Vector3.new(0, 0, 1), z.Z end
-	pcall(function()
-		a0.Position = ax * (len * 0.45)
-		a1.Position = ax * (-len * 0.45)
-	end)
-	if not tr then
-		tr = Instance.new("Trail")
-		tr.Name = "SkinFx_trail"
-		tr.Attachment0, tr.Attachment1 = a0, a1
-		tr.Parent = p
-	end
-	trySet(tr, "Lifetime", 0.9 * (1 + 0.5 * ((s.fxMul or 1) - 1)))
-	trySet(tr, "MinLength", 0.05)
-	trySet(tr, "FaceCamera", true)
-	trySet(tr, "LightEmission", 0.6)
-	trySet(tr, "Color", seqC({ { 0, Color3.fromRGB(90, 220, 255) }, { 0.5, Color3.fromRGB(190, 110, 255) }, { 1, Color3.fromRGB(255, 110, 200) } }, s))
-	trySet(tr, "Transparency", seqN({ { 0, 0.15 }, { 1, 1 } }))
-	trySet(tr, "WidthScale", seqN({ { 0, 1 }, { 1, 0.1 } }, zoom(s)))
-end
-
-local function fxHosts(model, n)
-	local list = partsOf(model)
-	table.sort(list, function(a, b)
-		local va, vb = a.Size.X * a.Size.Y * a.Size.Z, b.Size.X * b.Size.Y * b.Size.Z
-		if va ~= vb then return va > vb end
-		return a.Name < b.Name
-	end)
-	local out = {}
-	for i = 1, math.min(n, #list) do out[i] = list[i] end
-	return out
-end
-
-local function downFace(a)
-	local ok, v = pcall(function() return a.WorldCFrame:VectorToObjectSpace(Vector3.new(0, -1, 0)) end)
-	if not ok or not v then return Enum.NormalId.Bottom end
-	local ax, ay, az = math.abs(v.X), math.abs(v.Y), math.abs(v.Z)
-	if ay >= ax and ay >= az then return v.Y > 0 and Enum.NormalId.Top or Enum.NormalId.Bottom end
-	if ax >= az then return v.X > 0 and Enum.NormalId.Right or Enum.NormalId.Left end
-	return v.Z > 0 and Enum.NormalId.Back or Enum.NormalId.Front
-end
-local function skyAttach(p, name)
-	local a = p:FindFirstChild("SkinFxAtt_" .. name)
-	if not a then
-		a = Instance.new("Attachment")
-		a.Name = "SkinFxAtt_" .. name
-		a.Parent = p
-	end
-	local h = math.clamp(bigSide(p) * 0.6, 5, 14)
-	pcall(function() a.Position = p.CFrame:VectorToObjectSpace(Vector3.new(0, h + p.Size.Y * 0.5, 0)) end)
-	return a
-end
-
-local function removeFx(model, name)
-	for _, p in ipairs(partsOf(model)) do
-		for _, nm in ipairs({ "SkinFx_" .. name, "SkinFxAtt_" .. name, "SkinFxAtt_" .. name .. "0", "SkinFxAtt_" .. name .. "1" }) do
-			local o = p:FindFirstChild(nm)
-			if o then o:Destroy() end
-		end
-	end
-end
-
-local function setFx(model, name, on)
-	local s = st(model)
-	s.fx = s.fx or {}
-	local en = "SkinFx_" .. name
-	if not on then
-		s.fx[name] = nil
-		removeFx(model, name)
-		return
-	end
-	s.fx[name] = true
-	if name == "trail" then
-		trailOn(model, s, fxHosts(model, 1))
-		return
-	end
-	local sky = (name == "rain")
-	local hosts = fxHosts(model, sky and 1 or 3)
-	local keep = {}
-	for _, p in ipairs(hosts) do
-		keep[p] = true
-		local e = p:FindFirstChild(en)
-		local att = sky and skyAttach(p, name) or nil
-		if sky and not e and att then e = att:FindFirstChild(en) end
-		if e then
-			FX[name](e, s, #hosts, p)
-		else
-			e = Instance.new("ParticleEmitter")
-			e.Name = en
-			FX[name](e, s, #hosts, p)
-			e.Parent = att or p
-		end
-		if att then
-			e.EmissionDirection = downFace(att)
-			e.Parent = att
-		end
-		trySet(e, "TimeScale", s.fxSpeed or 1)
-	end
-	for _, p in ipairs(partsOf(model)) do   -- パーツが増減した時に、付ける先から外れたものを片づける
-		if not keep[p] then
-			for _, nm in ipairs({ en, "SkinFxAtt_" .. name }) do
-				local o = p:FindFirstChild(nm)
-				if o then o:Destroy() end
-			end
-		end
-	end
-end
-local function refreshFx(model)
-	local s = st(model)
-	if not s.fx then return end
-	local names = {}
-	for name in pairs(s.fx) do names[#names + 1] = name end
-	for _, name in ipairs(names) do setFx(model, name, true) end
-end
-local function clearFx(model)
-	for _, n in ipairs(FX_NAMES) do setFx(model, n, false) end
-	local h = glowHost(model)
-	if h then
-		for _, n in ipairs({ "SkinFire", "SkinSmoke", "SkinConfetti", "SkinSparkle" }) do
-			local o = h:FindFirstChild(n)
-			if o then o:Destroy() end
-		end
-	end
-end
-
-function SK.resetExtras(model, parts, which)
-	local s = st(model)
-	if which ~= "look" then
-		clearFx(model)
-		s.sparkRate, s.sparkSize, s.fireSize, s.fireColor, s.fxMul = nil, nil, nil, nil, nil
-		s.fxSize, s.fxSpeed, s.fxTint, s.smokeColor, s.confColor = nil, nil, nil, nil, nil
-		s.pulse, s.pulseStyle, s.pulseBody = nil, nil, nil
-		s.glowColor = nil
-		s.pdepth, s.pwave, s.gmode, s.gcol2, s.gcol3, s.gspeed, s.night, s.spot, s.ofill, s.lightShape = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-		s.lshadow, s.othru, s.glowSat = nil, nil, nil
-		setOutline(model, false)
-	end
-	if which ~= "fx" then
-		s.rainbow, s.rbSpread = nil, nil
-		s.sky, s.wkind, s.wh, s.glossAxis, s.variance, s.weather = nil, nil, nil, nil, nil, nil
-		s.sheenCol, s.edgeCol = nil, nil
-		twoOff(model, parts, false)
-		SK.sheen(model, parts, 0)
-		SK.edge(model, parts, 0)
-		SK.clearGrad(model)
-	end
-	syncAnim(model)
-end
-
-local function hueShift(c, h)
-	if typeof(c) ~= "Color3" or not h or h == 0 then return c end
-	local hh, ss, vv = c:ToHSV()
-	return Color3.fromHSV((hh + h) % 1, ss, vv)
-end
-local function applyPreset(model, parts, pr, opt)
-	local s = st(model)
-	local part = opt and opt.part or "all"
-	local hu = opt and isNum(opt.hue) and (opt.hue % 1) or nil
-	local function H(c) return hueShift(c, hu) end
-	if pr.Full then SK.resetExtras(model, parts, part ~= "all" and part or nil) end
-	if part ~= "fx" then
-		if pr.Full then
-			s.texUser = false
-			setTexture(parts, false)
-		end
-		s.rainbow = nil
-		s.neon, s.neonSaved = nil, nil
-		s.userCol = true     -- プリセットの色は、自分で選んだ色として扱う (このあと素材を選んでも色は残る)
-		s.seeMat = true      -- 素材の模様が、グラデの下から見える
-		s.glowLook = nil
-		if pr.Var then s.variance = pr.Var end
-		if pr.Wk then
-			s.wkind, s.weather = pr.Wk[1], pr.Wk[2]
-			SK.setHeights(model, parts)
-		end
-		paint(model, parts, H(pr.Color))
-		for _, p in ipairs(parts) do
-			remember(p)
-			p.Material = Enum.Material[pr.Material]
-			p.Transparency = pr.Transparency
-		end
-		s.glossStyle = pr.GlossStyle or (pr.Full and 1 or s.glossStyle)
-		if pr.Sky then s.sky = pr.Sky end
-		if pr.SheenCol then s.sheenCol = pr.SheenCol end
-		if pr.EdgeCol then s.edgeCol = pr.EdgeCol end
-		SK.reflect(model, parts, pr.Reflectance)
-		if pr.Grad then
-			local g = pr.Grad
-			SK.gradient(model, parts, { a = H(g.a), b = H(g.b), c = H(g.c), axis = g.axis, mid = g.mid, stripes = g.stripes, flow = g.flow, smooth = true })
-		end
-		if pr.Rainbow then
-			s.rbSpeed, s.rbSat, s.rbSpread = pr.Rainbow[1], pr.Rainbow[2], pr.Rainbow[3]
-			SK.rainbow(model, parts, true)
-		end
-		if pr.Sheen then SK.sheen(model, parts, pr.Sheen) end
-		if pr.Edge then SK.edge(model, parts, pr.Edge) end
-	end
-	if part ~= "look" then
-		if pr.FxMul then s.fxMul = pr.FxMul end
-		if pr.FxSize then s.fxSize = pr.FxSize end
-		if pr.FxSpeed then s.fxSpeed = pr.FxSpeed end
-		if pr.FxTint then s.fxTint = H(pr.FxTint) end
-		if pr.SmokeCol then s.smokeColor = pr.SmokeCol end
-		if pr.ConfCol then s.confColor = pr.ConfCol end
-		s.glowColor = H(pr.GlowColor)
-		if pr.Shape then s.lightShape = pr.Shape end
-		if pr.Spot then s.spot = pr.Spot end
-		if pr.GCol2 then s.gcol2 = H(pr.GCol2) end
-		if pr.GMode then s.gmode = pr.GMode end
-		if pr.GSpeed then s.gspeed = pr.GSpeed end
-		if pr.Night ~= nil then s.night = pr.Night end
-		setGlow(model, s.glowColor or H(pr.Color), pr.Glow, pr.Range)
-		if pr.Pulse then
-			s.pulse, s.pulseStyle, s.pulseBody = pr.Pulse[1], pr.Pulse[2], pr.Pulse[3] == true
-			if pr.Pulse[4] then s.pdepth = pr.Pulse[4] end
-			if pr.Pulse[5] then
-				s.pwave = pr.Pulse[5]
-				SK.assignW(model, parts)
-			end
-		end
-		if pr.FireSize then s.fireSize = pr.FireSize end
-		if pr.FireColor then s.fireColor = pr.FireColor end
-		if pr.Sparkle then
-			s.sparkRate, s.sparkSize = pr.Sparkle[1], pr.Sparkle[2]
-			setFx(model, "sparkle", true)
-		end
-		if pr.Fx then
-			for _, n in ipairs(pr.Fx) do setFx(model, n, true) end
-		end
-		if pr.OutlineHue or pr.OutlineCol then
-			s.ofill = pr.OFill
-			s.othru = pr.OThru
-			setOutline(model, true, pr.OutlineCol and H(pr.OutlineCol) or Color3.fromHSV((pr.OutlineHue + (hu or 0)) % 1, 0.75, 1))
-		end
-		if s.fx and not pr.Fx and not pr.Sparkle and (pr.FxMul or pr.FxSize or pr.FxSpeed or pr.FxTint) then refreshFx(model) end
-	end
-	syncAnim(model)
-end
-
-local PULSE_STYLES = { Sine = true, Beat = true, Flicker = true, Strobe = true, Breath = true, Lightning = true, Neon = true, Saw = true, Steps = true, SOS = true,
-	Twinkle = true, Police = true, Fire = true, Glitch = true, Pop = true, Wobble = true, Drift = true, Triple = true }
-local GLOW_MODES = { Solid = true, Blend = true, Alt = true, Hue = true, Tri = true, Rand = true, Flame = true }
-local FX_KIND = { Snow = "snow", Sakura = "sakura", Firefly = "firefly", Bubbles = "bubbles", Embers = "embers", Electric = "electric", Stardust = "stardust", Leaves = "leaves",
-	Droplets = "droplets", Magic = "magic", Mist = "mist", Halo = "halo", Rain = "rain", Trail = "trail" }
-local MAX_BATCH = 200
-local applySkin
-function applySkin(model, kind, value)
-	local parts = partsOf(model)
-	if #parts == 0 then return "板の部品が見つかりません" end
-	local s = st(model)
-	local smart = (kind == "Look" and s.userCol == true)
-	local presetPart = (kind == "Preset" and typeof(value) == "table") and value.part or "all"   -- プリセットを「光と効果だけ」入れる時は、色・素材にさわらない
-	local presetLook = (kind == "Preset" and presetPart ~= "fx")
-	if s.two and (kind == "Look" or kind == "LookKeep" or kind == "LookRaw" or kind == "Material" or presetLook) then s.two = nil end   -- 素材を丸ごと入れ替える操作は、ツートンをやめる
-	local recolor = kind == "Color" or kind == "HSV" or kind == "RGB" or kind == "LookRaw" or (kind == "Look" and not smart) or presetLook
-	if recolor or (kind == "Rainbow" and value == true) then
-		SK.clearGrad(model)
-	end
-	if recolor then
-		if s.rainbow then
-			s.rainbow = nil
-			syncAnim(model)
-		end
-	end
-
-	if kind == "Batch" then   -- 複数の操作を1回の通信でまとめて反映 (永久保存・コピー・おまかせ用)
-		if typeof(value) ~= "table" then return "値が不正です" end
-		local n = 0
-		for i, op in ipairs(value) do
-			if i > MAX_BATCH then break end
-			if typeof(op) == "table" and typeof(op[1]) == "string" and op[1] ~= "Batch" then
-				local ok, res = pcall(applySkin, model, op[1], op[2])
-				if ok and typeof(res) == "string" and not (res:find("不正") or res:find("不明") or res:find("見つかりません")) then n = n + 1 end
-			end
-		end
-		return n .. "件の設定を反映しました"
-	elseif kind == "Color" then
-		if typeof(value) ~= "Color3" then return "色が不正です" end
-		s.userCol = true
-		paint(model, parts, value)
-		return "色を変えました"
-	elseif kind == "HSV" then
-		if typeof(value) ~= "table" or not isNum(value[1]) or not isNum(value[2]) or not isNum(value[3]) then return "値が不正です" end
-		s.userCol = true
-		paint(model, parts, Color3.fromHSV(math.clamp(value[1], 0, 1), math.clamp(value[2], 0, 1), math.clamp(value[3], 0, 1)))
-		return "色を調整しました"
-	elseif kind == "RGB" then
-		if typeof(value) ~= "table" or not isNum(value[1]) or not isNum(value[2]) or not isNum(value[3]) then return "値が不正です" end
-		s.userCol = true
-		paint(model, parts, Color3.new(math.clamp(value[1], 0, 1), math.clamp(value[2], 0, 1), math.clamp(value[3], 0, 1)))
-		return "色を調整しました"
-	elseif kind == "Material" then
-		if typeof(value) ~= "string" or not MATERIAL_SET[value] then return "素材が不正です" end
-		for _, p in ipairs(parts) do remember(p) p.Material = Enum.Material[value] end
-		s.seeMat = true
-		SK.refreshGradTr(model, parts)   -- 素材の模様が、グラデの下から見えるように
-		return "素材を「" .. value .. "」にしました"
-	elseif kind == "Look" or kind == "LookRaw" then
-		local lk = typeof(value) == "string" and LOOKS[value] or nil
-		if not lk then return "素材が不正です" end
-		s.neon, s.neonSaved = nil, nil
-		s.texUser = false
-		setTexture(parts, false)
-		if smart then   -- 自分で選んだ色は残して、素材とその質感(反射・透け)だけ変える。光は、素材で付いた光なら入れ替え、自分で決めた光なら残す
-			for _, p in ipairs(parts) do
-				remember(p)
-				p.Material = Enum.Material[lk[2]]
-				p.Transparency = lk[4]
-			end
-			SK.reflect(model, parts, lk[3])
-			s.seeMat = true
-			SK.refreshGradTr(model, parts)
-			if s.glowLook or (s.glowB or 0) <= 0 then
-				setGlow(model, s.glowColor or s.base or lk[1], lk[5], 10)
-				s.glowLook = lk[5] > 0 or nil
-			end
-			return "素材「" .. value .. "」にしました (色はそのまま)"
-		end
-		s.glowColor = nil
-		s.userCol = false
-		s.seeMat = true
-		paint(model, parts, lk[1])
-		for _, p in ipairs(parts) do
-			p.Material = Enum.Material[lk[2]]
-			p.Transparency = lk[4]
-		end
-		SK.reflect(model, parts, lk[3])
-		setGlow(model, lk[1], lk[5], 10)
-		s.glowLook = lk[5] > 0 or nil
-		return "素材「" .. value .. "」にしました"
-	elseif kind == "LookKeep" then   -- 色・光はそのままで、素材とその質感(反射・透け)だけ変える
-		local lk = typeof(value) == "string" and LOOKS[value] or nil
-		if not lk then return "素材が不正です" end
-		s.neon, s.neonSaved = nil, nil
-		s.texUser = false
-		setTexture(parts, false)
-		for _, p in ipairs(parts) do
-			remember(p)
-			p.Material = Enum.Material[lk[2]]
-			p.Transparency = lk[4]
-		end
-		SK.reflect(model, parts, lk[3])
-		s.seeMat = true
-		SK.refreshGradTr(model, parts)
-		return "素材「" .. value .. "」だけ変えました"
-	elseif kind == "LookClear" then   -- 素材ボタンをもう一度押した時: 素材・質感を元の板に戻す (自分で選んだ色は残す。素材の色だった時は、元の色へ)
-		local oc
-		for i, p in ipairs(parts) do
-			local o = orig[p]
-			if o then
-				p.Material, p.Reflectance, p.Transparency = o[2], o[3], o[4]
-				if not s.userCol then setCol(p, tint(s, i, o[1])) end
-				oc = oc or o[1]
-			end
-		end
-		if not s.userCol and oc then s.base = oc end
-		s.refl = 0
-		for _, p in ipairs(parts) do
-			if p.Reflectance > s.refl then s.refl = p.Reflectance end
-		end
-		SK.gloss(model, parts)
-		s.seeMat = nil
-		s.neon, s.neonSaved = nil, nil
-		if not s.grad then
-			s.texUser = nil
-			setTexture(parts, true)
-		end
-		if s.glowLook then
-			s.glowLook = nil
-			setGlow(model, Color3.new(1, 1, 1), 0, nil)
-		end
-		SK.refreshGradTr(model, parts)
-		return "素材を元に戻しました"
-	elseif kind == "TwoTone" then   -- 板の一部だけ別の素材 (と色) にする
-		local tlk = typeof(value) == "table" and typeof(value.mat) == "string" and LOOKS[value.mat] or nil   -- 素材ライブラリの名前でも、素材名でもよい
-		local tmat = tlk and tlk[2] or (typeof(value) == "table" and value.mat or nil)
-		if typeof(tmat) ~= "string" or not MATERIAL_SET[tmat] then return "素材が不正です" end
-		local set = SK.groupParts(model, parts, value.mode)
-		if not set then return "分け方が不正です" end
-		local plain = not s.grad and not s.rainbow   -- グラデ・レインボー中は、色はそちらに従う
-		twoOff(model, parts, plain)   -- 前のツートンの素材と色は元に戻してから、新しく分ける
-		local prev, back = {}, {}
-		for _, p in ipairs(parts) do
-			if set[p] then
-				remember(p)
-				prev[p] = p.Material
-				p.Material = Enum.Material[tmat]
-				back[#back + 1] = p
-			end
-		end
-		setTexture(back, false)   -- 木目が残ると、新しい素材が見えない
-		local col
-		if value.same ~= true then
-			col = (typeof(value.col) == "Color3") and value.col or (tlk and tlk[1]) or nil
-		end
-		s.two = { set = set, prev = prev, col = col }
-		if s.seeMat ~= true then   -- 別の素材にした部分だけ、模様をグラデの下から見せる
-			local sm = type(s.seeMat) == "table" and s.seeMat or {}
-			for _, p in ipairs(parts) do sm[p] = set[p] or nil end
-			s.seeMat = sm
-		end
-		SK.refreshGradTr(model, parts)
-		if plain then
-			for i, p in ipairs(parts) do
-				if set[p] then
-					local c = col or s.base
-					if c then setCol(p, tint(s, i, c)) end
-				end
-			end
-		end
-		return "一部を「" .. value.mat .. "」にしました"
-	elseif kind == "TwoToneClear" then
-		if s.two then
-			twoOff(model, parts, not s.grad and not s.rainbow)
-		end
-		if type(s.seeMat) == "table" then s.seeMat = nil end
-		SK.refreshGradTr(model, parts)
-		return "ツートンをやめました"
-	elseif kind == "Preset" then   -- 値は プリセット名 か { id = 名前, hue = 色相のずらし, part = "all" | "look" | "fx" }
-		local id, opt = value, nil
-		if typeof(value) == "table" then id, opt = value.id, value end
-		local pr = typeof(id) == "string" and PRESETS[id] or nil
-		if not pr then return "プリセットが不正です" end
-		if opt and opt.part ~= nil and opt.part ~= "all" and opt.part ~= "look" and opt.part ~= "fx" then return "値が不正です" end
-		applyPreset(model, parts, pr, opt)
-		return "プリセット「" .. id .. "」を適用しました"
-	elseif kind == "Reflectance" then
-		if not isNum(value) then return "値が不正です" end
-		SK.reflect(model, parts, value)   -- 素材やテクスチャは変えない
-		return "反射を変えました"
-	elseif kind == "GlossStyle" then
-		if not isNum(value) then return "値が不正です" end
-		s.glossStyle = math.clamp(math.floor(value + 0.5), 1, SK.GLOSS_STYLES)
-		SK.gloss(model, parts)
-		return "ツヤの種類を変えました"
-	elseif kind == "GlossAxis" then
-		if value ~= "X" and value ~= "Y" and value ~= "Z" then return "値が不正です" end
-		s.glossAxis = value
-		SK.gloss(model, parts)
-		return "ハイライトの向きを変えました"
-	elseif kind == "Transparency" then
-		if not isNum(value) then return "値が不正です" end
-		for _, p in ipairs(parts) do remember(p) p.Transparency = math.clamp(value, 0, 0.9) end
-		SK.refreshGradTr(model, parts)
-		SK.gloss(model, parts)   -- 透け具合に合わせて、ツヤの濃さも更新する
-		return "透明度を変えました"
-	elseif kind == "Variance" then
-		if not isNum(value) then return "値が不正です" end
-		s.variance = math.clamp(value, 0, 1)
-		if s.grad then SK.gradient(model, parts, s.grad, true) else paint(model, parts, s.base or parts[1].Color) end
-		return "色ムラを変えました"
-	elseif kind == "Weather" then
-		if not isNum(value) then return "値が不正です" end
-		s.weather = math.clamp(value, 0, 1)
-		if s.grad then SK.gradient(model, parts, s.grad, true) else paint(model, parts, s.base or parts[1].Color) end
-		return "経年劣化を変えました"
-	elseif kind == "WeatherKind" then   -- 経年劣化の種類: 1 汚れ / 2 さび / 3 こけ / 4 雪 / 5 焦げ
-		if not isNum(value) then return "値が不正です" end
-		s.wkind = math.clamp(math.floor(value + 0.5), 1, WEATHER_N)
-		SK.setHeights(model, parts)
-		if s.grad then SK.gradient(model, parts, s.grad, true) else paint(model, parts, s.base or parts[1].Color) end
-		return "経年劣化の種類を変えました"
-	elseif kind == "GlossSky" then   -- 映り込む空: 1 昼 / 2 夕焼け / 3 夜 / 4 ネオン / 5 オーロラ / 6 スタジオ
-		if not isNum(value) then return "値が不正です" end
-		s.sky = math.clamp(math.floor(value + 0.5), 1, SK.SKIES)
-		SK.gloss(model, parts)
-		return "映り込む空を変えました"
-	elseif kind == "Sheen" then   -- 光が走る帯 (0 で止める)
-		if not isNum(value) then return "値が不正です" end
-		SK.sheen(model, parts, math.clamp(value, 0, 1))
-		return value > 0 and "光が走ります" or "光の走りを止めました"
-	elseif kind == "SheenColor" then
-		if not isNum(value) then return "値が不正です" end
-		s.sheenCol = math.clamp(math.floor(value + 0.5), 1, SK.SHEEN_COLS)
-		if (s.sheen or 0) > 0 then SK.relayer(model) end
-		return "光の色を変えました"
-	elseif kind == "Edge" then   -- 角のハイライト
-		if not isNum(value) then return "値が不正です" end
-		SK.edge(model, parts, math.clamp(value, 0, 1))
-		return "角のハイライトを変えました"
-	elseif kind == "Texture" then
-		s.texUser = (value == true)
-		setTexture(parts, value == true)
-		if s.grad then SK.refreshGradTr(model, parts) end   -- グラデが木目を隠さないよう、透け具合を合わせる
-		return value == true and "テクスチャON" or "テクスチャOFF"
-	elseif kind == "Glow" then
-		if not isNum(value) then return "値が不正です" end
-		s.glowLook = nil   -- 自分で決めた光
-		setGlow(model, s.glowColor or s.base or parts[1].Color, math.clamp(value, 0, 5), nil)
-		return "発光を変えました"
-	elseif kind == "GlowRange" then
-		if not isNum(value) then return "値が不正です" end
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		setGlow(model, s.glowColor or s.base or parts[1].Color, l and (s.glowB or l.Brightness) or 1, math.clamp(value, 4, 30))
-		return "発光の範囲を変えました"
-	elseif kind == "GlowHue" then
-		if not isNum(value) then return "値が不正です" end
-		s.glowLook = nil
-		s.glowColor = Color3.fromHSV(math.clamp(value, 0, 1), s.glowSat or 0.8, 1)
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		if l then l.Color = s.glowColor end
-		model:SetAttribute("PS_GlowCol", s.glowColor)
-		return "発光の色を変えました"
-	elseif kind == "Rainbow" then
-		if value == true then s.userCol = true end
-		SK.rainbow(model, parts, value == true)
-		return value == true and "レインボーON" or "レインボーOFF"
-	elseif kind == "RainbowSpeed" then
-		if not isNum(value) then return "値が不正です" end
-		s.rbSpeed = math.clamp(value, 0.02, 1)
-		SK.rainbow(model, parts, true)
-		return "レインボーの速さを変えました"
-	elseif kind == "RainbowSat" then
-		if not isNum(value) then return "値が不正です" end
-		s.rbSat = math.clamp(value, 0, 1)
-		syncAnim(model)
-		return "レインボーの鮮やかさを変えました"
-	elseif kind == "RainbowSpread" then
-		if not isNum(value) then return "値が不正です" end
-		s.rbSpread = math.clamp(value, 0, 1)
-		SK.rainbow(model, parts, true)
-		return "虹の波の幅を変えました"
-	elseif kind == "Sparkle" then
-		setFx(model, "sparkle", value == true)
-		return value == true and "キラキラON" or "キラキラOFF"
-	elseif kind == "SparkleRate" then
-		if not isNum(value) then return "値が不正です" end
-		s.sparkRate = math.clamp(value, 1, 120)
-		setFx(model, "sparkle", true)
-		return "キラキラの量を変えました"
-	elseif kind == "SparkleSize" then
-		if not isNum(value) then return "値が不正です" end
-		s.sparkSize = math.clamp(value, 0.05, 2)
-		setFx(model, "sparkle", true)
-		return "キラキラの大きさを変えました"
-	elseif kind == "Outline" then
-		setOutline(model, value == true)
-		return value == true and "縁取りON" or "縁取りOFF"
-	elseif kind == "OutlineHue" then
-		if not isNum(value) then return "値が不正です" end
-		setOutline(model, true, Color3.fromHSV(math.clamp(value, 0, 1), 0.75, 1))
-		return "縁取りの色を変えました"
-	elseif kind == "Gradient" then
-		if not SK.gradient(model, parts, value) then return "グラデーションの値が不正です" end
-		return "グラデーションを適用しました"
-	elseif kind == "GradientClear" then
-		SK.clearGrad(model)
-		paint(model, parts, s.base or parts[1].Color)
-		return "グラデーションを外しました"
-	elseif kind == "Neon" then
-		SK.neon(model, parts, value == true)
-		return value == true and "ネオン発光ON" or "ネオン発光OFF"
-	elseif kind == "Pulse" then
-		if not isNum(value) then return "値が不正です" end
-		s.pulse = math.clamp(value, 0, 4)
-		syncAnim(model)
-		return value > 0 and "明滅の速さを変えました" or "明滅OFF"
-	elseif kind == "PulseStyle" then
-		if typeof(value) ~= "string" or not PULSE_STYLES[value] then return "値が不正です" end
-		s.pulseStyle = value
-		syncAnim(model)
-		return "明滅のしかたを変えました"
-	elseif kind == "PulseBody" then
-		s.pulseBody = (value == true)
-		syncAnim(model)
-		return value == true and "板も一緒に明滅" or "光だけ明滅"
-	elseif kind == "PulseDepth" then   -- 明滅の深さ: 1 = 完全に暗くなる / 0 = ほとんど変わらない
-		if not isNum(value) then return "値が不正です" end
-		s.pdepth = math.clamp(value, 0, 1)
-		syncAnim(model)
-		return "明滅の深さを変えました"
-	elseif kind == "PulseWave" then   -- 板の端から端へ、明滅がずれて走る (板も一緒に明滅している時)
-		if not isNum(value) then return "値が不正です" end
-		s.pwave = math.clamp(value, 0, 1)
-		if s.pwave > 0 then SK.assignW(model, parts) end
-		syncAnim(model)
-		return "光の波を変えました"
-	elseif kind == "GlowMode" then   -- 光の色の動き: Solid 単色 / Blend 2色を往復 / Alt 2色を交互 / Hue 虹色
-		if typeof(value) ~= "string" or not GLOW_MODES[value] then return "値が不正です" end
-		s.gmode = value
-		syncAnim(model)
-		return "光の色の動きを変えました"
-	elseif kind == "GlowHue2" then
-		if not isNum(value) then return "値が不正です" end
-		s.gcol2 = Color3.fromHSV(math.clamp(value, 0, 1), s.glowSat or 0.8, 1)
-		syncAnim(model)
-		return "2つ目の光の色を変えました"
-	elseif kind == "GlowSpeed" then
-		if not isNum(value) then return "値が不正です" end
-		s.gspeed = math.clamp(value, 0.05, 1.5)
-		syncAnim(model)
-		return "色が変わる速さを変えました"
-	elseif kind == "NightGlow" then
-		s.night = (value == true)
-		syncAnim(model)
-		return value == true and "夜だけ光ります" or "いつでも光ります"
-	elseif kind == "SpotAngle" then
-		if not isNum(value) then return "値が不正です" end
-		s.spot = math.clamp(value, 10, 120)
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		if l and l.ClassName == "SpotLight" then l.Angle = s.spot end
-		return "スポットの広さを変えました"
-	elseif kind == "OutlineFill" then   -- 縁取りの内側を光らせる (オーラ)
-		if not isNum(value) then return "値が不正です" end
-		s.ofill = math.clamp(value, 0, 1)
-		if s.ofill > 0 or model:FindFirstChild("SkinOutline") then setOutline(model, true) end
-		return "オーラの強さを変えました"
-	elseif kind == "LightShape" then
-		if value ~= "Point" and value ~= "Down" and value ~= "Up" then return "値が不正です" end
-		s.lightShape = value
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		if l then setGlow(model, l.Color, s.glowB or l.Brightness, l.Range) end
-		return "光の向きを変えました"
-	elseif kind == "Shadow" then
-		for _, p in ipairs(parts) do remember(p) p.CastShadow = (value == true) end
-		return value == true and "影を落とす" or "影を落とさない"
-	elseif kind == "Fire" then
-		setFx(model, "fire", value == true)
-		return value == true and "炎ON" or "炎OFF"
-	elseif kind == "FireSize" then
-		if not isNum(value) then return "値が不正です" end
-		s.fireSize = math.clamp(value, 2, 30)
-		setFx(model, "fire", true)
-		refreshFx(model)   -- 煙も炎の大きさに合わせる
-		return "炎の大きさを変えました"
-	elseif kind == "FireColor" then
-		if not isNum(value) then return "値が不正です" end
-		s.fireColor = math.clamp(math.floor(value + 0.5), 1, #FIRE_COLORS)
-		setFx(model, "fire", true)
-		return "炎の色を変えました"
-	elseif kind == "Smoke" then
-		setFx(model, "smoke", value == true)
-		return value == true and "煙ON" or "煙OFF"
-	elseif kind == "Confetti" then
-		setFx(model, "confetti", value == true)
-		return value == true and "紙吹雪ON" or "紙吹雪OFF"
-	elseif FX_KIND[kind] then
-		setFx(model, FX_KIND[kind], value == true)
-		return value == true and (kind .. "ON") or (kind .. "OFF")
-	elseif kind == "FxAmount" then
-		if not isNum(value) then return "値が不正です" end
-		s.fxMul = math.clamp(value, 0.2, 3)
-		refreshFx(model)
-		return "効果の量を変えました"
-	elseif kind == "FxClear" then   -- 出ている効果を、ぜんぶ消す (量・大きさ・色の設定はそのまま)
-		clearFx(model)
-		return "効果を消しました"
-	elseif kind == "EdgeColor" then   -- 角の輝きの色 (1 白 / 2 金 / 3 青 / 4 ピンク / 5 緑 / 6 虹)
-		if not isNum(value) then return "値が不正です" end
-		s.edgeCol = math.clamp(math.floor(value + 0.5), 1, SK.EDGE_COLS)
-		if (s.edge or 0) > 0 then SK.relayer(model) end
-		return "角の輝きの色を変えました"
-	elseif kind == "GlowColor" or kind == "GlowColor2" or kind == "GlowColor3" then   -- 光の色を、色そのもので決める (白や電球色もここから)
-		if typeof(value) ~= "Color3" then return "色が不正です" end
-		if kind == "GlowColor" then
-			s.glowLook = nil
-			s.glowColor = value
-			local h = glowHost(model)
-			local l = h and h:FindFirstChild("SkinGlow")
-			if l then l.Color = value end
-			model:SetAttribute("PS_GlowCol", value)
-		elseif kind == "GlowColor2" then
-			s.gcol2 = value
-		else
-			s.gcol3 = value
-		end
-		syncAnim(model)
-		return "光の色を変えました"
-	elseif kind == "GlowSat" then   -- 光の色のこさ (0 = 白 / 1 = こい色)。いまの色の色あいはそのまま
-		if not isNum(value) then return "値が不正です" end
-		s.glowSat = math.clamp(value, 0, 1)
-		local function resat(c)
-			local hh = c:ToHSV()
-			return Color3.fromHSV(hh, s.glowSat, 1)
-		end
-		s.glowLook = nil
-		s.glowColor = resat(s.glowColor or Color3.fromHSV(0.58, 0.8, 1))
-		if s.gcol2 then s.gcol2 = resat(s.gcol2) end
-		if s.gcol3 then s.gcol3 = resat(s.gcol3) end
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		if l then l.Color = s.glowColor end
-		model:SetAttribute("PS_GlowCol", s.glowColor)
-		syncAnim(model)
-		return "光の色のこさを変えました"
-	elseif kind == "OutlineColor" then
-		if typeof(value) ~= "Color3" then return "色が不正です" end
-		setOutline(model, true, value)
-		return "縁取りの色を変えました"
-	elseif kind == "OutlineThru" then   -- 壁の向こうでも、縁取りが見える
-		s.othru = (value == true)
-		if model:FindFirstChild("SkinOutline") then setOutline(model, true) end
-		return value == true and "縁取りが壁の向こうでも見えます" or "縁取りは壁にかくれます"
-	elseif kind == "LightShadows" then   -- 光が影を作る
-		s.lshadow = (value == true)
-		local h = glowHost(model)
-		local l = h and h:FindFirstChild("SkinGlow")
-		if l then pcall(function() l.Shadows = s.lshadow end) end
-		return value == true and "光が影を作ります" or "光は影を作りません"
-	elseif kind == "FxSize" then
-		if not isNum(value) then return "値が不正です" end
-		s.fxSize = math.clamp(value, 0.3, 3)
-		refreshFx(model)
-		return "効果の大きさを変えました"
-	elseif kind == "FxSpeed" then
-		if not isNum(value) then return "値が不正です" end
-		s.fxSpeed = math.clamp(value, 0.3, 3)
-		refreshFx(model)
-		return "効果の速さを変えました"
-	elseif kind == "FxColor" then
-		if typeof(value) ~= "Color3" then return "色が不正です" end
-		s.fxTint = value
-		refreshFx(model)
-		return "効果の色を変えました"
-	elseif kind == "FxColorClear" then
-		s.fxTint = nil
-		refreshFx(model)
-		return "効果の色を元に戻しました"
-	elseif kind == "SmokeColor" then
-		if not isNum(value) then return "値が不正です" end
-		s.smokeColor = math.clamp(math.floor(value + 0.5), 1, #SMOKE_COLORS)
-		setFx(model, "smoke", true)
-		return "煙の色を変えました"
-	elseif kind == "ConfettiColor" then
-		if not isNum(value) then return "値が不正です" end
-		s.confColor = math.clamp(math.floor(value + 0.5), 1, #CONF_COLORS)
-		setFx(model, "confetti", true)
-		return "紙吹雪の色を変えました"
-	elseif kind == "Reset" then
-		clearFx(model)
-		SK.dropAll(model)
-		stateOf[model] = nil
-		setGlow(model, Color3.new(1, 1, 1), 0, nil)
-		setOutline(model, false)
-		setTexture(parts, true)
-		for _, p in ipairs(parts) do
-			local o = orig[p]
-			if o then
-				p.Color, p.Material, p.Reflectance, p.Transparency = o[1], o[2], o[3], o[4]
-				if o[5] ~= nil then p.CastShadow = o[5] end
-				p:SetAttribute("PS_Col", o[1])
-			end
-			p:SetAttribute("PS_T", nil)
-			p:SetAttribute("PS_W", nil)
-		end
-		CollectionService:RemoveTag(model, ANIM_TAG)   -- 動かす担当には、最後に伝える (色は上で元に戻し済み)
-		CollectionService:RemoveTag(model, GLOW_TAG)
-		for _, n in ipairs(ANIM_ATTRS) do model:SetAttribute(n, nil) end
-		return "元に戻しました"
-	end
-	return "不明な操作です"
-end
-
-SK.PRESETS = PRESETS   -- 画面側が、プリセットの中身 (色・分類・表示) を読むため
-SK.FX_COUNT = #FX_NAMES
-local remote = ReplicatedStorage:FindFirstChild("PalletStudioApply_v3")
-if not remote then
-	remote = Instance.new("RemoteFunction")
-	remote.Name = "PalletStudioApply_v3"
-	remote.Parent = ReplicatedStorage
-end
-
-local function ownFolder(player)
-	return workspace:FindFirstChild(player.Name .. "SpawnedInToys")
-end
-
-local nextSlot = {}
-remote.OnServerInvoke = function(player, kind, target, value)
-	if typeof(kind) ~= "string" or typeof(target) ~= "Instance" then return nil end
-	if not target:IsA("Model") or target.Name ~= "PalletLightBrown" then return nil end
-	local f = ownFolder(player)
-	if not f or target.Parent ~= f then return "自分の板ではありません" end
-	local now = os.clock()
-	local slot = math.max(nextSlot[player] or 0, now)
-	if slot - now > 1.5 then return "混み合っています。少し待ってね" end
-	nextSlot[player] = slot + 0.03
-	if slot > now then task.wait(slot - now) end
-	if target.Parent ~= ownFolder(player) then return nil end   -- 待っている間に板が消えた/移った
-	local ok, msg = pcall(applySkin, target, kind, value)
-	if ok then return msg end
-	return "エラーが発生しました"
-end
-local permRemote = ReplicatedStorage:FindFirstChild("PalletStudioPerm_v3")
-if not permRemote then
-	permRemote = Instance.new("RemoteFunction")
-	permRemote.Name = "PalletStudioPerm_v3"
-	permRemote.Parent = ReplicatedStorage
-end
-local permOps = {}    -- プレイヤー -> { {種類, 値}, ... }
-local permHook = {}   -- プレイヤー -> { folder = 見張っているフォルダ, conn = 接続 }
-
-local function dropPerm(player)
-	permOps[player] = nil
-	local h = permHook[player]
-	if h and h.conn then h.conn:Disconnect() end
-	permHook[player] = nil
-end
-
-local function permApply(player, m)
-	if m.Name ~= "PalletLightBrown" or not m:IsA("Model") then return end
-	local ops = permOps[player]
-	if not ops then return end
-	task.defer(function()   -- 板を出したスクリプトの処理が終わった直後 (同じフレームのうち) に付ける
-		local t0 = os.clock()
-		while #partsOf(m) == 0 do   -- 中身がまだ出来ていなければ、1フレームずつ待つ (最大3秒)
-			if not m.Parent or permOps[player] ~= ops or os.clock() - t0 > 3 then return end
-			task.wait()
-		end
-		if permOps[player] ~= ops or m.Parent ~= ownFolder(player) then return end   -- 解除された / 板が移された
-		for _, op in ipairs(ops) do pcall(applySkin, m, op[1], op[2]) end
-	end)
-end
-
-local function permHookFolder(player, folder)
-	local h = permHook[player]
-	if h and h.folder == folder then return end
-	if h and h.conn then h.conn:Disconnect() end
-	permHook[player] = { folder = folder, conn = folder.ChildAdded:Connect(function(m) permApply(player, m) end) }
-end
-
-workspace.ChildAdded:Connect(function(c)
-	for player in pairs(permOps) do
-		if c.Name == player.Name .. "SpawnedInToys" then permHookFolder(player, c) end
-	end
-end)
-
-permRemote.OnServerInvoke = function(player, ops)
-	if ops == nil then
-		dropPerm(player)
-		return "cleared"
-	end
-	if typeof(ops) ~= "table" or #ops == 0 or #ops > MAX_BATCH then return "invalid" end
-	local list = {}
-	for _, op in ipairs(ops) do
-		if typeof(op) == "table" and typeof(op[1]) == "string" and op[1] ~= "Batch" then
-			list[#list + 1] = { op[1], op[2] }
-		end
-	end
-	if #list == 0 then return "invalid" end
-	permOps[player] = list
-	local f = ownFolder(player)
-	if f then permHookFolder(player, f) end
-	return "saved"
-end
-
-do
-	local netRemote = ReplicatedStorage:FindFirstChild("PalletStudioNet_v1")
-	if not netRemote then
-		netRemote = Instance.new("RemoteFunction")
-		netRemote.Name = "PalletStudioNet_v1"
-		netRemote.Parent = ReplicatedStorage
-	end
-	local HttpService = game:GetService("HttpService")
-	local lastAt, cache, cacheN = {}, {}, 0
-	netRemote.OnServerInvoke = function(player, url)
-		if typeof(url) ~= "string" or #url > 300 then return nil, "url" end
-		if not string.match(url, "^https://raw%.githubusercontent%.com/[%w%-%._~%%/]+$") or string.find(url, "..", 1, true) then return nil, "url" end
-		local now = os.clock()
-		local c = cache[url]
-		if c and now - c.at < 60 then return c.body end
-		if now - (lastAt[player] or -10) < 1.5 then return nil, "busy" end
-		lastAt[player] = now
-		local ok, res = pcall(function() return HttpService:GetAsync(url) end)
-		if not ok then
-			if string.find(tostring(res), "not enabled", 1, true) then return nil, "http-disabled" end
-			return nil, "fail"
-		end
-		if typeof(res) ~= "string" or #res > 1000000 then return nil, "fail" end
-		if cacheN >= 12 then cache, cacheN = {}, 0 end
-		if not cache[url] then cacheN = cacheN + 1 end
-		cache[url] = { at = now, body = res }
-		return res
-	end
-	Players.PlayerRemoving:Connect(function(p) lastAt[p] = nil end)
-end
-
-Players.PlayerRemoving:Connect(function(p)
-	nextSlot[p] = nil
-	dropPerm(p)
-end)
-]=====]
-task.spawn(function()
-	local r = RS_:WaitForChild("RunServerCode", 120)
-	if r then r:FireServer(SERVER_CODE) end
-end)
 -- ===== 背景ページ: GitHubの画像・GIFの背景カタログ =====
 --   「背景」タブの「画像・GIFの背景 (GitHub)」は、GitHubに置いた JSON (背景カタログ) を読んで、画像つきのボタンを並べる。
 --   ① GitHubに、公開(Public)のリポジトリを作り、サンプルの pallet-backgrounds.json を置く (画像のIDを自分のものに書きかえる)。
 --   ② 下の repo を「ユーザー名/リポジトリ名」にする (画面の欄に入れて「読みこむ」でも試せる)。ファイル名・ブランチも下で変えられる。
---   ③ HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにする (サーバーが読んで中継する。読むだけ・何も保存しない)。
---      実行ツールの HttpGet が使える環境なら、それを先に使う。
+--   ③ 読みこみには、実行ツールの HttpGet を使う (HttpGet が使えない環境では、カタログは読めない)。読むだけ・何も保存しない。
 local PALLET_BG = {
 	repo = "eisyu-tech/pallet",             -- 例: "aino/pallet-bg"  (空のままなら、この画面の欄に入れた時だけ読む)
 	branch = "main",
@@ -3590,6 +604,9 @@ Lib.Search = (function()
 		"スポット spot スポットライト 照明 しょうめい ランプ lamp 懐中電灯 かいちゅうでんとう 光源 こうげん",
 		"経年劣化 けいねんれっか 古い ふるい さび 錆 汚れ よごれ ぼろぼろ 傷 きず ダメージ damage 劣化 れっか アンティーク antique ヴィンテージ vintage 風化 ふうか",
 		"桜 さくら 花 はな フラワー flower 花びら はなびら blossom cherry 春 はる",
+		"夏 なつ summer 真夏 まなつ",
+		"秋 あき autumn fall 紅葉 もみじ 落ち葉 おちば 秋色 あきいろ",
+		"季節 きせつ season 春夏秋冬 しゅんかしゅうとう",
 		"お菓子 おかし キャンディ candy スイーツ sweets ケーキ cake チョコ chocolate 甘い あまい クッキー cookie ドーナツ donut",
 		"ネオン neon サイバー cyber 蛍光 けいこう ブラックライト",
 		"太陽 たいよう サン sun 日光 にっこう 日差し ひざし 昼 ひる 朝日 あさひ 光線 こうせん レイ ray rays 筋 すじ 光芒 こうぼう 太陽光",
@@ -3870,24 +887,13 @@ for _, n in ipairs({ "Plastic", "SmoothPlastic", "Wood", "WoodPlanks", "Metal", 
 end
 
 local PRESETS = {
-	NeonBlue = { Color = Color3.fromRGB(56, 189, 248), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	NeonPink = { Color = Color3.fromRGB(255, 70, 190), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
-	NeonGreen = { Color = Color3.fromRGB(60, 255, 130), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
 	Sunset = { Color = Color3.fromRGB(255, 120, 40), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 1.5, Range = 12 },
-	Gold = { Color = Color3.fromRGB(255, 200, 60), Material = "Metal", Reflectance = 0.35, Transparency = 0, Glow = 0, Range = 10 },
-	Silver = { Color = Color3.fromRGB(200, 205, 215), Material = "Metal", Reflectance = 0.45, Transparency = 0, Glow = 0, Range = 10 },
-	Ice = { Color = Color3.fromRGB(175, 225, 255), Material = "Ice", Reflectance = 0.2, Transparency = 0.3, Glow = 0, Range = 10 },
-	Glass = { Color = Color3.fromRGB(200, 235, 255), Material = "Glass", Reflectance = 0.1, Transparency = 0.5, Glow = 0, Range = 10 },
-	Marble = { Color = Color3.fromRGB(235, 235, 240), Material = "Marble", Reflectance = 0.15, Transparency = 0, Glow = 0, Range = 10 },
 	Lava = { Color = Color3.fromRGB(255, 90, 20), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2.5, Range = 16 },
-	Obsidian = { Color = Color3.fromRGB(20, 18, 28), Material = "Glass", Reflectance = 0.3, Transparency = 0, Glow = 0, Range = 10 },
-	Candy = { Color = Color3.fromRGB(255, 150, 200), Material = "SmoothPlastic", Reflectance = 0.1, Transparency = 0, Glow = 0, Range = 10 },
 	Forest = { Color = Color3.fromRGB(50, 130, 60), Material = "Fabric", Reflectance = 0, Transparency = 0, Glow = 0, Range = 10 },
 	Ghost = { Color = Color3.fromRGB(230, 240, 255), Material = "ForceField", Reflectance = 0, Transparency = 0.2, Glow = 1, Range = 12 },
 	Sakura = { Color = Color3.fromRGB(255, 183, 205), Material = "SmoothPlastic", Reflectance = 0.05, Transparency = 0, Glow = 0.6, Range = 10 },
 	Toxic = { Color = Color3.fromRGB(170, 255, 0), Material = "Neon", Reflectance = 0, Transparency = 0, Glow = 2, Range = 14 },
 	Royal = { Color = Color3.fromRGB(88, 60, 200), Material = "Glass", Reflectance = 0.25, Transparency = 0.15, Glow = 1, Range = 12 },
-	RoseGold = { Color = Color3.fromRGB(236, 160, 150), Material = "Metal", Reflectance = 0.4, Transparency = 0, Glow = 0, Range = 10 },
 }
 
 local LOOKS = {}
@@ -4049,28 +1055,12 @@ do
 	add("NewYear", { Color = C(190, 20, 30), Material = "Metal", Reflectance = 0.5, GlossStyle = 11, Grad = { a = C(190, 20, 30), b = C(255, 200, 60), axis = "Y" }, Sheen = 0.4, SheenCol = 2, Fx = { "confetti" }, ConfCol = 2, Sparkle = { 30, 0.3 } })
 	add("Valentine", { Color = C(255, 100, 150), Material = "SmoothPlastic", Reflectance = 0.6, GlossStyle = 7, Glow = 1.4, GlowColor = C(255, 90, 150), Pulse = { 1.1, "Beat", true }, Sparkle = { 26, 0.3 }, Fx = { "sakura" }, FxTint = C(255, 120, 170) })
 
-	basic("Copper", "Metal", 200, 112, 72, 0.4)
-	basic("Bronze", "Metal", 176, 122, 62, 0.35)
 	basic("Steel", "Metal", 130, 140, 156, 0.45)
-	basic("Pearl", "SmoothPlastic", 246, 240, 236, 0.35)
-	basic("Emerald", "Glass", 30, 190, 110, 0.2, 0.3)
-	basic("Ruby", "Glass", 224, 30, 64, 0.2, 0.3)
-	basic("Sapphire", "Glass", 40, 80, 230, 0.2, 0.3)
-	basic("Amethyst", "Glass", 154, 72, 226, 0.2, 0.3)
-	basic("Topaz", "Glass", 255, 192, 52, 0.2, 0.3)
-	basic("Mint", "SmoothPlastic", 150, 240, 200, 0.1)
-	basic("Peach", "SmoothPlastic", 255, 190, 160, 0.1)
 	basic("Lavender", "SmoothPlastic", 190, 170, 240, 0.1)
 	basic("Cocoa", "SmoothPlastic", 110, 70, 50, 0.05)
 	basic("Midnight", "SmoothPlastic", 20, 24, 60, 0.2, 0, 0.3)
 	basic("Coral2", "SmoothPlastic", 255, 120, 120, 0.1)
-	basic("Lemon", "SmoothPlastic", 255, 236, 80, 0.1)
 	basic("SkyBlue", "SmoothPlastic", 130, 200, 255, 0.1)
-	basic("NeonPurple", "Neon", 170, 90, 255, 0, 0, 2)
-	basic("NeonOrange", "Neon", 255, 140, 40, 0, 0, 2)
-	basic("NeonRed", "Neon", 255, 50, 60, 0, 0, 2)
-	basic("NeonYellow", "Neon", 255, 240, 70, 0, 0, 2)
-	basic("NeonWhite", "Neon", 245, 250, 255, 0, 0, 1.8)
 	basic("Sunflower", "Neon", 255, 210, 40, 0, 0, 1.5)
 end
 
@@ -7691,46 +4681,19 @@ Halloween|ハロウィン|e|オレンジから紫へ変わる板です。チラ�
 Festival|お祭り|e|赤い布の、ちょうちんです。揺れる光と火の粉つきです。
 NewYear|お正月|er|赤と金の板です。金銀の紙吹雪がふります。
 Valentine|バレンタイン|ep|ピンクのハート色です。ドクンと光り、花びらが舞います。
-NeonBlue|ネオンブルー|b|水色に光るネオンです。
-NeonPink|ネオンピンク|b|ピンクに光るネオンです。
-NeonGreen|ネオングリーン|b|緑に光るネオンです。
 Sunset|サンセット|b|オレンジに光るネオンです。
-Gold|ゴールド|b|金色の金属です。
-Silver|シルバー|b|銀色の金属です。
-Ice|アイス|b|青白く、半透明の氷です。
-Glass|ガラス|b|半透明のガラスです。
-Marble|大理石|b|白い大理石です。
 Lava|ラバ|b|オレンジ色に強く光る、溶岩のネオンです。
-Obsidian|黒曜石|b|黒く光る、ガラスのような石です。
-Candy|キャンディ|b|ピンクの、つるつるした素材です。
 Forest|森|b|緑の布の素材です。
 Ghost|ゴースト|b|うす白くて半透明の、ふわっと光るバリアです。
 Sakura|さくら|b|うすいピンクで、ほんのり光ります。
 Toxic|トキシック|b|毒のような黄緑に光るネオンです。
 Royal|ロイヤル|b|濃い紫の、ガラスのような素材です。
-RoseGold|ローズゴールド|b|ピンクがかった金色の金属です。
-Copper|銅|b|赤みのある銅の金属です。
-Bronze|ブロンズ|b|くすんだ、青銅の金属です。
 Steel|鋼|b|青みのある、かたい鋼の金属です。
-Pearl|パール|b|やさしく光る、真珠色です。
-Emerald|エメラルド|b|緑の、透ける宝石です。
-Ruby|ルビー|b|赤い、透ける宝石です。
-Sapphire|サファイア|b|青い、透ける宝石です。
-Amethyst|アメジスト|b|紫の、透ける宝石です。
-Topaz|トパーズ|b|黄色の、透ける宝石です。
-Mint|ミント|b|さわやかな、うす緑です。
-Peach|もも|b|やわらかい桃色です。
 Lavender|ラベンダー|b|うすい紫の、やさしい色です。
 Cocoa|ココア|b|こげ茶色の、あたたかい色です。
 Midnight|真夜中|b|濃い紺色で、ほんのり光ります。
 Coral2|コーラル|b|サンゴのような、明るいオレンジピンクです。
-Lemon|レモン|b|明るいレモン色です。
 SkyBlue|スカイブルー|b|晴れた空の、うす青です。
-NeonPurple|ネオンパープル|b|紫に光るネオンです。
-NeonOrange|ネオンオレンジ|b|オレンジに光るネオンです。
-NeonRed|ネオンレッド|b|赤に光るネオンです。
-NeonYellow|ネオンイエロー|b|黄色に光るネオンです。
-NeonWhite|ネオンホワイト|b|白く光るネオンです。
 Sunflower|ひまわり|b|ひまわりの、あざやかな黄色に光ります。
 ]==])
 
@@ -7796,50 +4759,20 @@ CAT.TEX_SETS = {
 CAT.LIGHT_CATS = { { "f", "🔥 火" }, { "l", "💡 ライト" }, { "c", "🌈 カラフル" }, { "n", "🌌 自然" }, { "s", "🤖 SF" }, { "e", "🎉 イベント" } }
 CAT.LIGHT_RECIPES = {
 	{ "🕯 キャンドル", "f", C(255, 200, 90), C(255, 120, 30), { g = 1.6, rg = 11, h = 0.09, p = 1.4, ps = 3, pd = 0.4 }, "小さな炎のように、ゆらゆら光ります。" },
-	{ "🔥 たいまつ", "f", C(255, 150, 40), C(220, 50, 20), { g = 2.8, rg = 14, h = 0.07, h2 = 0.13, gm = 2, gs = 0.9, p = 2.2, ps = 3, pd = 0.55 }, "赤とオレンジがゆれる、強い炎の光です。" },
 	{ "🏕 たき火", "f", C(255, 160, 60), C(255, 90, 30), { g = 3, rg = 18, h = 0.08, h2 = 0.13, gm = 6, gs = 0.8, p = 1.6, ps = 13, pd = 0.6 }, "炎のようにゆらぐ、大きなたき火の光です。" },
-	{ "🪔 暖炉", "f", C(255, 150, 60), C(255, 90, 30), { g = 2.4, rg = 14, c = C(255, 150, 60), c2 = C(255, 90, 30), gm = 6, gs = 0.6, p = 1.2, ps = 13, pd = 0.5 }, "あたたかく、ゆっくりゆらぐ光です。" },
-	{ "🏮 ちょうちん", "f", C(255, 90, 60), C(255, 160, 80), { g = 2.2, rg = 12, c = C(255, 90, 60), p = 0.5, ps = 5, pd = 0.3 }, "赤い提灯のような、ゆったりした光です。" },
-	{ "🌋 溶岩ランプ", "f", C(255, 90, 30), C(255, 200, 60), { g = 2.4, rg = 14, c = C(255, 90, 30), c2 = C(255, 200, 60), gm = 2, gs = 0.12, p = 0.3, ps = 16, pd = 0.5 }, "赤と黄色が、ゆっくり混ざる光です。" },
-	{ "🚀 ロケット噴射", "f", C(255, 170, 60), C(90, 170, 255), { g = 4, rg = 20, c = C(255, 170, 60), c2 = C(90, 170, 255), gm = 6, gs = 1.6, p = 3, ps = 13, pd = 0.5, sh = 2 }, "下へ向けて、強くゆれる噴射の光です。" },
-	{ "🏭 溶鉱炉", "f", C(255, 120, 40), C(120, 40, 20), { g = 3.4, rg = 18, c = C(255, 120, 40), p = 0.8, ps = 13, pd = 0.5, pb = true }, "板ごと、赤くゆらいで光ります。" },
 	{ "🔦 スポットライト", "l", C(255, 236, 170), C(255, 200, 80), { g = 3.6, rg = 24, h = 0.14, sh = 2, sp = 40 }, "下を、せまく強く照らします。" },
-	{ "🌙 夜のランプ", "l", C(255, 214, 150), C(60, 50, 110), { g = 1.5, rg = 13, h = 0.11, p = 0.4, ps = 5, pd = 0.25, n = true }, "夜だけ、やさしく光ります。" },
 	{ "💡 電球色", "l", C(255, 214, 150), C(255, 180, 90), { g = 2.2, rg = 14, c = C(255, 214, 150) }, "あたたかい、ふつうの電球の光です。" },
-	{ "🏥 白い蛍光灯", "l", C(245, 250, 255), C(190, 215, 255), { g = 2.8, rg = 18, c = C(245, 250, 255), p = 0.3, ps = 3, pd = 0.12 }, "白くて明るい、少しだけチラつく光です。" },
-	{ "🎬 シアター", "l", C(255, 236, 200), C(255, 180, 120), { g = 3.2, rg = 22, c = C(255, 236, 200), sh = 2, sp = 60 }, "広めに下を照らす、劇場の光です。" },
-	{ "🌞 太陽光", "l", C(255, 246, 210), C(255, 220, 120), { g = 4.4, rg = 28, c = C(255, 246, 210), p = 0.15, ps = 5, pd = 0.1 }, "とても強く、広く照らします。" },
 	{ "🌙 月明かり", "l", C(190, 215, 255), C(120, 150, 220), { g = 1.8, rg = 18, c = C(190, 215, 255), p = 0.25, ps = 5, pd = 0.2, n = true }, "夜だけ、青白くやさしく光ります。" },
-	{ "💫 星のまたたき", "l", C(255, 250, 230), C(200, 220, 255), { g = 2.4, rg = 14, c = C(255, 250, 230), p = 1.2, ps = 11, pd = 0.6 }, "星のように、チラチラまたたきます。" },
-	{ "🏟 ナイター", "l", C(250, 252, 255), C(200, 220, 255), { g = 4.6, rg = 30, c = C(250, 252, 255), sh = 2, sp = 100 }, "球場のような、強くて広い光です。" },
 	{ "🌃 ネオンサイン", "c", C(255, 80, 220), C(60, 230, 255), { g = 3, rg = 14, h = 0.88, h2 = 0.5, gm = 2, gs = 0.45, p = 0.8, ps = 7, pd = 0.8, oc = C(255, 80, 220), of = 0.25 }, "ピンクと水色がゆれる、ネオン管の光です。縁取りつき。" },
 	{ "🌈 レインボー", "c", C(255, 90, 90), C(90, 140, 255), { g = 2.4, rg = 14, gm = 4, gs = 0.35 }, "光の色が、虹色にめぐります。" },
 	{ "🪩 ディスコ", "c", C(255, 120, 230), C(120, 255, 255), { g = 3.4, rg = 16, gm = 4, gs = 1.1, p = 2.4, ps = 9, pd = 0.7, pb = true, pw = 1 }, "虹色がはやく変わり、板ごとピカピカします。" },
-	{ "🎆 花火", "c", C(255, 140, 90), C(120, 200, 255), { g = 3.6, rg = 20, gm = 4, gs = 1.4, p = 1.6, ps = 15, pd = 0.9 }, "ポンッと光って、色が虹色に次々変わります。" },
-	{ "🎉 パーティー", "c", C(255, 90, 200), C(90, 230, 255), { g = 3.4, rg = 18, gm = 4, gs = 1, p = 2.2, ps = 2, pd = 0.7, pb = true, pw = 0.6 }, "虹色にめぐりながら、ドクドク光ります。" },
-	{ "🍭 キャンディ", "c", C(255, 120, 190), C(120, 230, 255), { g = 2.2, rg = 12, c = C(255, 120, 190), c2 = C(120, 230, 255), gm = 2, gs = 0.5, p = 1, ps = 15, pd = 0.5 }, "ピンクと水色が、ポンポン光ります。" },
-	{ "🚦 信号", "c", C(255, 50, 40), C(40, 230, 90), { g = 2.8, rg = 14, c = C(255, 50, 40), c2 = C(255, 220, 40), c3 = C(40, 230, 90), gm = 5, gs = 0.45 }, "赤・黄・緑を、順番に光らせます。" },
-	{ "🌸 さくら提灯", "c", C(255, 170, 205), C(255, 210, 230), { g = 2, rg = 13, c = C(255, 170, 205), p = 0.3, ps = 5, pd = 0.3 }, "うすいピンクが、ゆっくり息をします。" },
-	{ "🔮 魔法の光", "c", C(160, 90, 255), C(255, 110, 230), { g = 2.6, rg = 16, c = C(160, 90, 255), c2 = C(255, 110, 230), gm = 2, gs = 0.5, p = 1.4, ps = 11, pd = 0.6 }, "紫とピンクが、キラキラまたたきます。" },
 	{ "🌌 オーロラ", "n", C(90, 255, 180), C(170, 90, 255), { g = 2.2, rg = 20, h = 0.42, h2 = 0.78, gm = 2, gs = 0.22, p = 0.35, ps = 5, pd = 0.5 }, "緑と紫が、ゆっくり入れかわります。" },
 	{ "⚡ 雷雲", "n", C(200, 220, 255), C(90, 100, 200), { g = 4.2, rg = 26, h = 0.6, p = 0.9, ps = 6 }, "ときどき、雷のように強く光ります。" },
-	{ "🧊 氷のゆらめき", "n", C(190, 235, 255), C(90, 150, 235), { g = 2.2, rg = 14, h = 0.54, h2 = 0.64, gm = 2, gs = 0.3, p = 0.5, ps = 5, pd = 0.4, oc = Color3.fromHSV(0.56, 0.75, 1), of = 0.2 }, "水色がゆれる、冷たい光です。縁取りつき。" },
-	{ "🌅 夕焼け", "n", C(255, 130, 70), C(255, 70, 140), { g = 2.4, rg = 20, c = C(255, 130, 70), c2 = C(255, 70, 140), gm = 2, gs = 0.1 }, "オレンジとピンクが、とてもゆっくり変わります。" },
-	{ "🌊 海のゆらぎ", "n", C(60, 200, 255), C(30, 90, 220), { g = 2.2, rg = 18, c = C(60, 200, 255), c2 = C(30, 90, 220), gm = 2, gs = 0.3, p = 0.4, ps = 16, pd = 0.4 }, "青がゆらゆら変わる、海の光です。" },
-	{ "🌿 木漏れ日", "n", C(230, 255, 150), C(150, 230, 120), { g = 2.2, rg = 16, c = C(230, 255, 150), c2 = C(150, 230, 120), gm = 2, gs = 0.2, p = 0.3, ps = 17, pd = 0.5 }, "木の間から差す、ふわふわした光です。" },
-	{ "👻 おばけの光", "n", C(150, 255, 200), C(100, 200, 160), { g = 2, rg = 13, c = C(150, 255, 200), p = 0.35, ps = 17, pd = 0.7, n = true }, "夜だけ、ふわふわと光ります。" },
-	{ "🍄 きのこの森", "n", C(120, 255, 220), C(200, 120, 255), { g = 2, rg = 12, c = C(120, 255, 220), c2 = C(200, 120, 255), gm = 2, gs = 0.2, p = 0.3, ps = 5, pd = 0.4, n = true }, "夜だけ、青緑と紫がゆれます。" },
 	{ "🚨 パトランプ", "s", C(255, 60, 60), C(60, 110, 255), { g = 3.4, rg = 18, h = 0, h2 = 0.62, gm = 3, gs = 1.2 }, "赤と青が、パッと入れかわります。" },
-	{ "🚓 パトカー", "s", C(255, 40, 50), C(50, 100, 255), { g = 3.6, rg = 20, c = C(255, 40, 50), c2 = C(50, 100, 255), gm = 3, gs = 3, p = 2, ps = 12, pd = 1 }, "赤と青が、2回ずつパパッと光ります。" },
 	{ "🛸 UFO", "s", C(90, 255, 170), C(200, 120, 255), { g = 3, rg = 18, c = C(90, 255, 170), c2 = C(120, 160, 255), c3 = C(200, 120, 255), gm = 5, gs = 0.5, p = 0.6, ps = 16, pd = 0.4, sh = 2 }, "下を、3色の光でゆっくり照らします。" },
-	{ "🤖 ロボットの目", "s", C(255, 40, 40), C(120, 20, 20), { g = 3, rg = 10, c = C(255, 40, 40), p = 1.5, ps = 14, pd = 0.8, sh = 2, sp = 30 }, "赤い目のように、バグって点滅します。" },
 	{ "💻 ハッカー", "s", C(60, 255, 120), C(10, 80, 40), { g = 2.6, rg = 14, c = C(60, 255, 120), p = 2.4, ps = 14, pd = 0.7, oc = C(60, 255, 120), of = 0.1 }, "緑の光が、バグったように点滅します。縁取りつき。" },
-	{ "🌌 銀河", "s", C(130, 90, 255), C(255, 100, 200), { g = 2.4, rg = 22, c = C(130, 90, 255), c2 = C(255, 100, 200), c3 = C(80, 190, 255), gm = 5, gs = 0.18, p = 0.3, ps = 17, pd = 0.5 }, "紫・ピンク・青が、ゆっくりめぐります。" },
-	{ "🎯 レーザーサイト", "s", C(255, 30, 50), C(120, 10, 20), { g = 3.4, rg = 26, c = C(255, 30, 50), sh = 2, sp = 12 }, "とても細く、赤い光が下へ伸びます。" },
 	{ "❤️ ハートビート", "e", C(255, 90, 140), C(190, 20, 70), { g = 2.4, rg = 12, h = 0.97, p = 1.1, ps = 2, pd = 0.85, pb = true }, "心臓のように、ドクンと光ります。板も一緒です。" },
 	{ "🎄 クリスマス", "e", C(255, 60, 60), C(60, 220, 90), { g = 2.6, rg = 14, c = C(255, 60, 60), c2 = C(60, 220, 90), gm = 3, gs = 0.8, p = 1.2, ps = 11, pd = 0.5 }, "赤と緑が、交互に光ります。" },
-	{ "🎃 ハロウィン", "e", C(255, 130, 30), C(150, 60, 220), { g = 2.6, rg = 14, c = C(255, 130, 30), c2 = C(150, 60, 220), gm = 2, gs = 0.5, p = 1, ps = 3, pd = 0.5 }, "オレンジと紫が、不気味にゆれます。" },
-	{ "💝 バレンタイン", "e", C(255, 80, 150), C(255, 170, 200), { g = 2.4, rg = 12, c = C(255, 80, 150), p = 1.1, ps = 2, pd = 0.8 }, "ピンクが、ドクンと光ります。" },
 }
 CAT.PULSE_IDS = { "Sine", "Beat", "Flicker", "Strobe", "Breath", "Lightning", "Neon", "Saw", "Steps", "SOS", "Twinkle", "Police", "Fire", "Glitch", "Pop", "Wobble", "Drift", "Triple" }
 CAT.PULSE_NAMES = { "なめらか", "ドクン", "ゆらぎ", "ピカピカ", "呼吸", "雷", "ネオン管", "のこぎり", "階段", "SOS", "星のまたたき", "パトライト", "炎のゆらぎ", "バグ点滅", "ポン", "ゆらゆら", "ふわふわ", "ドクドクドク" }
@@ -7883,26 +4816,6 @@ CAT.FX_TINTS = {
 	{ "🔴 赤", C(255, 70, 70) }, { "🟠 オレンジ", C(255, 150, 50) }, { "🟡 黄", C(255, 225, 70) }, { "🟢 緑", C(80, 230, 110) },
 	{ "🩵 水色", C(90, 215, 255) }, { "🔵 青", C(80, 120, 255) }, { "🟣 紫", C(170, 100, 255) }, { "🩷 ピンク", C(255, 120, 190) },
 	{ "⚪ 白", C(255, 255, 255) }, { "🟤 金", C(255, 205, 90) },
-}
-CAT.FX_RECIPES = {
-	{ "🏕 キャンプファイヤー", C(255, 170, 60), C(120, 50, 20), { fx = { "fire", "embers", "smoke" }, fs = 5 }, "炎・火の粉・煙が、まとめて出ます。" },
-	{ "🌋 噴火", C(255, 90, 30), C(40, 30, 30), { fx = { "fire", "embers", "smoke" }, fs = 9, sm = 2, mul = 1.5 }, "大きな炎と、黒い煙と、火の粉です。" },
-	{ "🌨 吹雪", C(235, 245, 255), C(130, 170, 230), { fx = { "snow", "mist" }, mul = 2.2, speed = 1.4 }, "雪とうす霧が、たくさん舞います。" },
-	{ "🌸 花吹雪", C(255, 190, 215), C(255, 130, 180), { fx = { "sakura" }, mul = 1.8 }, "桜の花びらが、たくさん舞います。" },
-	{ "🎉 お祝い", C(255, 120, 200), C(255, 215, 90), { fx = { "confetti", "sparkle" }, sr = 40, ss = 0.4 }, "紙吹雪とキラキラです。" },
-	{ "🧚 妖精の森", C(190, 255, 130), C(200, 130, 255), { fx = { "firefly", "magic", "stardust" } }, "ほたると魔法と星くずが、ふわふわ飛びます。" },
-	{ "🌧 大雨", C(180, 210, 255), C(70, 100, 170), { fx = { "rain", "mist" }, mul = 1.6 }, "雨と霧です。" },
-	{ "⚡ 電撃", C(200, 225, 255), C(80, 110, 255), { fx = { "electric", "sparkle" }, sr = 30, mul = 1.3 }, "電気の火花が、パチパチ飛びます。" },
-	{ "🍂 秋", C(255, 190, 70), C(150, 70, 25), { fx = { "leaves" }, mul = 1.4 }, "落ち葉が、くるくる舞います。" },
-	{ "🌊 水中", C(170, 230, 255), C(60, 130, 220), { fx = { "bubbles", "droplets", "mist" }, tint = C(150, 220, 255) }, "あわ・しずく・霧です。水色に染まります。" },
-	{ "🔮 魔法", C(160, 90, 255), C(255, 110, 230), { fx = { "magic", "halo", "stardust" } }, "魔法の粒と、後光と、星くずです。" },
-	{ "👼 神々しい", C(255, 240, 190), C(255, 255, 255), { fx = { "halo", "stardust", "sparkle" }, sr = 20 }, "後光と星くずとキラキラです。" },
-	{ "👻 おばけ", C(160, 255, 210), C(60, 110, 100), { fx = { "mist", "firefly" }, tint = C(160, 255, 210) }, "緑の霧と、ほたるです。" },
-	{ "🌠 星空", C(255, 250, 220), C(120, 120, 255), { fx = { "stardust", "sparkle" }, mul = 2, sr = 30 }, "星くずが、たくさん舞います。" },
-	{ "🌫 霧の朝", C(225, 232, 240), C(160, 175, 195), { fx = { "mist" }, mul = 2.4, size = 1.4 }, "ふかい霧が、板をつつみます。" },
-	{ "🏎 ネオンのしっぽ", C(90, 220, 255), C(255, 110, 200), { fx = { "trail", "sparkle" }, sr = 20 }, "動くと、光の帯が長くのびます。" },
-	{ "💥 お祭りさわぎ", C(255, 120, 120), C(120, 200, 255), { fx = { "confetti", "stardust", "trail" }, cc = 3 }, "紙吹雪・星くず・光の帯です。" },
-	{ "🧨 火の粉まつり", C(255, 160, 60), C(150, 50, 20), { fx = { "embers", "smoke" }, mul = 2.2, sm = 2 }, "火の粉が、たくさん昇ります。" },
 }
 
 return CAT
@@ -8703,48 +5616,41 @@ local Grass = (function()
 	local function lerp(a, b, t) return a + (b - a) * t end
 	local abs, sqrt = math.abs, math.sqrt
 	M.SHADERS = {
-		{ id = "smooth", name = "つるつる", icon = "✨", c1 = C(190, 215, 200), c2 = C(90, 130, 105), mat = "SmoothPlastic", refl = 0.22, trans = 0, bright = 1.06,
+		{ id = "smooth", name = "つるつる", icon = "✨", c1 = C(190, 215, 200), c2 = C(90, 130, 105), mat = "SmoothPlastic", refl = 0.22, bright = 1.06,
 			desc = "なめらかで、つるっつるの床。すこしだけ、まわりの光をうつします。" },
-		{ id = "mirror", name = "ミラー", icon = "🔮", c1 = C(205, 225, 245), c2 = C(40, 60, 100), mat = "SmoothPlastic", refl = 0.9, trans = 0.55, tint = C(18, 36, 66), amt = 0.5, mirror = true,
-			desc = "空・まわりの物・プレイヤーを、鏡のようにうつす床です。(物をうつすぶん、すこし重くなります)" },
-		{ id = "puddle", name = "水たまり", icon = "💧", c1 = C(150, 200, 235), c2 = C(55, 95, 140), refl = 0.06, trans = 0, tint = C(70, 85, 70), amt = 0.16, puddle = 1,
+		{ id = "mirror", name = "ミラー", icon = "🔮", c1 = C(225, 240, 255), c2 = C(120, 160, 210), mat = "SmoothPlastic", refl = 0.85, tint = C(225, 240, 255), amt = 0.22, bright = 1.04,
+			desc = "空を、鏡のようにうつす床です。透けないので、重なって見えることはありません。" },
+		{ id = "puddle", name = "水たまり", icon = "💧", c1 = C(150, 200, 235), c2 = C(55, 95, 140), refl = 0.06, tint = C(70, 85, 70), amt = 0.16, puddle = 1,
 			desc = "ところどころに水たまりができて、空をうつします。" },
-		{ id = "rain", name = "雨あがり", icon = "🌦️", c1 = C(120, 160, 160), c2 = C(45, 70, 80), refl = 0.14, trans = 0, tint = C(50, 66, 62), amt = 0.3, bright = 0.95, puddle = 1.8, spark = 0.25,
-			desc = "雨あがりの、ぬれた地面です。水たまりがたくさんできます。" },
-		{ id = "ice", name = "氷のリンク", icon = "⛸️", c1 = C(225, 245, 255), c2 = C(120, 175, 230), mat = "Ice", refl = 0.4, trans = 0, tint = C(195, 230, 255), amt = 0.5, spark = 0.5,
+		{ id = "ice", name = "氷のリンク", icon = "⛸️", c1 = C(225, 245, 255), c2 = C(120, 175, 230), mat = "Ice", refl = 0.4, tint = C(195, 230, 255), amt = 0.5, spark = 0.5,
 			desc = "氷のスケートリンク。青白くて、つるつる光ります。" },
-		{ id = "glass", name = "ガラスの床", icon = "🔷", c1 = C(210, 245, 250), c2 = C(90, 170, 190), mat = "Glass", refl = 0.5, trans = 0.35, tint = C(180, 235, 240), amt = 0.25,
-			desc = "すきとおった、ガラスの床です。" },
-		{ id = "marble", name = "大理石", icon = "🏛️", c1 = C(245, 245, 250), c2 = C(150, 150, 165), mat = "Marble", refl = 0.32, trans = 0, tint = C(235, 235, 240), amt = 0.35,
-			desc = "みがいた大理石のような、つやつやで高級感のある床です。" },
-		{ id = "neon", name = "ネオンの床", icon = "🌈", c1 = C(255, 80, 200), c2 = C(60, 220, 255), mat = "Neon", refl = 0.05, trans = 0, pulse = true,
-			desc = "ネオンのように、虹色にゆっくり光る床です。" },
-		{ id = "snow", name = "雪原", icon = "❄️", c1 = C(255, 255, 255), c2 = C(190, 215, 240), mat = "Snow", refl = 0.06, trans = 0, tint = C(250, 252, 255), amt = 0.8, spark = 1,
-			desc = "まっ白な雪の原っぱ。ダイヤモンドダストがきらきらします。" },
-		{ id = "dew", name = "朝つゆ", icon = "🌅", c1 = C(210, 255, 220), c2 = C(70, 150, 95), refl = 0.1, trans = 0, tint = C(200, 255, 210), amt = 0.12, bright = 1.1, spark = 0.6,
+		{ id = "dew", name = "朝つゆ", icon = "🌅", c1 = C(210, 255, 220), c2 = C(70, 150, 95), refl = 0.1, tint = C(200, 255, 210), amt = 0.12, bright = 1.1, spark = 0.6,
 			desc = "朝つゆにぬれた草。まわりがきらきら光ります。" },
+		{ id = "colorful", name = "カラフル", icon = "🌈", c1 = C(255, 80, 200), c2 = C(60, 220, 255), mat = "SmoothPlastic", refl = 0.05, pulse = true,
+			desc = "虹色が、地面ぜんたいをなめらかに流れます。となりどうしは、近い色になります。" },
 	}
-	M.MATS = {
-		{ id = "grass", name = "芝", icon = "🌱", enum = "Grass", c1 = C(120, 190, 80), c2 = C(50, 110, 40), desc = "ふつうの芝のもよう。" },
-		{ id = "leafy", name = "草むら", icon = "🌿", enum = "LeafyGrass", c1 = C(90, 170, 70), c2 = C(35, 95, 35), desc = "葉っぱのしげった、ふさふさの草むら。" },
-		{ id = "ground", name = "土", icon = "🌰", enum = "Ground", c1 = C(150, 110, 70), c2 = C(80, 55, 35), desc = "ふみかためた土の地面。" },
-		{ id = "sand", name = "砂", icon = "🏖️", enum = "Sand", c1 = C(235, 215, 150), c2 = C(190, 160, 95), desc = "さらさらの砂。" },
-		{ id = "mud", name = "泥", icon = "🍫", enum = "Mud", c1 = C(130, 95, 65), c2 = C(70, 50, 35), desc = "しめった泥の地面。" },
-		{ id = "cobble", name = "石畳", icon = "🛣️", enum = "Cobblestone", c1 = C(170, 170, 175), c2 = C(95, 95, 105), desc = "ごつごつした石畳の道。" },
-		{ id = "brick", name = "レンガ", icon = "🏠", enum = "Brick", c1 = C(190, 100, 80), c2 = C(115, 55, 45), desc = "赤いレンガをしきつめた床。" },
-		{ id = "rock", name = "岩", icon = "⛰️", enum = "Rock", c1 = C(150, 150, 150), c2 = C(80, 80, 85), desc = "ざらざらした岩はだ。" },
-		{ id = "basalt", name = "玄武岩", icon = "🌋", enum = "Basalt", c1 = C(90, 90, 100), c2 = C(40, 40, 48), desc = "黒っぽい、かたい岩。" },
-		{ id = "marble", name = "大理石", icon = "🏛️", enum = "Marble", c1 = C(245, 245, 250), c2 = C(160, 160, 175), desc = "白いすじの入った大理石。" },
-		{ id = "tile", name = "タイル", icon = "🔲", enum = "CeramicTiles", c1 = C(235, 240, 245), c2 = C(130, 160, 190), desc = "つるつるのタイルばりの床。" },
-		{ id = "wood", name = "木の床", icon = "🌳", enum = "WoodPlanks", c1 = C(200, 150, 95), c2 = C(115, 75, 40), desc = "木の板をならべた床。" },
-		{ id = "snow", name = "雪", icon = "❄️", enum = "Snow", c1 = C(255, 255, 255), c2 = C(195, 215, 240), desc = "ふわふわの雪。" },
-		{ id = "ice", name = "氷", icon = "💠", enum = "Ice", c1 = C(210, 240, 255), c2 = C(110, 170, 225), desc = "つめたい氷。" },
-		{ id = "lava", name = "溶岩", icon = "🔥", enum = "CrackedLava", c1 = C(255, 170, 60), c2 = C(140, 30, 10), desc = "ひびわれた岩のすきまが、赤くもえる溶岩。" },
+	local PT = {   -- 季節の粒。near = 自分の近く (1秒に出す数) / far = 「まわり300」の時 (1秒に出す数)
+		petal = { col = { C(255, 190, 212), C(255, 226, 236), C(250, 160, 190) }, size = { 0.45, 0.9 }, life = { 7, 9 }, speed = { 0.3, 1.6 }, spread = 45,
+			acc = Vector3.new(0.8, -0.65, 0.3), light = 0.2, near = 20, far = 260 },
+		leaf = { col = { C(255, 150, 40), C(222, 72, 30), C(250, 200, 60) }, size = { 0.55, 1.05 }, life = { 7, 9 }, speed = { 0.3, 1.8 }, spread = 45,
+			acc = Vector3.new(1.2, -0.8, 0.4), light = 0.1, near = 16, far = 220 },
+		snow = { col = { C(255, 255, 255) }, size = { 0.3, 0.65 }, life = { 7, 9 }, speed = { 0, 1.2 }, spread = 40,
+			acc = Vector3.new(0.3, -0.8, 0.1), light = 0.25, near = 34, far = 420 },
 	}
-	local SH, MT = {}, {}
+	M.SEASONS = {
+		{ id = "spring", name = "春", icon = "🌸", c1 = C(255, 205, 222), c2 = C(238, 140, 176), g = C(255, 183, 205), l = C(238, 140, 176), s = C(255, 226, 236), vary = 0.04, pt = "petal",
+			desc = "草がさくら色に。濃い草は、すこし濃いピンクに。砂はうすいピンクに。桜の花びらが降ります。" },
+		{ id = "summer", name = "夏", icon = "🌻", c1 = C(150, 225, 100), c2 = C(40, 140, 50), g = C(105, 205, 70), l = C(48, 150, 52), vary = 0.06,
+			desc = "草が、あざやかな夏の緑に。濃い草は、もっと濃い緑に。砂は、もとの砂の色のままです。(粒は降りません)" },
+		{ id = "autumn", name = "秋", icon = "🍁", c1 = C(246, 188, 90), c2 = C(190, 90, 35), g = C(232, 150, 52), l = C(196, 98, 38), s = C(246, 210, 152), vary = 0.07, pt = "leaf",
+			desc = "草が秋色に。濃い草は、赤茶に。砂はうすい秋色に。落ち葉が降ります。" },
+		{ id = "winter", name = "冬", icon = "❄️", c1 = C(255, 255, 255), c2 = C(196, 216, 240), g = C(244, 249, 255), l = C(226, 238, 250), s = C(255, 255, 255), vary = 0.02, mat = "Snow", pt = "snow",
+			desc = "地面がまっ白な雪に。濃い草は、すこし青みのある白に。砂は、まっ白に。雪が降ります。" },
+	}
+	local SH, SE = {}, {}
 	for _, s in ipairs(M.SHADERS) do SH[s.id] = s end
-	for _, m in ipairs(M.MATS) do MT[m.id] = m end
-	M.SH, M.MT = SH, MT
+	for _, m in ipairs(M.SEASONS) do SE[m.id] = m end
+	M.SH, M.SE, M.PT = SH, SE, PT
 
 	local enumCache = {}
 	local function matEnum(name)   -- この Roblox に無い素材は nil (黙って飛ばす)
@@ -8757,29 +5663,42 @@ local Grass = (function()
 
 	local function newCfg()
 		return { colorOn = false, h = 0.33, s = 0.55, v = 0.62, keep = 0, var = 0, rainbow = false, rspeed = 0.3,
-			shader = nil, power = 1, puddleAmt = 1, objects = true, spark = true, mat = nil }
+			shader = nil, power = 1, puddleAmt = 1, spark = true, season = nil, wide = false }
 	end
 	local cfg = newCfg()
 	M.cfg = cfg
 	local ver = 1
 	local function shaderDef() return cfg.shader and SH[cfg.shader] or nil end
-	local function isActive() return cfg.colorOn or cfg.rainbow or cfg.shader ~= nil or cfg.mat ~= nil end
+	local function isActive() return cfg.colorOn or cfg.rainbow or cfg.shader ~= nil or cfg.season ~= nil end
 	local function isAnim()
 		local sh = shaderDef()
 		return cfg.rainbow or (sh ~= nil and sh.pulse == true)
 	end
 	M.active, M.animated = isActive, isAnim
 
-	local root = nil                    -- workspace.Map.BaseGround
-	local restorePart                   -- (下で作る)
-	local cursor, dcursor = 1, 1        -- 毎フレームの見まわりの位置
-	local list, set, holes = {}, {}, 0  -- 草のパーツ (list = 順番 / set[p] = true)
+	local NAMES = { Grass = "g", LushGrass = "l", Sand = "s" }   -- 部品 (か、その入れ物) の名前 → 種類
+	local TARGETS = {   -- Map からの道すじ。道すじのとおりに無い時は、最後の名前で Map の中をさがす
+		{ "BaseGround" },
+		{ "BarnHillArea", "Mountain3Grass" },
+		{ "TrainTunnel", "TrainTunnel", "TrainTunnelTop1" },
+		{ "TrainTunnel", "TrainTunnel", "TrainTunnelTop2" },
+		{ "TrainTunnel", "TrainTunnel", "TrainTunnelTop3" },
+	}
+	M.PLACES = #TARGETS
+	local roots, rootSet = {}, {}        -- roots[i] = { inst, conns } (見つけた場所) / rootSet[inst] = true
+	local restorePart                    -- (下で作る)
+	local wake                           -- (下で作る)
+	local cursor, dcursor = 1, 1         -- 毎フレームの見まわりの位置
+	local list, set, holes = {}, {}, 0   -- 草のパーツ (list = 順番 / set[p] = true)
+	local kind = setmetatable({}, { __mode = "k" })     -- 部品 → "g" 草 / "l" 濃い草 / "s" 砂
+	local owner = setmetatable({}, { __mode = "k" })    -- 部品 → 見つけた場所の番号
+	local cnt = { g = 0, l = 0, s = 0 }
+	local jobs = {}                      -- 場所の中をしらべる仕事 { 番号, 子孫の一覧, 次の位置, 場所 } (1フレームに少しずつ)
 	local orig = setmetatable({}, { __mode = "k" })    -- 元の値
 	local held = setmetatable({}, { __mode = "k" })    -- 外した SurfaceAppearance (元の持ち主 -> SurfaceAppearance)
 	local verSeen = setmetatable({}, { __mode = "k" })
 	local hv = setmetatable({}, { __mode = "k" })
 	local origCount = 0
-	local conns = {}
 	local statusAt, statusDirty = 0, false
 	M.onStatus = nil
 
@@ -8795,18 +5714,21 @@ local Grass = (function()
 		end
 	end
 
-	local function isGrassPart(p)   -- p から BaseGround まで上にたどって、「Grass」という名前があるか
+	local function kindOf(p)
 		local a, n = p, 0
-		while a and a ~= root and n < 60 do
-			if a.Name == "Grass" then return true end
+		while a and not rootSet[a] and n < 60 do
+			local k = NAMES[a.Name]
+			if k then return k end
 			a = a.Parent
 			n = n + 1
 		end
-		return false
+		return nil
 	end
-	local function addPart(p)
+	local function addPart(p, k, i)
 		if set[p] then return end
 		set[p] = true
+		kind[p], owner[p] = k, i
+		cnt[k] = cnt[k] + 1
 		list[#list + 1] = p
 		notifyStatus()
 	end
@@ -8814,6 +5736,9 @@ local Grass = (function()
 		if not set[p] then return end
 		set[p] = nil
 		holes = holes + 1
+		local k = kind[p]
+		if k then cnt[k] = cnt[k] - 1 end
+		kind[p], owner[p] = nil, nil
 		local o = orig[p]
 		if o then   -- 消える草は、元にもどす必要がない (ただ数を合わせる)
 			orig[p] = nil
@@ -8822,59 +5747,121 @@ local Grass = (function()
 		held[p] = nil
 		notifyStatus()
 	end
-	local function disconnectAll()
-		for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-		conns = {}
-	end
-	local function findRoot()
-		local ok, bg = pcall(function()
+	local function rootLost(r)   -- 場所が Map の中から外れたか (入れ物ごと外された時も、気づく)
+		local ok, lost = pcall(function()
 			local map = workspace:FindFirstChild("Map")
-			if not map then return nil end
-			return map:FindFirstChild("BaseGround") or map:FindFirstChild("BaseGround", true)
+			return map == nil or not r.inst:IsDescendantOf(map)
 		end)
-		if ok then return bg end
-		return nil
+		return not ok or lost
 	end
-	function M.scan()
-		local bg = findRoot()
-		if bg ~= root then
-			disconnectAll()
-			for _, p in ipairs(list) do
-				if set[p] and orig[p] then pcall(restorePart, p) end
-			end
-			origCount = 0
-			root = bg
-			list, set, holes = {}, {}, 0
-			cursor, dcursor = 1, 1
-			if root then
-				local okA, a = pcall(function() return root.DescendantAdded:Connect(function(d)
-					if d:IsA("BasePart") and isGrassPart(d) then addPart(d) end
-				end) end)
-				if okA and a then conns[#conns + 1] = a end
-				local okB, b = pcall(function() return root.DescendantRemoving:Connect(function(d)
-					if set[d] then dropPart(d) end
-				end) end)
-				if okB and b then conns[#conns + 1] = b end
+	local function pathFind(map, path)
+		local cur = map
+		for _, nm in ipairs(path) do
+			cur = cur:FindFirstChild(nm) or cur:FindFirstChild(nm, true)
+			if not cur then break end
+		end
+		return cur or map:FindFirstChild(path[#path], true)
+	end
+	local function forgetRoot(i)   -- 場所がなくなった/変わった: つないだ物を外して、その場所の草は元にもどしてから忘れる
+		local r = roots[i]
+		if not r then return end
+		for _, c in ipairs(r.conns) do pcall(function() c:Disconnect() end) end
+		rootSet[r.inst] = nil
+		roots[i] = nil
+		for _, p in ipairs(list) do
+			if set[p] and owner[p] == i then
+				if orig[p] then pcall(restorePart, p) end
+				dropPart(p)
 			end
 		end
-		if root then
-			local okD, ds = pcall(function() return root:GetDescendants() end)
-			if okD then
-				for _, d in ipairs(ds) do
-					if d:IsA("BasePart") and not set[d] and isGrassPart(d) then addPart(d) end
+	end
+	local function connectRoot(i, inst)
+		local r = { inst = inst, conns = {} }
+		roots[i], rootSet[inst] = r, true
+		local okA, a = pcall(function() return inst.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") then
+				local k = kindOf(d)
+				if k then addPart(d, k, i) end
+			end
+		end) end)
+		if okA and a then r.conns[#r.conns + 1] = a end
+		local okB, b = pcall(function() return inst.DescendantRemoving:Connect(function(d)
+			if set[d] then dropPart(d) end
+		end) end)
+		if okB and b then r.conns[#r.conns + 1] = b end
+	end
+	local function enqueue(i, inst)   -- 場所の中の部品を、ぜんぶしらべる仕事を入れる (同じ場所の前の仕事は捨てる)
+		for n = #jobs, 1, -1 do
+			if jobs[n][1] == i then table.remove(jobs, n) end
+		end
+		local ok, ds = pcall(function() return inst:GetDescendants() end)
+		if ok and ds then jobs[#jobs + 1] = { i, ds, 1, inst } end
+	end
+	local function pump(budget)
+		local t0 = os.clock()
+		while #jobs > 0 do
+			local j = jobs[1]
+			local r = roots[j[1]]
+			if not r or r.inst ~= j[4] then
+				table.remove(jobs, 1)
+			else
+				local ds, idx, n = j[2], j[3], #j[2]
+				local stop = false
+				while idx <= n do
+					local d = ds[idx]
+					idx = idx + 1
+					if not set[d] and d:IsA("BasePart") then
+						local k = kindOf(d)
+						if k then addPart(d, k, j[1]) end
+					end
+					if idx % 64 == 0 and os.clock() - t0 > budget then
+						stop = true
+						break
+					end
 				end
+				j[3] = idx
+				if idx > n then table.remove(jobs, 1) end
+				if stop then return end
 			end
 		end
+	end
+	function M.scan(full)
+		local okM, map = pcall(function() return workspace:FindFirstChild("Map") end)
+		if not okM then map = nil end
+		for i, path in ipairs(TARGETS) do
+			local inst = nil
+			if map then
+				local ok, r = pcall(pathFind, map, path)
+				if ok then inst = r end
+			end
+			local cur = roots[i]
+			if cur and (cur.inst ~= inst or rootLost(cur)) then
+				forgetRoot(i)
+				cur = nil
+			end
+			if inst and not cur then
+				connectRoot(i, inst)
+				enqueue(i, inst)
+			elseif cur and full then
+				enqueue(i, cur.inst)
+			end
+		end
+		pcall(pump, 0.004)
+		if #jobs > 0 and wake then wake() end
 		notifyStatus()
 		return #list - holes
 	end
 	function M.count() return #list - holes end
 	function M.status()
-		return { found = root ~= nil, n = #list - holes, root = root and "Map › BaseGround" or nil, active = isActive(),
-			puddles = M.puddleCount and M.puddleCount() or 0, mirrors = M.mirrorCount and M.mirrorCount() or 0 }
+		local n = 0
+		for i = 1, #TARGETS do
+			if roots[i] then n = n + 1 end
+		end
+		return { found = n > 0, places = n, total = #TARGETS, n = #list - holes, g = cnt.g, l = cnt.l, s = cnt.s,
+			busy = #jobs > 0, active = isActive(), puddles = M.puddleCount and M.puddleCount() or 0 }
 	end
 
-	local function hashPart(p, salt)
+	local function posKey(p)   -- 部品の場所 (x, z)。いちど読んだら覚えておく
 		local key = hv[p]
 		if not key then
 			local x, z = 0, 0
@@ -8883,26 +5870,47 @@ local Grass = (function()
 			key = { x, z }
 			hv[p] = key
 		end
+		return key
+	end
+	local function hashPart(p, salt)
+		local key = posKey(p)
 		local n = sin(key[1] * 12.9898 + key[2] * 78.233 + (salt or 0) * 37.719) * 43758.5453
 		return n - floor(n)
 	end
+	local W3 = Color3.new(1, 1, 1)
+	local function kindTone(c, kd)   -- 濃い草は、すこし暗く / 砂は、白に近く (うすく)
+		if kd == "l" then return Color3.new(c.R * 0.8, c.G * 0.8, c.B * 0.8) end
+		if kd == "s" then return c:Lerp(W3, 0.45) end
+		return c
+	end
 	local function wantColor(p, o, sh, now)
-		local c = o.Color
+		local kd = kind[p] or "g"
 		local k = cfg
-		if k.colorOn or k.rainbow then
+		local c = o.Color
+		local se = k.season and SE[k.season]
+		if se then   -- 季節: 草・濃い草・砂それぞれの色 (砂の色が無い季節 = 夏は、砂のまま)
+			local base = (kd == "s") and se.s or ((kd == "l") and se.l or se.g)
+			if base then
+				local f = 1
+				if kd ~= "s" then f = 1 + (hashPart(p, 4) - 0.5) * 2 * (se.vary or 0.05) end
+				c = Color3.new(clamp(base.R * f, 0, 1), clamp(base.G * f, 0, 1), clamp(base.B * f, 0, 1))
+			end
+		end
+		if k.colorOn or k.rainbow then   -- ①の色は、季節より先
 			local h, s, v = k.h, k.s, k.v
 			if k.rainbow then h = (h + now * k.rspeed * 0.12) % 1 end
 			if k.var > 0.001 then
 				v = clamp(v * (1 + (hashPart(p, 1) - 0.5) * k.var * 0.9), 0, 1)
 				h = (h + (hashPart(p, 2) - 0.5) * k.var * 0.12) % 1
 			end
-			local tgt = Color3.fromHSV(h, s, v)
+			local tgt = kindTone(Color3.fromHSV(h, s, v), kd)
 			c = (k.keep > 0.001) and tgt:Lerp(o.Color, k.keep) or tgt
 		end
 		if sh then
-			if sh.pulse then
-				local rb = Color3.fromHSV((now * 0.08 + hashPart(p, 3) * 0.3) % 1, 0.78, 0.92)
-				c = c:Lerp(rb, clamp(0.85 * k.power, 0, 1))
+			if sh.pulse then   -- カラフル: 場所で色が決まる虹色の波 (となりどうしは近い色) が、ゆっくり流れる
+				local key = posKey(p)
+				local rb = kindTone(Color3.fromHSV((now * 0.05 + (key[1] + key[2]) * 0.004) % 1, 0.7, 0.95), kd)
+				c = c:Lerp(rb, clamp(0.9 * k.power, 0, 1))
 			elseif sh.tint then
 				c = c:Lerp(sh.tint, clamp((sh.amt or 0.3) * k.power, 0, 1))
 			end
@@ -8950,6 +5958,12 @@ local Grass = (function()
 		origCount = origCount - 1
 		if Opt and Opt.reapply then pcall(Opt.reapply, p) end   -- 「軽量化」がONなら、その状態にそろえなおす
 	end
+	local function partActive(p)   -- この部品を、いま変えるか (季節で、砂が「そのまま」の時 = 夏は、さわらない)
+		if cfg.colorOn or cfg.rainbow or cfg.shader ~= nil then return true end
+		local se = cfg.season and SE[cfg.season]
+		if not se then return false end
+		return not (kind[p] == "s" and se.s == nil and se.mat == nil)
+	end
 	local function sync(p, now)
 		if not set[p] then return false end
 		local okParent = pcall(function() return p.Parent end)
@@ -8957,26 +5971,25 @@ local Grass = (function()
 			dropPart(p)
 			return false
 		end
-		if not isActive() then
+		if not partActive(p) then
 			if orig[p] then restorePart(p) return true end
 			return false
 		end
 		local o = record(p)
 		if not o then return false end
 		local sh = shaderDef()
+		local se = cfg.season and SE[cfg.season]
 		local wrote = false
 		local c = wantColor(p, o, sh, now)
 		local mat = o.Material
-		if cfg.mat and MT[cfg.mat] then
-			mat = matEnum(MT[cfg.mat].enum) or mat
-		elseif sh and sh.mat then
+		if sh and sh.mat then
 			mat = matEnum(sh.mat) or mat
+		elseif se and se.mat then
+			mat = matEnum(se.mat) or mat
 		end
-		local needDetach = cfg.colorOn or cfg.rainbow or cfg.mat ~= nil or (sh ~= nil and (sh.mat ~= nil or sh.pulse == true))
+		local needDetach = cfg.colorOn or cfg.rainbow or se ~= nil or (sh ~= nil and (sh.mat ~= nil or sh.pulse == true))
 		local refl = o.Reflectance
 		if sh and sh.refl then refl = max(refl, clamp(sh.refl * cfg.power, 0, 1)) end
-		local tr = o.Transparency
-		if sh and sh.trans and sh.trans > 0 and not (sh.mirror and not cfg.objects) then tr = max(tr, clamp(sh.trans * cfg.power, 0, 0.95)) end
 		pcall(function()
 			if diff3(p.Color, c) > 0.003 then p.Color = c wrote = true end
 			if p.Material ~= mat then
@@ -8985,7 +5998,6 @@ local Grass = (function()
 				if o.Variant and o.Variant ~= "" then p.MaterialVariant = "" end   -- (MaterialVariant があると、素材を変えても見た目が変わらない)
 			end
 			if math.abs(p.Reflectance - refl) > 0.004 then p.Reflectance = refl wrote = true end
-			if math.abs(p.Transparency - tr) > 0.004 then p.Transparency = tr wrote = true end
 			if needDetach and not held[p] then   -- SurfaceAppearance (画像の模様) があると、色・素材が見えない。変えている間だけ外す
 				local sa = p:FindFirstChildOfClass("SurfaceAppearance")
 				if sa then held[p] = sa sa.Parent = nil wrote = true end
@@ -9008,7 +6020,7 @@ local Grass = (function()
 	end
 	local function burstN() return MOBILE and 90 or 220 end
 	local function animN() return MOBILE and 50 or 110 end
-	local fx   -- 補助物 (水たまり・鏡・きらきら)。下で作る
+	local fx   -- 補助物 (水たまり・きらきら・季節の粒)。下で作る
 	local rescanAt = 0
 	local errCount, errShown = 0, false
 	local function oops(where, err)   -- 1つ失敗しても、画面全体が止まらない。最初の1回だけ知らせる (毎フレームは出さない)
@@ -9020,9 +6032,24 @@ local Grass = (function()
 	end
 	local function tick(dt)
 		local now = os.clock()
-		if (root == nil or root.Parent == nil) and now >= rescanAt then
-			rescanAt = now + 2
-			M.scan()
+		if now >= rescanAt then
+			rescanAt = now + 6
+			local need = false
+			for i = 1, #TARGETS do
+				local r = roots[i]
+				if not r or rootLost(r) then need = true break end
+			end
+			if need then
+				local okS, errS = pcall(M.scan)
+				if not okS then oops("さがす", errS) end
+			end
+		end
+		if #jobs > 0 then   -- 場所の中の草を、すこしずつ数える
+			local okJ, errJ = pcall(pump, 0.003)
+			if not okJ then
+				jobs = {}
+				oops("数える", errJ)
+			end
 		end
 		local okMain, errMain = pcall(function()
 		local L = #list
@@ -9076,12 +6103,12 @@ local Grass = (function()
 			local okB, bb = pcall(fx.busy)
 			busy = okB and bb or false
 		end
-		if not isActive() and origCount <= 0 and not busy then
+		if not isActive() and origCount <= 0 and not busy and #jobs == 0 then
 			if conn then conn:Disconnect() conn = nil end
 		end
 	end
-	local function wake()
-		if root == nil then M.scan() end
+	wake = function()
+		if next(roots) == nil then M.scan() end
 		if not conn then conn = RunService.Heartbeat:Connect(tick) end
 	end
 	local function changed()
@@ -9114,24 +6141,23 @@ local Grass = (function()
 	end
 	function M.setPower(x) cfg.power = clamp(x, 0, 1.5) changed() end
 	function M.setPuddleAmt(x) cfg.puddleAmt = clamp(x, 0, 2) changed() end
-	function M.setObjects(on) cfg.objects = on and true or false changed() end
 	function M.setSpark(on) cfg.spark = on and true or false changed() end
-	function M.setMat(id)
-		if id ~= nil and not MT[id] then return false end
-		if id ~= nil and not matEnum(MT[id].enum) then return false, "none" end   -- この Roblox にはない素材
-		cfg.mat = id
+	function M.setSeason(id)
+		if id ~= nil and not SE[id] then return false end
+		cfg.season = id
 		changed()
 		return true
 	end
+	function M.setWide(on) cfg.wide = on and true or false changed() end
 	function M.resetColor()
 		cfg.colorOn, cfg.rainbow, cfg.keep, cfg.var = false, false, 0, 0
 		changed()
 	end
 	function M.resetShader() cfg.shader = nil changed() end
-	function M.resetMat() cfg.mat = nil changed() end
+	function M.resetSeason() cfg.season = nil changed() end
 	function M.resetAll()
 		for k, v in pairs(newCfg()) do cfg[k] = v end
-		cfg.shader, cfg.mat = nil, nil
+		cfg.shader, cfg.season = nil, nil
 		changed()
 	end
 	function M.restoreNow()
@@ -9295,12 +6321,10 @@ local Grass = (function()
 		local center = nil
 		local rayParams = nil
 		local spark = nil
-		local mir = { clones = {}, last = {}, parts = {}, n = 0, nextScan = 0, frame = 0 }
+		local sea = nil          -- 季節の粒 { near = {part, em}, far = {part, em}, pt = 粒の種類 }
 		local CELL = 16
 		local function R() return MOBILE and 56 or 96 end
 		local function maxPuddles() return MOBILE and 16 or 34 end
-		local function maxMirror() return MOBILE and 40 or 110 end
-		local function mirrorR() return MOBILE and 36 or 64 end
 
 		local function ensureFolder()
 			local cam = workspace.CurrentCamera
@@ -9313,8 +6337,8 @@ local Grass = (function()
 			folder = Instance.new("Folder")
 			folder.Name = FX_NAME
 			folder.Parent = cam
-			pool, ppool, active, cells, mir.clones, mir.last, mir.parts, mir.n = {}, {}, {}, {}, {}, {}, {}, 0
-			spark = nil
+			pool, ppool, active, cells = {}, {}, {}, {}
+			spark, sea = nil, nil
 			return folder
 		end
 		local function wantPuddle()
@@ -9325,9 +6349,9 @@ local Grass = (function()
 			local sh = shaderDef()
 			return sh ~= nil and (sh.spark or 0) > 0 and cfg.spark
 		end
-		local function wantMirror()
-			local sh = shaderDef()
-			return sh ~= nil and sh.mirror == true and cfg.objects
+		local function wantSeason()
+			local se = cfg.season and SE[cfg.season]
+			return se ~= nil and se.pt ~= nil
 		end
 		function F.busy() return folder ~= nil and (#folder:GetChildren() > 0) end
 		function F.dirty() nextAt = 0 end
@@ -9341,7 +6365,6 @@ local Grass = (function()
 			return nil
 		end
 		local function rayDown(x, y, z)
-			if not root then return nil end
 			if not rayParams then
 				local ok, rp = pcall(function()
 					local p = RaycastParams.new()
@@ -9351,7 +6374,13 @@ local Grass = (function()
 				if not ok then return nil end
 				rayParams = rp
 			end
-			pcall(function() rayParams.FilterDescendantsInstances = { root } end)
+			local inc = {}
+			for i = 1, #TARGETS do
+				local r = roots[i]
+				if r then inc[#inc + 1] = r.inst end
+			end
+			if #inc == 0 then return nil end
+			pcall(function() rayParams.FilterDescendantsInstances = inc end)
 			local ok, hit = pcall(function() return workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, -160, 0), rayParams) end)
 			if ok and hit and hit.Instance and set[hit.Instance] and hit.Normal.Y > 0.88 then return hit.Position.Y, hit.Instance end
 			return nil
@@ -9630,7 +6659,7 @@ local Grass = (function()
 						local pd = acquire()
 						if pd then
 							local rad = 1.3 + h2(w[1], w[2], 4) ^ 2 * 3.7    -- 小さいものが多く、大きいものは、ときどき
-							local dark = sh.id == "rain" and Color3.fromRGB(38, 62, 80) or Color3.fromRGB(52, 92, 132)
+							local dark = Color3.fromRGB(52, 92, 132)
 							place(pd, info.x, info.y, info.z, rad, 0.6 + 0.4 * h2(w[1], w[2], 5), h2(w[1], w[2], 6) * pi, dark, floor(h2(w[1], w[2], 7) * 97))
 							active[key] = pd
 							cnt = cnt + 1
@@ -9669,14 +6698,12 @@ local Grass = (function()
 			local cam = workspace.CurrentCamera
 			local cpos = cam and cam.CFrame.Position
 			if not cpos or not num(cpos.X) then return end
-			local sh = shaderDef()
-			local rainy = sh and sh.id == "rain"
 			local doLook = now >= pulseAt
 			if doLook then pulseAt = now + 0.2 end      -- 水面のうつりこみは、1秒に5回で十分 (かえるたびに、その水たまりの板がかきなおされる)
 			local doRing = now >= ringAt
 			if doRing then ringAt = now + 0.08 end      -- さざ波は、1秒に12回ぐらい
 			if not (doLook or doRing) then return end
-			local gloss = rainy and 1 or 0.92
+			local gloss = 0.92
 			local sx, sy, sz
 			if doLook then sx, sy, sz = sunNow() end
 			local hrp
@@ -9721,7 +6748,7 @@ local Grass = (function()
 					end
 					if doRing and d < 46 then
 						if now >= pd.nextRip then
-							pd.nextRip = now + (rainy and (0.25 + math.random() * 0.55) or (1.2 + math.random() * 2.4))
+							pd.nextRip = now + 1.2 + math.random() * 2.4
 							spawnRing(pd, now, 0.5 + (math.random() - 0.5) * 0.28, 0.5 + (math.random() - 0.5) * 0.28, 0.2 + math.random() * 0.14, 1.1 + math.random() * 0.7, 0.6)
 						end
 						if hrp and now - pd.lastStep > 0.28 then
@@ -9783,117 +6810,95 @@ local Grass = (function()
 			end
 			local y = (ground or center.Y - 3) + 0.25
 			spark.part.CFrame = CFrame.new(center.X, y, center.Z)
-			local col = (sh.id == "ice" or sh.id == "snow") and Color3.fromRGB(215, 240, 255) or ((sh.id == "dew" or sh.id == "rain") and Color3.fromRGB(235, 255, 240) or Color3.new(1, 1, 1))
+			local col = (sh.id == "ice") and Color3.fromRGB(215, 240, 255) or ((sh.id == "dew") and Color3.fromRGB(235, 255, 240) or Color3.new(1, 1, 1))
 			spark.em.Color = ColorSequence.new(col)
 			spark.em.Rate = floor((MOBILE and 40 or 110) * amt * clamp(cfg.power, 0.2, 1.5))
 		end
 
-		function F.mirrorCF(cf, H)
-			local pos = cf.Position
-			local r, u, b = cf.RightVector, cf.UpVector, -cf.LookVector
-			return CFrame.fromMatrix(Vector3.new(pos.X, 2 * H - pos.Y, pos.Z),
-				Vector3.new(-r.X, r.Y, -r.Z), Vector3.new(u.X, -u.Y, u.Z), Vector3.new(b.X, -b.Y, b.Z))
+		local SEA_H = 28    -- 粒が出る高さ (足もとから)
+		local SEA_W = 300   -- 「まわり300」の、はんい
+		local function seaEmitter(fld, name)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, false, true
+			p.Transparency = 1
+			p.Size = Vector3.new(4, 1, 4)
+			local em = Instance.new("ParticleEmitter")
+			em.Name = "E"
+			em.Texture = PUDDLE_TEX
+			em.Rate = 0
+			em.Rotation = NumberRange.new(0, 360)
+			em.RotSpeed = NumberRange.new(-120, 120)
+			pcall(function() em.Shape = Enum.ParticleEmitterShape.Box end)
+			pcall(function() em.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume end)
+			pcall(function() em.EmissionDirection = Enum.NormalId.Bottom end)
+			pcall(function() em.LockedToPart = false end)
+			pcall(function() em.LightInfluence = 0 end)
+			em.Parent = p
+			p.Parent = fld
+			return { part = p, em = em }
 		end
-		local KEEP = { SpecialMesh = true, BlockMesh = true, CylinderMesh = true, FileMesh = true, Decal = true, Texture = true, SurfaceAppearance = true }
-		local function cloneOf(real)
-			local ok, c = pcall(function() return real:Clone() end)
-			if not ok or not c then
-				pcall(function() real.Archivable = true end)
-				ok, c = pcall(function() return real:Clone() end)
+		local function seaStyle(em, pt, k)   -- 粒の見た目 (k = 大きさの倍率。遠くの粒は大きく)
+			local cols, n = pt.col, #pt.col
+			if n == 1 then
+				em.Color = ColorSequence.new(cols[1])
+			else
+				local kps = {}
+				for i, c in ipairs(cols) do kps[i] = ColorSequenceKeypoint.new((i - 1) / (n - 1), c) end
+				em.Color = ColorSequence.new(kps)
 			end
-			if not ok or not c then return nil end
-			for _, ch in ipairs(c:GetChildren()) do
-				if not KEEP[ch.ClassName] then pcall(function() ch:Destroy() end) end
+			local s1, s2 = pt.size[1] * k, pt.size[2] * k
+			em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s1), NumberSequenceKeypoint.new(0.5, s2), NumberSequenceKeypoint.new(1, s1) })
+			em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.2), NumberSequenceKeypoint.new(0.9, 0.3), NumberSequenceKeypoint.new(1, 1) })
+			em.Lifetime = NumberRange.new(pt.life[1], pt.life[2])
+			em.Speed = NumberRange.new(pt.speed[1], pt.speed[2])
+			em.SpreadAngle = Vector2.new(pt.spread, pt.spread)
+			em.Acceleration = pt.acc
+			em.LightEmission = pt.light
+		end
+		local function updateSeason(now)
+			local se = cfg.season and SE[cfg.season]
+			local pt = se and se.pt and PT[se.pt]
+			if not pt or not center then
+				if sea then sea.near.em.Rate = 0 sea.far.em.Rate = 0 end
+				return
 			end
-			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow, c.Massless = true, false, false, false, false, true
-			return c
-		end
-		local function dropMirror(real)
-			local c = mir.clones[real]
-			if c then pcall(function() c:Destroy() end) end
-			mir.clones[real], mir.last[real] = nil, nil
-			mir.n = mir.n - 1
-		end
-		local function clearMirror()
-			for real in pairs(mir.clones) do dropMirror(real) end
-			mir.parts = {}
-			mir.n = 0
-		end
-		local function scanMirror(now)
-			local c = center
-			if not c or not ground then return end
 			local fld = ensureFolder()
 			if not fld then return end
-			local pick, seen = {}, {}
-			local skip = { fld }
-			if root then skip[#skip + 1] = root end
-			local chars = {}
-			for _, pl in ipairs(Players:GetPlayers()) do
-				local ch = pl.Character
-				if ch then
-					chars[#chars + 1] = ch
-					for _, d in ipairs(ch:GetDescendants()) do
-						if d:IsA("BasePart") and d.Transparency < 0.95 and (d.Position - c).Magnitude < 150 then pick[#pick + 1] = d end
-					end
-				end
+			if not sea or not sea.near.part.Parent or not sea.far.part.Parent then
+				sea = { near = seaEmitter(fld, "SeasonNear"), far = seaEmitter(fld, "SeasonFar"), pt = nil }
 			end
-			for _, ch in ipairs(chars) do skip[#skip + 1] = ch end
-			local ok, parts = pcall(function()
-				local op = OverlapParams.new()
-				op.FilterType = Enum.RaycastFilterType.Exclude
-				op.FilterDescendantsInstances = skip
-				return workspace:GetPartBoundsInRadius(c, mirrorR(), op)
-			end)
-			if ok and parts then
-				local near = {}
-				for _, d in ipairs(parts) do
-					if d:IsA("BasePart") and d.Transparency < 0.95 and d.Size.Magnitude < 90 then near[#near + 1] = d end
-				end
-				table.sort(near, function(a, b) return (a.Position - c).Magnitude < (b.Position - c).Magnitude end)
-				for _, d in ipairs(near) do pick[#pick + 1] = d end
+			if sea.pt ~= se.pt then   -- 粒の種類が変わった時だけ、見た目を作りなおす
+				sea.pt = se.pt
+				seaStyle(sea.near.em, pt, 1)
+				seaStyle(sea.far.em, pt, 2.2)
 			end
-			local cap = maxMirror()
-			local keep = {}
-			for i = 1, min(#pick, cap) do keep[pick[i]] = true end
-			for real in pairs(mir.clones) do
-				if not keep[real] or not real.Parent then dropMirror(real) end
-			end
-			for real in pairs(keep) do
-				if not mir.clones[real] then
-					local cl = cloneOf(real)
-					if cl then
-						cl.Parent = fld
-						mir.clones[real] = cl
-						mir.n = mir.n + 1
-					end
-				end
+			local y = center.Y - 3 + SEA_H
+			local w = MOBILE and 60 or 90
+			sea.near.part.Size = Vector3.new(w, 1, w)
+			sea.near.part.CFrame = CFrame.new(center.X, y, center.Z)
+			sea.near.em.Rate = floor(pt.near * (MOBILE and 0.5 or 1))
+			if cfg.wide then
+				sea.far.part.Size = Vector3.new(SEA_W * 2, 1, SEA_W * 2)
+				sea.far.part.CFrame = CFrame.new(center.X, y, center.Z)
+				sea.far.em.Rate = floor(pt.far * (MOBILE and 0.35 or 1))
+			else
+				sea.far.em.Rate = 0
 			end
 		end
-		local function followMirror()
-			if not ground then return end
-			mir.frame = mir.frame + 1
-			for real, cl in pairs(mir.clones) do
-				local ok, cf = pcall(function() return real.CFrame end)
-				if ok and cf ~= mir.last[real] then
-					mir.last[real] = cf
-					cl.CFrame = F.mirrorCF(cf, ground)
-				end
-			end
-		end
-		function M.mirrorCount() return mir.n end
 		function M.puddleCount() local n = 0 for _ in pairs(active) do n = n + 1 end return n end
+		function M.seasonRate() return sea and (sea.near.em.Rate + sea.far.em.Rate) or 0 end
 
 		function F.clear()
 			for k in pairs(active) do release(k) end
-			clearMirror()
 			if folder then pcall(function() folder:Destroy() end) end
-			folder, spark, pool, ppool, active, cells = nil, nil, {}, {}, {}, {}
+			folder, spark, sea, pool, ppool, active, cells = nil, nil, nil, {}, {}, {}, {}
 			texClear()
 			tex.able = nil
 		end
 		function F.tick(now, dt)
-			local needP, needS, needM = wantPuddle(), wantSpark(), wantMirror()
-			if not (needP or needS or needM) then
+			local needP, needS, needE = wantPuddle(), wantSpark(), wantSeason()
+			if not (needP or needS or needE) then
 				if folder then F.clear() end
 				return
 			end
@@ -9906,17 +6911,12 @@ local Grass = (function()
 				end
 				if needP then updatePuddles(now) else for k in pairs(active) do release(k) end end
 				if needS then updateSpark(now) elseif spark then spark.em.Rate = 0 end
-				if needM then
-					if now >= mir.nextScan then mir.nextScan = now + 1 scanMirror(now) end
-				elseif mir.n > 0 then
-					clearMirror()
-				end
+				if needE then updateSeason(now) elseif sea then sea.near.em.Rate = 0 sea.far.em.Rate = 0 end
 			end
 			if needP then
 				texStep()
 				pulsePuddles(now)
 			end
-			if needM then followMirror() end
 		end
 		return F
 	end)()
@@ -10512,7 +7512,7 @@ end)()
 local mk, corner, stroke = Lib.mk, Lib.corner, Lib.stroke
 local FONT = Lib.FONT
 local WHITE = Color3.new(1, 1, 1)
-local ACCENT, ACCENT2 = Lib.ACCENT, Lib.ACCENT2
+local ACCENT = Lib.ACCENT
 local PINK = Color3.fromRGB(244, 114, 182)
 local CYAN = Color3.fromRGB(125, 211, 252)
 local SOFT = Color3.fromRGB(221, 214, 254)
@@ -10580,9 +7580,7 @@ local function hueSeq()
 end
 
 local TOGGLE_SIZE = isMobile and 72 or 64
-local toggleAnchor = isMobile and Vector2.new(1, 0) or Vector2.new(0, 1)
-local togglePos = isMobile and UDim2.new(1, -16, 0, 16) or UDim2.new(0, 190, 1, -24)
-local toggle = mk("TextButton", { Name = "Toggle", AutoButtonColor = false, Text = "", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = toggleAnchor, Position = togglePos, Size = UDim2.fromOffset(TOGGLE_SIZE, TOGGLE_SIZE), ZIndex = 5, Visible = false }, gui)
+local toggle = mk("TextButton", { Name = "Toggle", AutoButtonColor = false, Text = "", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = isMobile and Vector2.new(1, 0) or Vector2.new(0, 1), Position = isMobile and UDim2.new(1, -16, 0, 16) or UDim2.new(0, 190, 1, -24), Size = UDim2.fromOffset(TOGGLE_SIZE, TOGGLE_SIZE), ZIndex = 5, Visible = false }, gui)
 corner(toggle, TOGGLE_SIZE / 2)
 local toggleGrad = mk("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(99, 102, 241), Color3.fromRGB(217, 70, 239)) }, toggle)
 local ring = stroke(toggle, 0, WHITE, 3)
@@ -10746,11 +7744,10 @@ else
 end
 local win = mk("CanvasGroup", { Name = "Window", BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 1, Visible = false, AnchorPoint = winAnchor, Position = winPos, Size = UDim2.fromOffset(W, H) }, gui)
 corner(win, 22)
-local winStroke = stroke(win, 0.35, WHITE, 1.5)
-local winStrokeGrad = mk("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(167, 139, 250)) }, winStroke)
+local winStrokeGrad = mk("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(167, 139, 250)) }, stroke(win, 0.35, WHITE, 1.5))
 local winScale = mk("UIScale", {}, win)
 win.Active = true
-local inputSink = mk("TextButton", { Name = "InputSink", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = true }, win)
+mk("TextButton", { Name = "InputSink", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = true }, win)
 
 local bg = mk("Frame", { Name = "Bg", BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, win)
 local bgGrad = mk("UIGradient", { Rotation = 35, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 27, 90)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(88, 28, 160)), ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 90, 160)) }) }, bg)
@@ -10760,8 +7757,7 @@ local blob2 = mk("Frame", { BackgroundColor3 = Color3.fromRGB(56, 189, 248), Bac
 corner(blob2, 170)
 local blob3 = mk("Frame", { BackgroundColor3 = Color3.fromRGB(167, 139, 250), BackgroundTransparency = 0.86, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.55, 0.5), Size = UDim2.fromOffset(220, 220) }, bg)
 corner(blob3, 110)
-local fxLayer = mk("Frame", { Name = "Fx", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true }, bg)
-UIFX.init(fxLayer, W, H)
+UIFX.init(mk("Frame", { Name = "Fx", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true }, bg), W, H)
 local blobTweens = {}
 local blobEnabled = true     -- UI設定の「ふわふわ光」
 local blobStyleOn = true     -- 背景スタイルが光を使うか
@@ -10884,7 +7880,6 @@ local resetters = {}   -- 板ごとに、UIを初期状態へ戻す関数のリ�
 local function onResettable(fn) resetters[#resetters + 1] = fn end
 local recipe = setmetatable({}, { __mode = "k" })   -- 板ごとの操作ログ
 local permanentOps = nil                             -- 永久保存した設定 (これから出す板に自動で反映)
-local permServer = false                           -- 永久保存を、サーバーが板の出現と同時に自動で反映してくれる状態か (サーバーに預けられた時だけ true)
 local flashUntil = 0
 local saveShown = false
 local highlight = mk("Highlight", { FillColor = ACCENT, FillTransparency = 0.88, OutlineColor = ACCENT, OutlineTransparency = 0, DepthMode = Enum.HighlightDepthMode.AlwaysOnTop, Enabled = false }, gui)
@@ -11056,23 +8051,15 @@ end
 
 local lastSend = 0
 local function doApply(model, kind, value, quiet)
-	if model == UIs.pv.model then   -- プレビューの板は、この画面の中だけで反映する (サーバーには送らない)
+	if model == UIs.pv.model then   -- プレビューの板は、この画面の中だけで反映する
 		local ok, res = pcall(applySkin, model, kind, value)
 		if UIs.pv.changed then pcall(UIs.pv.changed) end
 		if ok and type(res) == "string" and not quiet then Lib.notif(gui, res, 1.2) end
 		return
 	end
-	local remote = RS:FindFirstChild("PalletStudioApply_v3")
 	task.spawn(function()
-		local msg
-		if remote then
-			local ok, res = pcall(function() return remote:InvokeServer(kind, model, value) end)
-			if ok then msg = res else remote = nil end
-		end
-		if not remote then
-			local ok, res = pcall(applySkin, model, kind, value)
-			msg = ok and res or "エラーが発生しました"
-		end
+		local ok, res = pcall(applySkin, model, kind, value)
+		local msg = ok and res or "エラーが発生しました"
 		if msg and not quiet then Lib.notif(gui, msg, 1.6) end
 	end)
 end
@@ -11305,35 +8292,6 @@ local function syncUI(ops)
 		local f = UIs.set[op[1]]
 		if f then pcall(f, op[2]) end
 	end
-end
-local function cardGrid(e, items, cols, cw, ch, onPick, onRelease)
-	local row = e:row(gridHeight(#items, cols, ch, 8))
-	grid(row, cw, ch, 8, 8)
-	local btns = {}
-	local grp = onRelease and markGroup("card") or nil
-	for i, it in ipairs(items) do
-		local b = mk("TextButton", { AutoButtonColor = false, Text = "", LayoutOrder = i, Visible = true }, row)
-		Lib.glass(b, 0.84, 12)
-		local pad = 0
-		if it[2] then
-			local sw = mk("Frame", { BackgroundColor3 = WHITE, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(ch - 12, ch - 12) }, b)
-			corner(sw, 9)
-			local c1 = it[2]
-			mk("UIGradient", { Rotation = 35, Color = ColorSequence.new(c1, it[3] or Color3.new(c1.R * 0.5, c1.G * 0.5, c1.B * 0.5)) }, sw)
-			pad = ch - 6
-		end
-		local lbl = text(b, it[1], LAY.NARROW and 12 or 14, UDim2.fromOffset(pad + 6, 0), UDim2.new(1, -(pad + 8), 1, 0), Enum.TextXAlignment.Left)
-		lbl.TextWrapped = true
-		Lib.juice(b)
-		if grp then
-			grp.add(b)
-			b.MouseButton1Click:Connect(function() grp.click(i, onPick, onRelease) end)
-		else
-			b.MouseButton1Click:Connect(function() onPick(i) end)
-		end
-		btns[i] = b
-	end
-	return row, btns, grp
 end
 local function sendBatch(ops)
 	local idx = selected
@@ -13083,14 +10041,13 @@ do
 	local CAT = ENG.CAT
 	local e = Lib.element(pages[6])
 	local FXL = CAT.FX_LIST
-	local FXKIND, kindIdx, fxLabels = {}, {}, {}
+	local kindIdx, fxLabels = {}, {}
 	for i, f in ipairs(FXL) do
-		FXKIND[f[1]] = f[2]   -- id -> 命令の名前 (Fire など)
 		kindIdx[f[2]] = i
 		fxLabels[i] = f[3]
 	end
 	local fxState = {}
-	local setChip, fxInfo, recInfo, fireMark, smokeMark, confMark, tintMark
+	local setChip, fxInfo, fireMark, smokeMark, confMark, tintMark
 	local amountS, sizeS, speedS, fireSizeS, spRateS, spSizeS
 	local rt, rbSpeedS, rbSatS, rbSpreadS
 
@@ -13145,63 +10102,15 @@ do
 		end, state
 	end
 
-	local RECIPES = CAT.FX_RECIPES
-	local function recipeOps(v)
-		local ops = {
-			{ "FireSize", v.fs or 6 }, { "FireColor", v.fc or 1 }, { "SmokeColor", v.sm or 1 }, { "ConfettiColor", v.cc or 1 },
-			{ "SparkleRate", v.sr or 25 }, { "SparkleSize", v.ss or 0.35 },
-			{ "FxClear", true },
-			{ "FxAmount", v.mul or 1 }, { "FxSize", v.size or 1 }, { "FxSpeed", v.speed or 1 },
-		}
-		if v.tint then ops[#ops + 1] = { "FxColor", v.tint } else ops[#ops + 1] = { "FxColorClear", true } end
-		for _, id in ipairs(v.fx or {}) do
-			local kind = FXKIND[id]
-			if kind then ops[#ops + 1] = { kind, true } end
-		end
-		return ops
-	end
-	e:title("効果のレシピ " .. #RECIPES .. "種 (押すだけで、効果が一式で変わる)")
-	recInfo = UIs.infoRow(e, 32, "レシピを押すと、ここに説明が出ます。")
-	local rec = UIs.lazyMarks()
-	local recCols = LAY.cols(LAY.NARROW and 100 or 150)
-	local recRow = e:row(gridHeight(#RECIPES, recCols, LAY.CARD_H, 8))
-	grid(recRow, LAY.cw(recCols), LAY.CARD_H, 8, 8)
-	UIs.addLazy(6, function()
-		UIs.slice(#RECIPES, LAY.NARROW and 6 or 9, function(i)
-			local r = RECIPES[i]
-			local b = UIs.card(recRow, i, 48, r[1], r[2], r[3], false)
-			rec.add(i, b)
-			b.MouseButton1Click:Connect(function()
-				if rec.sel == i then   -- もう一度押した = 効果をぜんぶ消す
-					rec.mark(0)
-					recInfo("レシピをやめました。")
-					if sendBatch(recipeOps({})) then Lib.notif(gui, r[1] .. " をやめました", 1.4) end
-				else
-					rec.mark(i)
-					recInfo(r[1] .. " — " .. (r[5] or ""))
-					if sendBatch(recipeOps(r[4])) then
-						rec.mark(i)
-						Lib.notif(gui, r[1] .. " にしました", 1.4)
-					else
-						rec.mark(0)
-					end
-				end
-			end)
-		end)
-	end)
-
 	e:title("効果 " .. #FXL .. "種 (いくつでも同時に出せます)")
 	fxInfo = UIs.infoRow(e, 32, "効果を押すと、ここに説明が出ます。")
 	local fxStateRef
 	setChip, fxStateRef = multiChips(fxLabels, nil, function(k, on)
 		fxInfo(FXL[k][3] .. " — " .. FXL[k][4])
-		rec.mark(0)
 		send(FXL[k][2], on)
 	end)
 	UIs.btnRow(e, {
 		{ "🚫 効果をぜんぶ消す", function()
-			rec.mark(0)
-			recInfo("効果を消しました。")
 			if sendBatch({ { "FxClear", true } }) then Lib.notif(gui, "効果を消しました", 1.4) end
 		end },
 	})
@@ -13285,8 +10194,6 @@ do
 		fireSizeS:set(6) fireMark(1) smokeMark(1) confMark(1)
 		spRateS:set(25) spSizeS:set(0.35)
 		rt:set(false) rbSpeedS:set(0.15) rbSatS:set(0.85) rbSpreadS:set(0)
-		rec.mark(0)
-		recInfo("レシピを押すと、ここに説明が出ます。")
 		fxInfo("効果を押すと、ここに説明が出ます。")
 	end)
 end)()
@@ -13639,13 +10546,36 @@ do
 			st.on = true
 			M.refresh()
 		end
+		local clockConns = {}
+		local function watchClock()
+			if st.sov ~= nil then
+				if #clockConns == 0 then
+					local function back()
+						if st.sov == nil or st.t == nil then return end
+						local cur = readClock()
+						if cur and math.abs(cur - st.t) > 0.002 and math.abs(cur - st.t) < 23.998 then
+							pcall(function() Lighting.ClockTime = st.t end)
+						end
+					end
+					for _, name in ipairs({ "ClockTime", "TimeOfDay" }) do
+						local ok, c = pcall(function() return Lighting:GetPropertyChangedSignal(name):Connect(back) end)
+						if ok and c then clockConns[#clockConns + 1] = c end
+					end
+				end
+			elseif #clockConns > 0 then
+				for _, c in ipairs(clockConns) do pcall(function() c:Disconnect() end) end
+				clockConns = {}
+			end
+		end
 		function M.setShader(look)
 			st.sov = look
 			st.on = true
+			watchClock()
 			M.refresh()
 		end
 		function M.clearShader()
 			st.sov = nil
+			watchClock()
 		end
 		function M.setCube(info)
 			st.cube = info
@@ -13771,6 +10701,7 @@ do
 			st.dress, st.styled, st.nightClear, st.smooth = true, false, true, true
 			st.tint, st.k, st.celest, st.clouds, st.faces = nil, neutralK(), nil, nil, nil
 			st.sov = nil
+			watchClock()
 			st.cube = nil
 			if M.onClear then pcall(M.onClear) end
 			M.restoreSky()
@@ -14341,52 +11272,6 @@ do
 				speed = P.speed or 0.35, col = P.col, a = P.a or 0.34, d = P.d or 0.99, wid = P.wid, lean = P.lean or 0, taper = P.taper or 0.7, halo = P.halo }, rnd)
 		end
 
-		LAYER.rays = function(P, rnd)
-			if P.from == "pillars" then
-				local az = P.az or { -90, 90 }
-				local n = P.n or 7
-				local span = (az[2] - az[1])
-				local c1 = P.col
-				if typeof(c1) == "Color3" then c1 = { c1, c1 } elseif type(c1) ~= "table" then c1 = { C(255, 250, 220), C(255, 250, 220) } elseif #c1 == 1 then c1 = { c1[1], c1[1] } end
-				local w0 = P.w0 or 2.4
-				rayfield({ az = (az[1] + az[2]) / 2, span = max(span, 4), n = n, el = -3, hgt = (P.el or 62) + 3, wave = 0, folds = 0, speed = 0.2,
-					col = c1, cycle = P.cycle, a = P.a or 0.3, d = P.d or 0.985, wdeg = { w0 * 0.7, w0 * 1.15 }, lean = P.lean or 0, taper = max(0.2, (P.w1 or 0.8) / w0), halo = true }, rnd)
-				return
-			end
-			local o = getO()
-			local n = P.n or 7
-			local d = D * (P.d or 0.985)
-			local a = 1 - min(max(P.a or 0.16, 0), 1)   -- 根もとの透けかた
-			local col = P.col or Color3.new(1, 1, 0.8)
-			local cols = (typeof(col) == "table") and col or { col }
-			local src = P.from or "sun"
-			local len = P.len or 40
-			local rays = {}
-			for i = 1, n do
-				local a0, a1 = att(o, ZERO), att(o, ZERO)
-				rays[i] = { a0, a1, ph = rnd:NextNumber() * 6.28, ang = (i - 0.5) / n * 360 }
-				beam(o, a0, a1, { w0 = U(P.w0 or 1.2, d), w1 = U(P.w1 or 9, d), col = cols[((i - 1) % #cols) + 1], light = 1, tr = { { 0, a }, { 1, 1 } } })
-			end
-			tick(function(t)
-				local sv
-				if src == "sun" then sv = Lighting:GetSunDirection()
-				elseif src == "moon" then sv = Lighting:GetMoonDirection()
-				else sv = dir(src[1], src[2]) end
-				if sv.Magnitude < 0.5 then return end
-				local c = sv * d
-				local r = sv:Cross(V3(0, 1, 0))
-				if r.Magnitude < 0.01 then r = V3(1, 0, 0) end
-				r = r.Unit
-				local up = r:Cross(sv).Unit
-				for _, e in ipairs(rays) do
-					local an = rad(e.ang + t * (P.rot or 1.5))
-					local wob = 0.85 + 0.15 * sin(t * 0.7 + e.ph)
-					e[1].Position = c
-					e[2].Position = c + (r * cos(an) + up * sin(an)) * (U(len, d) * wob)
-				end
-			end)
-		end
-
 		LAYER.arc = function(P)
 			local d = D * (P.d or 0.99)
 			local az = (P.at and P.at[1]) or 0
@@ -14531,9 +11416,9 @@ do
 				sprite(frame, vo(-R * 0.34, R * 0.42, R * 0.1), size * 0.22, TEX.spark, WHITE, 0.15, 1)
 			elseif kind == "star" then
 				halo(0.3)
-				sprite(frame, vo(0, 0, R * 0.1), size * 3.2, TEX.spark, col, 0.05, 1)
-				sprite(frame, vo(0, 0, R * 0.05), size * 1.5, TEX.sun, col:Lerp(WHITE, 0.4), 0.25, 1)
-				disc(0, 0, 0, size * 0.34, WHITE, 0.1)
+				sprite(frame, vo(0, 0, R * 0.1), size * 2.6, TEX.sun, col, 0.35, 1)
+				sprite(frame, vo(0, 0, R * 0.05), size * 1.3, TEX.sun, col:Lerp(WHITE, 0.4), 0.2, 1)
+				disc(0, 0, 0, size * 0.3, WHITE, 0.1)
 			else   -- planet
 				local lit = P.lit or col:Lerp(WHITE, 0.42)
 				local dark = P.dark or col:Lerp(BLACK, 0.7)
@@ -14605,22 +11490,6 @@ do
 						end
 					end
 				end
-			end
-			local tl = P.tail
-			if tl then
-				local len = U(tl[1] or 12, d)
-				local ang = rad(tl[4] or 30)
-				local wdt = U(tl[3] or 1.2, d)
-				local c = tl[2] or WHITE
-				local n = 3
-				local a0 = att(frame, ZERO)
-				for i = 1, n do
-					local sp = (i - (n + 1) / 2) * rad(7)
-					local e = att(frame, vo(cos(ang + sp) * len * (i == 2 and 1 or 0.78), sin(ang + sp) * len * (i == 2 and 1 or 0.78), R * 0.2))
-					beam(frame, a0, e, { w0 = wdt * (i == 2 and 1 or 0.7), w1 = 0.3, col = c, tr = { { 0, 0.25 }, { 0.5, 0.7 }, { 1, 1 } }, light = 1 })
-				end
-				local e2 = att(frame, vo(cos(ang - rad(10)) * len * 1.25, sin(ang - rad(10)) * len * 1.25, R * 0.3))
-				beam(frame, a0, e2, { w0 = wdt * 0.28, w1 = 0.2, col = C(150, 200, 255), tr = { { 0, 0.35 }, { 1, 1 } }, light = 1 })
 			end
 			local dynamic = (at == "sun" or at == "moon" or P.orbit ~= nil or P.bob ~= nil)
 			local it
@@ -18756,8 +15625,7 @@ end
 				STARS(60, STAR_W, { spin = 0.5, tilt = 35, size = { 0.25, 0.9 } }),
 				{ "band", { az = 30, tilt = 55, width = 17, n = 560, col = { C(150, 100, 255), C(255, 120, 200), C(100, 190, 255) }, core = { C(255, 225, 255), C(255, 190, 230) }, coreW = 38 } },
 				{ "nebula", { az = 205, el = 26, w = 40, h = 20, n = 150, col = { C(255, 90, 170), C(190, 90, 255) }, a = 0.86, em = 0.9, roll = 20 } },
-				{ "nebula", { az = 300, el = 42, w = 34, h = 18, n = 130, col = { C(70, 200, 255), C(120, 120, 255) }, a = 0.86, em = 0.9, roll = -30 } },
-				{ "streak", { every = { 7, 13 } } }
+				{ "nebula", { az = 300, el = 42, w = 34, h = 18, n = 130, col = { C(70, 200, 255), C(120, 120, 255) }, a = 0.86, em = 0.9, roll = -30 } }
 			) }
 		S { id = "milkyway", cat = 1, name = "天の川", icon = "✨", t = 0.5, zen = C(3, 6, 30), hor = C(44, 74, 140),
 			o = M2(NIGHT, { amb = C(22, 28, 56), oamb = C(56, 70, 122), stars = 5000, tint = C(220, 230, 255), bi = 0.8 }),
@@ -18765,8 +15633,7 @@ end
 				STARS(80, { C(190, 215, 255), WHITE, C(255, 240, 210) }, { spin = 0.4, tilt = 60, size = { 0.2, 0.75 } }),
 				{ "band", { az = 100, tilt = 68, width = 15, n = 600, col = { C(205, 222, 255), C(175, 200, 255), C(255, 236, 205) }, core = { C(255, 248, 232) }, coreW = 42, a = 0.9 } },
 				{ "haze", { y = 1.5, h = 5, col = { C(70, 90, 150) }, em = 0.35, a = 0.93, n = 160 } },
-				{ "ridge", { kind = "pine", rows = 2, n = 32, col = { C(14, 20, 38), C(3, 6, 14) }, h = { 1.4, 3.4 }, y = -2 } },
-				{ "streak", { every = { 9, 16 } } }
+				{ "ridge", { kind = "pine", rows = 2, n = 32, col = { C(14, 20, 38), C(3, 6, 14) }, h = { 1.4, 3.4 }, y = -2 } }
 			) }
 		S { id = "nebula", cat = 1, name = "星雲", icon = "🔮", t = 2, zen = C(8, 4, 40), hor = C(150, 60, 140),
 			o = M2(NIGHT, { amb = C(30, 22, 58), oamb = C(66, 52, 112), stars = 3500, sat = 0.3, tint = C(240, 220, 255), bi = 1.0 }),
@@ -18802,15 +15669,6 @@ end
 				{ "streak", { every = { 0.4, 1.2 }, pool = 5, len = 14, speed = 44 } },
 				{ "streak", { every = { 2.5, 5 }, pool = 2, len = 26, speed = 30, w = 0.55, col = C(255, 235, 200), first = 1 } }
 			) }
-		S { id = "comet", cat = 1, name = "すいせい", icon = "🌟", t = 1, zen = C(4, 6, 34), hor = C(60, 64, 150),
-			o = M2(NIGHT, { stars = 4500, tint = C(225, 230, 255) }),
-			layers = L(
-				STARS(60, STAR_W, { spin = 0.3, tilt = 30 }),
-				FAINT(120, 35, { C(190, 205, 255), C(215, 200, 255) }),
-				{ "orb", { at = { 40, 36 }, orbit = 0.5, kind = "star", deg = 1.4, col = C(215, 240, 255), halo = { C(150, 210, 255), 7, 0.65 }, tail = { 34, C(160, 220, 255), 2.4, 215 } } },
-				{ "drift", { kind = "sparkle", k = 0.5 } },
-				{ "streak", { every = { 8, 14 } } }
-			) }
 		S { id = "planets", cat = 1, name = "惑星", icon = "🌏", t = 23, zen = C(4, 6, 34), hor = C(50, 56, 130),
 			o = M2(NIGHT, { stars = 4000, tint = C(225, 230, 255) }),
 			layers = L(
@@ -18825,7 +15683,6 @@ end
 			o = { lum = 0.45, amb = C(40, 38, 62), oamb = C(84, 80, 120), brm = 0.62, dens = 0.2, haze = 0.6, glare = 0, stars = 1750, sunS = 0, moonS = 0, cc = 0.15, cd = 0.5, ccol = C(70, 60, 90), bi = 1.3, bs = 40, bt = 0.8, ri = 0, tint = C(205, 200, 235), sat = -0.1 },
 			layers = L(
 				{ "orb", { at = "sun", kind = "planet", deg = 8, col = C(3, 3, 6), dark = BLACK, lit = C(10, 10, 16), halo = { C(255, 236, 205), 5, 0.8 } } },
-				{ "rays", { from = "sun", n = 22, col = C(255, 240, 215), a = 0.2, w0 = 0.5, w1 = 5, len = 22, rot = 0.4 } },
 				{ "glow", { at = "sun", w = 26, h = 26, col = C(255, 225, 190), a = 0.45 } },
 				{ "haze", { y = 1, h = 7, col = { C(255, 120, 60) }, em = 0.8, a = 0.9, n = 200 } },
 				STARS(24, { WHITE, C(255, 240, 220) }, { spin = 0.2 })
@@ -18855,18 +15712,7 @@ end
 				FAINT(150, 50),
 				{ "orb", { at = { 70, 38 }, kind = "moon", deg = 9, col = C(205, 225, 255), halo = { C(150, 190, 255), 3.4, 0.5 } } },
 				{ "orb", { at = { 135, 22 }, kind = "moon", deg = 5.5, col = C(255, 195, 140), halo = { C(255, 170, 100), 3.4, 0.5 } } },
-				RING(5, { 6, 20 }, { C(110, 130, 190) }, { a = 0.88, em = 0.3, shade = C(40, 50, 100) }),
-				{ "streak", { every = { 9, 16 } } }
-			) }
-		S { id = "starfall", cat = 1, name = "星降る夜", icon = "⭐", t = 1, zen = C(4, 8, 42), hor = C(64, 74, 160),
-			o = M2(NIGHT, { stars = 5000, tint = C(225, 230, 255) }),
-			layers = L(
-				STARS(90, { WHITE, C(255, 245, 200), C(200, 220, 255), C(255, 200, 220) }, { spin = 0.5, tilt = 30, size = { 0.3, 1.3 } }),
-				{ "band", { az = 60, tilt = 50, width = 13, n = 380, col = { C(200, 215, 255), C(255, 236, 205) }, core = { C(255, 245, 225) }, coreW = 34, a = 0.92 } },
-				{ "orb", { at = { 300, 44 }, kind = "star", deg = 2.4, col = C(255, 245, 215), halo = { C(255, 230, 180), 6, 0.5 } } },
-				{ "streak", { every = { 0.5, 1.4 }, pool = 5, len = 15, speed = 42 } },
-				{ "streak", { every = { 3, 6 }, pool = 2, len = 28, speed = 30, w = 0.6, col = C(255, 238, 205) } },
-				{ "drift", { kind = "sparkle", k = 1.2 } }
+				RING(5, { 6, 20 }, { C(110, 130, 190) }, { a = 0.88, em = 0.3, shade = C(40, 50, 100) })
 			) }
 		S { id = "deepspace", cat = 1, name = "深宇宙", icon = "🔭", t = 2, zen = C(0, 0, 10), hor = C(16, 10, 44),
 			o = M2(NIGHT, { amb = C(22, 22, 44), oamb = C(52, 52, 96), stars = 5000, sat = 0.2, bi = 1.0, haze = 0, dens = 0.1 }),
@@ -18875,8 +15721,7 @@ end
 				{ "nebula", { az = 120, el = 30, w = 46, h = 24, n = 150, lobes = 3, col = { C(110, 70, 220), C(70, 120, 255) }, a = 0.88, em = 0.9, roll = 20 } },
 				{ "nebula", { az = 300, el = 40, w = 46, h = 24, n = 150, lobes = 3, col = { C(220, 70, 130), C(255, 140, 90) }, a = 0.88, em = 0.9, roll = -30 } },
 				{ "nebula", { az = 30, el = 20, w = 16, h = 6, n = 110, size = { 1.2, 2.6 }, col = { C(255, 235, 200), C(150, 170, 255) }, a = 0.82, em = 1, roll = 28, lobes = 2 } },
-				{ "orb", { at = { 215, 34 }, kind = "planet", deg = 5, col = C(235, 200, 170), lit = C(255, 235, 210), ring = { C(255, 220, 190), 2.3, -24, 2, 0.24 }, halo = { C(255, 190, 150), 3, 0.4 } } },
-				{ "streak", { every = { 12, 20 } } }
+				{ "orb", { at = { 215, 34 }, kind = "planet", deg = 5, col = C(235, 200, 170), lit = C(255, 235, 210), ring = { C(255, 220, 190), 2.3, -24, 2, 0.24 }, halo = { C(255, 190, 150), 3, 0.4 } } }
 			) }
 
 		S { id = "goldensunset", cat = 2, name = "黄金の夕焼け", icon = "🌇", t = 18.2, zen = C(70, 56, 130), hor = C(255, 150, 60),
@@ -18885,7 +15730,6 @@ end
 			layers = L(
 				{ "glow", { at = "sun", w = 70, h = 70, col = C(255, 190, 100), a = 0.55 } },
 				{ "glow", { at = "sun", w = 150, h = 22, col = C(255, 150, 80), a = 0.4 } },
-				{ "rays", { from = "sun", n = 11, col = C(255, 214, 150), a = 0.12, w0 = 0.6, w1 = 7, len = 55, rot = 0.8 } },
 				RING(10, { 5, 26 }, { C(255, 190, 120), C(255, 140, 100), C(255, 214, 160) }, { a = 0.8, em = 0.55, shade = C(150, 70, 90) }),
 				{ "haze", { y = 1, h = 5, col = { C(255, 150, 80) }, em = 0.6, a = 0.92 } },
 				{ "ridge", { kind = "hill", rows = 3, n = 16, col = { C(130, 66, 82), C(26, 12, 22) }, h = { 1.4, 4 }, y = -2 } }
@@ -18894,7 +15738,6 @@ end
 			o = M2(DAY, { lum = 0.7, dens = 0.26, glare = 1, haze = 1.6, sunS = 36, cc = 0.5, ccol = C(255, 196, 176), ri = 0.25, rs = 0.9, tint = C(255, 236, 228), sat = 0.25, amb = C(88, 78, 108), oamb = C(150, 124, 146), brm = 0.8, top = C(255, 190, 150) }),
 			layers = L(
 				{ "glow", { at = "sun", w = 60, h = 60, col = C(255, 200, 160), a = 0.5 } },
-				{ "rays", { from = "sun", n = 9, col = C(255, 222, 190), a = 0.1, w0 = 0.6, w1 = 7, len = 50, rot = 0.6 } },
 				RING(8, { 4, 20 }, { C(255, 200, 180), C(255, 226, 210), C(250, 170, 180) }, { a = 0.82, em = 0.5, shade = C(150, 110, 150) }),
 				{ "ridge", { kind = "peak", rows = 3, n = 18, col = { C(150, 130, 190), C(40, 36, 80) }, h = { 3, 8 }, y = -3, cap = { C(255, 232, 232), false } } },
 				{ "haze", { y = 1, h = 6, col = { C(255, 205, 190) }, em = 0.5, a = 0.9 } },
@@ -18941,7 +15784,6 @@ end
 			layers = L(
 				{ "drift", { kind = "leaves", k = 1.2, area = 100 } },
 				{ "glow", { at = "sun", w = 60, h = 60, col = C(255, 190, 110), a = 0.5 } },
-				{ "rays", { from = "sun", n = 7, col = C(255, 210, 150), a = 0.1, w0 = 0.6, w1 = 6, len = 45 } },
 				RING(9, { 5, 28 }, { C(255, 180, 100), C(240, 130, 76), C(255, 210, 140) }, { a = 0.8, em = 0.5, shade = C(120, 60, 60) }),
 				{ "ridge", { kind = "pine", rows = 3, n = 28, col = { C(150, 80, 44), C(46, 22, 16) }, h = { 1.4, 3.8 }, y = -2 } },
 				{ "drift", { kind = "dust", k = 0.7, col = { C(255, 210, 150) } } }
@@ -18961,14 +15803,12 @@ end
 			layers = L(
 				{ "ridge", { kind = "pine", rows = 3, n = 28, col = { C(150, 176, 166), C(50, 72, 62) }, h = { 1.6, 4.4 }, y = -2 } },
 				{ "haze", { y = 2, h = 8, col = { C(214, 228, 220) }, em = 0.3, a = 0.9, n = 200 } },
-				{ "rays", { from = "pillars", n = 8, az = { -70, 70 }, el = 66, a = 0.26, col = C(255, 250, 220), w0 = 3, w1 = 1.4, lean = 14 } },
 				{ "drift", { kind = "mist", k = 2 } },
 				{ "drift", { kind = "fireflies", k = 0.5 } }
 			) }
 		S { id = "underwater", cat = 2, name = "海の中", icon = "🌊", t = 12, zen = C(0, 70, 130), hor = C(60, 200, 210),
 			o = M2(DAY, { lum = 0.7, dens = 0.42, haze = 2, glare = 0.5, sunS = 0, cc = 0, bi = 0.8, tint = C(205, 245, 255), sat = 0.2 }),
 			layers = L(
-				{ "rays", { from = "pillars", n = 14, az = { -90, 90 }, el = 72, a = 0.3, col = C(190, 250, 255), w0 = 3.2, w1 = 1, lean = 12 } },
 				{ "glow", { at = { 0, 80 }, w = 70, h = 70, col = C(200, 255, 255), a = 0.5 } },
 				RING(8, { 8, 44 }, { C(40, 170, 190), C(20, 120, 170) }, { a = 0.84, em = 0.4, shade = C(6, 50, 90) }),
 				{ "drift", { kind = "bubbles", k = 2 } },
@@ -18995,14 +15835,6 @@ end
 				{ "drift", { kind = "mist", k = 1, col = { C(160, 200, 190) } } },
 				{ "drift", { kind = "spores", k = 1 } }
 			) }
-		S { id = "summer", cat = 2, name = "入道雲の夏", icon = "🌞", t = 13, zen = C(20, 110, 240), hor = C(170, 225, 255),
-			o = M2(DAY, { lum = 1, dens = 0.22, sunS = 24, cc = 0.7, cd = 0.9, sat = 0.3, con = 0.1, bi = 0.4, ri = 0.1, tint = C(250, 252, 255) }),
-			layers = L(
-				RING(8, { 6, 22 }, { WHITE, C(250, 252, 255) }, { a = 0.76, em = 0.15, shade = C(130, 150, 195), h = 18, w = 40, n = 80 }),
-				RING(5, { 28, 50 }, { WHITE }, { a = 0.86, em = 0.2, shade = C(170, 190, 220), h = 8, n = 46 }),
-				{ "glow", { at = "sun", w = 50, h = 50, col = C(255, 250, 225), a = 0.4 } },
-				{ "ridge", { kind = "hill", rows = 3, n = 16, col = { C(110, 200, 130), C(40, 130, 70) }, h = { 1.2, 3.4 }, y = -2 } }
-			) }
 		S { id = "icepeaks", cat = 2, name = "氷の世界", icon = "💎", t = 10, zen = C(96, 186, 255), hor = C(222, 248, 255),
 			o = M2(DAY, { lum = 0.9, dens = 0.24, haze = 0.8, sunS = 16, cc = 0.3, ccol = C(235, 248, 255), sat = 0.3, tint = C(225, 245, 255), bi = 0.9 }),
 			layers = L(
@@ -19023,13 +15855,6 @@ end
 				{ "drift", { kind = "confetti", k = 1 } },
 				{ "drift", { kind = "sparkle", k = 0.8 } }
 			) }
-		S { id = "cottoncandy", cat = 3, name = "わたあめ雲", icon = "🎀", t = 15, zen = C(240, 170, 240), hor = C(255, 215, 225),
-			o = M2(DAY, { lum = 0.9, dens = 0.26, haze = 0.8, cc = 0.6, ccol = C(255, 210, 235), sat = 0.3, tint = C(255, 238, 248), bi = 0.8 }),
-			layers = L(
-				RING(12, { 6, 44 }, { C(255, 190, 225), C(195, 218, 255), C(236, 205, 255), C(255, 220, 205) }, { a = 0.76, em = 0.5, shade = C(225, 160, 220), h = 15, w = 44, n = 56, size = { 4, 8 } }),
-				{ "orb", { at = { 60, 30 }, kind = "sun", deg = 5, col = C(255, 220, 240), lit = WHITE, halo = { C(255, 200, 235), 3, 0.5 } } },
-				{ "drift", { kind = "sparkle", k = 1, col = { C(255, 235, 250), WHITE } } }
-			) }
 		S { id = "magiccastle", cat = 3, name = "魔法の城", icon = "🏰", t = 20, zen = C(40, 20, 100), hor = C(200, 110, 200),
 			o = M2(NIGHT, { lum = 0.55, amb = C(52, 40, 96), oamb = C(104, 86, 160), brm = 0.7, stars = 2500, sat = 0.3, bi = 1.0, tint = C(240, 225, 255), haze = 0.8 }),
 			layers = L(
@@ -19038,18 +15863,7 @@ end
 				{ "orb", { at = { 60, 40 }, kind = "moon", deg = 9, col = C(255, 245, 225), halo = { C(255, 225, 190), 3.4, 0.5 } } },
 				{ "ridge", { kind = "castle", at = 200, col = { C(34, 22, 78), C(54, 34, 104) }, h = { 3, 8 }, y = -2.5, scale = 1.5, glow = { C(255, 230, 140), C(255, 200, 255) } } },
 				{ "ridge", { kind = "hill", rows = 2, n = 14, col = { C(46, 32, 90), C(14, 10, 38) }, h = { 1, 3 }, y = -2 } },
-				{ "rays", { from = "pillars", n = 3, az = { 196, 204 }, el = 74, a = 0.3, col = C(255, 220, 255), w0 = 2.4, w1 = 0.8 } },
-				{ "drift", { kind = "sparkle", k = 1.5 } },
-				{ "streak", { every = { 6, 12 } } }
-			) }
-		S { id = "dreamland", cat = 3, name = "夢の国", icon = "🌙", t = 21, zen = C(60, 50, 130), hor = C(200, 170, 230),
-			o = M2(NIGHT, { lum = 0.55, amb = C(58, 50, 100), oamb = C(112, 100, 164), brm = 0.7, stars = 2500, sat = 0.2, bi = 0.9, tint = C(240, 232, 255), haze = 0.8 }),
-			layers = L(
-				STARS(60, { WHITE, C(255, 230, 250), C(220, 220, 255) }, { spin = 0.2, size = { 0.4, 1.5 } }),
-				{ "orb", { at = { 90, 40 }, kind = "moon", deg = 13, col = C(255, 244, 226), halo = { C(255, 225, 245), 3.6, 0.5 } } },
-				RING(10, { 6, 38 }, { C(210, 190, 255), C(255, 200, 235), C(190, 210, 255) }, { a = 0.78, em = 0.5, shade = C(120, 100, 190) }),
-				{ "drift", { kind = "sparkle", k = 1.2 } },
-				{ "streak", { every = { 5, 10 }, pool = 2, len = 18, speed = 26 } }
+				{ "drift", { kind = "sparkle", k = 1.5 } }
 			) }
 		S { id = "toybox", cat = 3, name = "おもちゃ箱の空", icon = "🎈", t = 13, zen = C(70, 150, 255), hor = C(200, 235, 255),
 			o = M2(DAY, { lum = 1, dens = 0.22, cc = 0.6, sat = 0.4, con = 0.08, tint = C(255, 252, 255), bi = 0.5 }),
@@ -19064,53 +15878,12 @@ end
 				RING(8, { 6, 30 }, { WHITE, C(240, 248, 255) }, { a = 0.8, em = 0.2, shade = C(150, 170, 215) }),
 				{ "drift", { kind = "confetti", k = 2 } }
 			) }
-		S { id = "fairyforest", cat = 3, name = "妖精の森", icon = "🍄", t = 21.5, zen = C(10, 40, 60), hor = C(60, 200, 160),
-			o = M2(NIGHT, { lum = 0.45, amb = C(30, 56, 66), oamb = C(70, 112, 118), brm = 0.62, stars = 2000, sat = 0.3, tint = C(215, 255, 240), bi = 1.0, haze = 0.8 }),
-			layers = L(
-				STARS(40, { WHITE, C(200, 255, 235) }, { spin = 0.2 }),
-				{ "orb", { at = "moon", kind = "moon", deg = 8, col = C(235, 255, 245), halo = { C(190, 255, 225), 3.6, 0.5 } } },
-				RING(6, { 6, 24 }, { C(30, 170, 140), C(60, 200, 180) }, { a = 0.88, em = 0.5, shade = C(6, 60, 60) }),
-				{ "ridge", { kind = "pine", rows = 3, n = 26, col = { C(24, 78, 76), C(2, 14, 16) }, h = { 1.6, 4.2 }, y = -2 } },
-				{ "rays", { from = "pillars", n = 6, az = { -70, 70 }, el = 64, a = 0.26, col = C(170, 255, 225), w0 = 2.8, w1 = 1, lean = 16 } },
-				{ "orb", { at = { 30, 14 }, kind = "star", deg = 0.9, col = C(160, 255, 220), halo = { C(150, 255, 210), 7, 0.6 }, bob = 1.2, ph = 0 } },
-				{ "orb", { at = { 95, 18 }, kind = "star", deg = 0.8, col = C(255, 210, 255), halo = { C(255, 190, 250), 7, 0.6 }, bob = 1.5, ph = 1 } },
-				{ "orb", { at = { 160, 12 }, kind = "star", deg = 1, col = C(190, 255, 190), halo = { C(170, 255, 170), 7, 0.6 }, bob = 1.2, ph = 2 } },
-				{ "orb", { at = { 225, 20 }, kind = "star", deg = 0.8, col = C(170, 230, 255), halo = { C(150, 220, 255), 7, 0.6 }, bob = 1.4, ph = 3 } },
-				{ "orb", { at = { 290, 15 }, kind = "star", deg = 0.9, col = C(255, 240, 180), halo = { C(255, 230, 150), 7, 0.6 }, bob = 1.2, ph = 4 } },
-				{ "drift", { kind = "spores", k = 2.2 } },
-				{ "drift", { kind = "fireflies", k = 1.5 } }
-			) }
-		S { id = "pearl", cat = 3, name = "真珠の海", icon = "🐚", t = 15, zen = C(200, 170, 255), hor = C(170, 240, 235),
-			o = M2(DAY, { lum = 0.9, dens = 0.24, haze = 0.8, cc = 0.5, ccol = C(235, 230, 255), sat = 0.3, tint = C(246, 244, 255), bi = 1.0, glare = 0.4 }),
-			layers = L(
-				RING(10, { 6, 36 }, { C(255, 210, 235), C(190, 245, 240), C(220, 205, 255) }, { a = 0.78, em = 0.55, shade = C(190, 170, 225) }),
-				{ "arc", { at = { 120 }, R = 44, s = 0.8, a = 0.2, bw = 2.2, bands = { C(255, 190, 230), C(220, 200, 255), C(180, 230, 255), C(190, 255, 235) }, y = -2 } },
-				{ "glow", { at = "sun", w = 60, h = 60, col = C(255, 240, 250), a = 0.4 } },
-				{ "drift", { kind = "bubbles", k = 2 } },
-				{ "drift", { kind = "sparkle", k = 1.2 } }
-			),
-			live = {
-				{ key = "ac", kind = "mix", c1 = C(170, 240, 235), c2 = C(255, 190, 230), speed = 0.22 },
-				{ key = "ad", kind = "mix", c1 = C(200, 170, 255), c2 = C(150, 220, 255), speed = 0.17 },
-			} }
 		S { id = "heaven", cat = 3, name = "天国", icon = "😇", t = 12.5, zen = C(255, 240, 200), hor = C(255, 255, 255),
 			o = M2(DAY, { lum = 1, glare = 0.6, haze = 1.2, sunS = 30, cc = 0.7, bi = 1.3, bs = 40, bt = 0.7, ri = 0.35, rs = 0.9, sat = 0, tint = C(255, 250, 235), con = -0.02, br = 0.04, dens = 0.24 }),
 			layers = L(
-				{ "rays", { from = "pillars", n = 11, az = { -100, 100 }, el = 72, a = 0.28, col = C(255, 245, 205), w0 = 4.2, w1 = 1.2, lean = 6 } },
-				{ "rays", { from = "sun", n = 12, col = C(255, 245, 210), a = 0.12, w0 = 0.8, w1 = 8, len = 60, rot = 0.6 } },
 				{ "glow", { at = "sun", w = 90, h = 90, col = C(255, 245, 215), a = 0.55 } },
 				RING(9, { 4, 22 }, { WHITE, C(255, 250, 238) }, { a = 0.76, em = 0.45, shade = C(235, 215, 170) }),
 				{ "drift", { kind = "sparkle", k = 1.5, col = { C(255, 245, 200), WHITE } } }
-			) }
-		S { id = "halloween", cat = 3, name = "ハロウィンの夜", icon = "🎃", t = 0.5, zen = C(24, 8, 40), hor = C(150, 60, 20),
-			o = M2(NIGHT, { lum = 0.35, amb = C(48, 30, 52), oamb = C(96, 64, 100), brm = 0.55, stars = 1500, haze = 1.2, tint = C(255, 222, 200), sat = 0.25 }),
-			layers = L(
-				STARS(30, { WHITE, C(255, 220, 190) }, { spin = 0.2 }),
-				{ "orb", { at = { 150, 20 }, kind = "moon", deg = 12, col = C(255, 150, 50), halo = { C(255, 120, 30), 3.2, 0.5 } } },
-				RING(5, { 8, 24 }, { C(40, 14, 44) }, { a = 0.75, em = 0.05, shade = C(10, 3, 14), w = 40, h = 5 }),
-				{ "haze", { y = 1, h = 6, col = { C(150, 110, 170) }, em = 0.25, a = 0.9 } },
-				{ "ridge", { kind = "pine", rows = 3, n = 28, col = { C(40, 16, 44), C(3, 1, 5) }, h = { 1.6, 4.4 }, y = -2 } },
-				{ "drift", { kind = "mist", k = 1.5, col = { C(160, 130, 170) } } }
 			) }
 		S { id = "hearts", cat = 3, name = "ハートの空", icon = "💖", t = 17.5, zen = C(255, 120, 170), hor = C(255, 200, 200),
 			o = M2(DAY, { lum = 0.85, dens = 0.26, haze = 0.8, glare = 0.4, cc = 0.55, ccol = C(255, 210, 220), sat = 0.35, tint = C(255, 232, 238), bi = 0.9 }),
@@ -19141,8 +15914,7 @@ end
 				{ "orb", { at = { 80, 40 }, kind = "moon", deg = 8, col = C(240, 248, 255), halo = { C(200, 225, 255), 3.4, 0.5 } } },
 				{ "orb", { at = { 250, 60 }, kind = "star", deg = 3, col = C(255, 244, 214), halo = { C(255, 232, 180), 7, 0.55 } } },
 				{ "ridge", { kind = "pine", rows = 3, n = 28, col = { C(34, 76, 70), C(4, 22, 20) }, h = { 1.6, 4.4 }, y = -2 } },
-				{ "drift", { kind = "snow", k = 1.2 } },
-				{ "streak", { every = { 7, 14 } } }
+				{ "drift", { kind = "snow", k = 1.2 } }
 			) }
 
 		S { id = "frutigeraero", cat = 4, name = "フルティガーエアロ", icon = "💧", t = 13, zen = C(10, 130, 230), hor = C(150, 240, 255),
@@ -19153,20 +15925,9 @@ end
 				{ "orb", { at = { 215, 26 }, kind = "bubble", deg = 3.6, col = C(160, 215, 255), bob = 1.3, ph = 3 } },
 				{ "orb", { at = { 300, 36 }, kind = "bubble", deg = 5.2, col = C(150, 255, 220), bob = 1.8, ph = 4.5 } },
 				RING(7, { 8, 32 }, { WHITE, C(240, 252, 255) }, { a = 0.78, em = 0.25, shade = C(140, 190, 230) }),
-				{ "rays", { from = "sun", n = 7, col = C(255, 255, 230), a = 0.12, w0 = 0.6, w1 = 7, len = 50 } },
 				{ "ridge", { kind = "hill", rows = 3, n = 12, col = { C(150, 230, 100), C(30, 150, 50) }, h = { 1.4, 4 }, y = -2 } },
 				{ "drift", { kind = "bubbles", k = 2.5, area = 100 } },
 				{ "drift", { kind = "sparkle", k = 1 } }
-			) }
-		S { id = "vaporwave", cat = 4, name = "ヴェイパーウェーブ", icon = "🌴", t = 18.5, zen = C(130, 60, 200), hor = C(255, 140, 200),
-			o = M2(DAY, { lum = 0.7, dens = 0.2, haze = 1.2, glare = 0.8, sunS = 0, cc = 0.5, ccol = C(255, 190, 230), sat = 0.45, tint = C(255, 225, 245), bi = 1.3, bs = 36, amb = C(80, 56, 110), oamb = C(150, 110, 170), brm = 0.8 }),
-			layers = L(
-				{ "orb", { at = { 180, 12 }, kind = "planet", flat = true, deg = 14, col = C(255, 150, 160), vgrad = { C(255, 80, 190), C(255, 140, 150), C(255, 210, 110) }, halo = { C(255, 100, 200), 2.6, 0.5 } } },
-				{ "bars", { at = { 180, 12 }, deg = 14, n = 6, col = C(120, 40, 140) } },
-				STARS(30, { C(255, 190, 240), C(150, 240, 255), WHITE }, { spin = 0.2 }),
-				RING(8, { 6, 30 }, { C(90, 235, 235), C(255, 150, 215), C(180, 140, 255) }, { a = 0.8, em = 0.55, shade = C(90, 40, 140) }),
-				{ "ridge", { kind = "city", rows = 2, n = 30, col = { C(80, 36, 120), C(30, 10, 54) }, h = { 1, 4 }, y = -2, glow = { C(80, 240, 255), C(255, 120, 220) } } },
-				{ "drift", { kind = "sparkle", k = 0.8, col = { C(255, 200, 240), C(170, 250, 255) } } }
 			) }
 		S { id = "cybercity", cat = 4, name = "サイバーシティ", icon = "🌃", t = 21, zen = C(10, 6, 40), hor = C(30, 20, 110),
 			o = M2(NIGHT, { lum = 0.4, amb = C(36, 28, 76), oamb = C(80, 66, 140), stars = 500, bi = 1.6, bs = 40, bt = 0.7, sat = 0.5, tint = C(230, 215, 255), haze = 1.4, top = C(150, 120, 255) }),
@@ -19175,7 +15936,6 @@ end
 				RING(7, { 4, 18 }, { C(255, 70, 190), C(60, 220, 255) }, { a = 0.84, em = 0.7, shade = C(60, 20, 110) }),
 				{ "glow", { at = { 0, 6 }, w = 140, h = 14, col = C(255, 60, 190), a = 0.3 } },
 				{ "ridge", { kind = "city", rows = 3, n = 40, col = { C(40, 30, 96), C(2, 2, 10) }, h = { 1.6, 6 }, y = -2, glow = { C(80, 240, 255), C(255, 80, 200), C(255, 230, 120) } } },
-				{ "rays", { from = "pillars", n = 5, az = { -90, 90 }, el = 74, a = 0.3, col = { C(255, 80, 200), C(80, 240, 255) }, cycle = true, w0 = 2.2, w1 = 0.7, lean = 14 } },
 				{ "drift", { kind = "rain", k = 1, col = { C(120, 220, 255) } } }
 			) }
 		S { id = "synthwave", cat = 4, name = "シンセウェーブ", icon = "🎸", t = 19, zen = C(30, 0, 80), hor = C(255, 60, 140),
@@ -19185,8 +15945,7 @@ end
 				{ "bars", { at = { 0, 12 }, deg = 17, n = 7, col = C(90, 10, 100) } },
 				STARS(60, { WHITE, C(255, 180, 230), C(160, 220, 255) }, { spin = 0.25 }),
 				RING(6, { 4, 16 }, { C(255, 70, 160), C(120, 60, 220) }, { a = 0.84, em = 0.7, shade = C(50, 10, 90) }),
-				{ "ridge", { kind = "peak", rows = 2, n = 16, col = { C(60, 10, 110), C(14, 0, 36) }, h = { 3, 8 }, y = -3, cap = { C(255, 60, 200), true } } },
-				{ "streak", { every = { 7, 14 } } }
+				{ "ridge", { kind = "peak", rows = 2, n = 16, col = { C(60, 10, 110), C(14, 0, 36) }, h = { 3, 8 }, y = -3, cap = { C(255, 60, 200), true } } }
 			) }
 		S { id = "y2k", cat = 4, name = "Y2Kきらきら", icon = "💿", t = 14, zen = C(190, 215, 255), hor = C(255, 215, 245),
 			o = M2(DAY, { lum = 0.95, sat = 0.2, bi = 1.4, bs = 40, bt = 0.75, tint = C(245, 245, 255), haze = 0.6, cc = 0.5, ccol = C(245, 235, 255), dens = 0.2 }),
@@ -19201,16 +15960,7 @@ end
 				{ "orb", { at = { 230, 16 }, kind = "bubble", deg = 5, col = C(210, 235, 255), bob = 1.6, ph = 3 } },
 				RING(9, { 6, 30 }, { C(235, 225, 255), C(255, 225, 245), C(220, 235, 255) }, { a = 0.8, em = 0.5, shade = C(190, 170, 235) }),
 				{ "arc", { at = { 60 }, R = 40, s = 0.8, a = 0.25, bw = 1.6, bands = { C(255, 190, 235), C(210, 200, 255), C(190, 235, 255), C(210, 255, 235) }, y = -2 } },
-				{ "rays", { from = "sun", n = 7, col = C(255, 240, 255), a = 0.1, w0 = 0.6, w1 = 7, len = 45 } },
 				{ "drift", { kind = "sparkle", k = 1.4, col = { WHITE, C(255, 220, 250), C(210, 235, 255) } } }
-			) }
-		S { id = "bliss", cat = 4, name = "青空と緑の丘", icon = "🍀", t = 11, zen = C(30, 110, 235), hor = C(160, 215, 255),
-			o = M2(DAY, { lum = 1, sat = 0.35, con = 0.08, dens = 0.2, cc = 0.55, tint = C(250, 253, 255) }),
-			layers = L(
-				RING(8, { 8, 40 }, { WHITE, C(242, 249, 255) }, { a = 0.76, em = 0.15, shade = C(150, 170, 215), h = 14 }),
-				{ "glow", { at = "sun", w = 40, h = 40, col = C(255, 255, 235), a = 0.35 } },
-				{ "ridge", { kind = "hill", rows = 3, n = 8, col = { C(150, 220, 100), C(40, 150, 30) }, h = { 2, 5 }, y = -3 } },
-				{ "drift", { kind = "dust", k = 0.5, col = { WHITE } } }
 			) }
 		S { id = "neonrainbow", cat = 4, name = "レインボーネオン", icon = "💠", t = 22, zen = C(10, 6, 40), hor = C(120, 40, 200),
 			o = M2(NIGHT, { lum = 0.4, amb = C(34, 26, 70), oamb = C(76, 62, 130), stars = 2500, bi = 1.6, bs = 40, bt = 0.7, sat = 0.5, tint = C(235, 225, 255) }),
@@ -19219,39 +15969,15 @@ end
 				{ "arc", { at = { 270 }, R = 40, s = 0.9, a = 0.6, bw = 2.2, light = 1, y = -2 } },
 				STARS(50, { WHITE, C(255, 180, 240), C(160, 230, 255) }, { spin = 0.3 }),
 				RING(8, { 6, 28 }, { C(255, 70, 200), C(70, 220, 255), C(150, 90, 255) }, { a = 0.82, em = 0.75, shade = C(40, 10, 90) }),
-				{ "rays", { from = "pillars", n = 7, az = { -80, 80 }, el = 70, a = 0.3, col = { C(255, 90, 200), C(90, 230, 255), C(170, 110, 255) }, cycle = true, w0 = 2.4, w1 = 0.8, lean = 14 } },
 				{ "drift", { kind = "sparkle", k = 1, col = { C(255, 120, 220), C(120, 230, 255), WHITE } } }
 			),
 			live = {
 				{ key = "ac", kind = "hue", h0 = 0.75, speed = 0.02, s = 0.6, v = 0.8 },
 				{ key = "ad", kind = "hue", h0 = 0.55, speed = 0.02, s = 0.8, v = 0.3 },
 			} }
-		S { id = "arcade", cat = 4, name = "ゲームの世界", icon = "👾", t = 22, zen = C(10, 4, 50), hor = C(60, 30, 140),
-			o = M2(NIGHT, { lum = 0.4, amb = C(36, 28, 76), oamb = C(80, 64, 140), stars = 3000, bi = 1.3, sat = 0.4, tint = C(235, 225, 255) }),
-			layers = L(
-				STARS(70, { WHITE, C(255, 230, 120), C(120, 255, 200), C(255, 120, 220), C(120, 220, 255) }, { spin = 0.3, size = { 0.3, 1.2 } }),
-				{ "orb", { at = { 40, 30 }, kind = "star", deg = 2.8, col = C(120, 255, 200), halo = { C(100, 255, 190), 5, 0.45 }, bob = 1.2, ph = 0 } },
-				{ "orb", { at = { 160, 40 }, kind = "star", deg = 3, col = C(255, 230, 120), halo = { C(255, 220, 100), 5, 0.45 }, bob = 1.4, ph = 2 } },
-				{ "orb", { at = { 280, 26 }, kind = "star", deg = 2.6, col = C(255, 120, 220), halo = { C(255, 100, 210), 5, 0.45 }, bob = 1.2, ph = 4 } },
-				RING(8, { 6, 30 }, { C(120, 60, 255), C(60, 220, 255), C(255, 70, 190) }, { a = 0.84, em = 0.7, shade = C(30, 10, 80) }),
-				{ "rays", { from = "pillars", n = 6, az = { -90, 90 }, el = 70, a = 0.28, col = { C(120, 255, 200), C(255, 230, 120), C(255, 100, 220) }, cycle = true, w0 = 2, w1 = 0.7, lean = 18 } },
-				{ "ridge", { kind = "city", rows = 2, n = 30, col = { C(26, 18, 70), C(4, 2, 12) }, h = { 0.8, 3.2 }, y = -2, glow = { C(120, 255, 200), C(255, 230, 120) } } },
-				{ "streak", { every = { 3, 7 } } }
-			) }
-		S { id = "tropical", cat = 4, name = "トロピカルサンセット", icon = "🍹", t = 18, zen = C(110, 50, 140), hor = C(255, 140, 80),
-			o = M2(DAY, { lum = 0.75, dens = 0.26, glare = 1.2, haze = 1.6, sunS = 36, cc = 0.4, ccol = C(255, 170, 130), sat = 0.4, tint = C(255, 232, 216), bi = 1.0, ri = 0.3, amb = C(98, 70, 100), oamb = C(170, 120, 130), brm = 0.85 }),
-			layers = L(
-				{ "glow", { at = "sun", w = 70, h = 70, col = C(255, 170, 100), a = 0.55 } },
-				{ "rays", { from = "sun", n = 9, col = C(255, 200, 140), a = 0.12, w0 = 0.6, w1 = 7, len = 55, rot = 0.8 } },
-				RING(9, { 4, 24 }, { C(255, 150, 120), C(255, 196, 140), C(240, 120, 160) }, { a = 0.8, em = 0.55, shade = C(150, 60, 110) }),
-				{ "haze", { y = 1, h = 5, col = { C(255, 140, 100) }, em = 0.6, a = 0.9 } },
-				{ "ridge", { kind = "dune", rows = 3, n = 12, col = { C(150, 70, 90), C(40, 14, 40) }, h = { 0.6, 2 }, y = -2 } },
-				{ "drift", { kind = "sparkle", k = 0.6, col = { C(255, 220, 170) } } }
-			) }
 		S { id = "sepia", cat = 4, name = "セピアの記憶", icon = "📷", t = 16, zen = C(190, 160, 120), hor = C(240, 215, 170),
 			o = M2(DAY, { lum = 0.75, sat = -0.45, con = 0.12, tint = C(255, 235, 205), haze = 1.5, bi = 0.8, cc = 0.5, ccol = C(235, 215, 180), glare = 0.4, dens = 0.24 }),
 			layers = L(
-				{ "rays", { from = "pillars", n = 4, az = { -70, 70 }, el = 62, a = 0.22, col = C(255, 210, 150), w0 = 6, w1 = 3, lean = 8 } },
 				RING(8, { 6, 28 }, { C(235, 210, 170), C(250, 232, 200) }, { a = 0.82, em = 0.3, shade = C(160, 130, 100) }),
 				{ "glow", { at = "sun", w = 50, h = 50, col = C(255, 225, 170), a = 0.4 } },
 				{ "ridge", { kind = "hill", rows = 2, n = 14, col = { C(176, 146, 110), C(100, 76, 54) }, h = { 1.2, 3.2 }, y = -2 } },
@@ -19263,7 +15989,6 @@ end
 				STARS(40, { WHITE, C(255, 200, 240), C(190, 255, 235) }, { spin = 0.3, size = { 0.3, 1.2 } }),
 				RING(8, { 6, 30 }, { C(150, 110, 230), C(110, 220, 220) }, { a = 0.8, em = 0.55, shade = C(50, 30, 120) }),
 				{ "ridge", { kind = "crystal", rows = 2, n = 20, col = { C(150, 110, 235), C(70, 220, 215) }, h = { 3, 9 }, y = -2 } },
-				{ "rays", { from = "pillars", n = 8, az = { -90, 90 }, el = 72, a = 0.3, col = { C(255, 150, 220), C(150, 255, 230), C(170, 150, 255) }, cycle = true, w0 = 2.6, w1 = 0.9, lean = 14 } },
 				{ "drift", { kind = "sparkle", k = 1.6 } }
 			) }
 
@@ -19942,9 +16667,7 @@ end
 	local MSG = {
 		empty = "GitHubの場所が空です。下の欄に「ユーザー名/リポジトリ名」を入れて、「読みこむ」を押してください。",
 		url = "場所の書き方が違います。「ユーザー名/リポジトリ名」か、raw.githubusercontent.com のURLにしてください。",
-		relay = "サーバーの中継が見つかりません。Studio の Play をやり直してください。",
-		["http-disabled"] = "HTTPリクエストが許可されていません。Studio の「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにしてください。",
-		busy = "少し待ってから、もう一度押してください。",
+		relay = "この環境では、GitHubから読みこめません (HttpGet が使えません)。",
 		fail = "読みこめませんでした。リポジトリ名・ファイルの場所・公開設定(Public)を確かめてください。",
 		json = "ファイルの中身が読めませんでした。JSONの書き方を確かめてください。",
 		none = "使える背景が1つもありません。画像のIDを確かめてください。",
@@ -20073,21 +16796,8 @@ end
 				cb(true, res)
 				return
 			end
-			local rf = RS:FindFirstChild("PalletStudioNet_v1")
-			if not rf then
-				local okW, f = pcall(function() return RS:WaitForChild("PalletStudioNet_v1", 3) end)
-				rf = okW and f or nil
-			end
-			if not rf then
-				cb(false, "relay")
-				return
-			end
-			local ok2, body, why = pcall(function() return rf:InvokeServer(url) end)
-			if ok2 and type(body) == "string" and body ~= "" then
-				cb(true, body)
-			else
-				cb(false, (ok2 and type(why) == "string") and why or "fail")
-			end
+			local m = tostring(res)
+			cb(false, (not ok and (string.find(m, "valid member", 1, true) or string.find(m, "nil value", 1, true))) and "relay" or "fail")
 		end)
 	end
 
@@ -20370,20 +17080,19 @@ do
 	local G = Grass
 	local e = Lib.element(pages[12])
 
-	e:title("🌿 草のシェーダー")
-	e:note("Workspace の Map の中の BaseGround にある「Grass」を、ぜんぶ見つけて変えます。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。")
-	local setStatus = UIs.infoRow(e, 32, "草をさがしています…")
+	e:title("🌿 地面のシェーダー")
+	e:note("Workspace の Map の中の、草 (Grass)・濃い草 (LushGrass)・砂 (Sand) を、ぜんぶ見つけて変えます。見つける場所は、BaseGround・BarnHillArea の Mountain3Grass・TrainTunnel の TrainTunnelTop1〜3 です。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。")
+	local setStatus = UIs.infoRow(e, 32, "地面をさがしています…")
 	local function statusText(s)
 		if not s.found then
-			return "⚠ Map › BaseGround が見つかりません。マップがひらいたら、「草をさがしなおす」を押してください。"
+			return "⚠ Map の中に、草のある場所が見つかりません。マップがひらいたら、「地面をさがしなおす」を押してください。"
 		end
 		if s.n <= 0 then
-			return "⚠ BaseGround はありますが、中に「Grass」が見つかりません。"
+			return "⚠ 場所は見つかりましたが、中に草・濃い草・砂が見つかりません。"
 		end
-		local t = "✔ 見つけた草: " .. s.n .. " 個 (Map › BaseGround)"
-		if s.puddles > 0 or s.mirrors > 0 then
-			t = t .. "\n水たまり " .. s.puddles .. " 個 / 鏡にうつしている物 " .. s.mirrors .. " 個"
-		end
+		local t = "✔ 見つけた場所: " .. s.places .. "/" .. s.total .. " か所 (草 " .. s.g .. " ・濃い草 " .. s.l .. " ・砂 " .. s.s .. ")"
+		if s.places < s.total then t = t .. "\n見つからない場所は、マップがひらくと自動で見つけます。" end
+		if s.puddles > 0 then t = t .. "\n水たまり " .. s.puddles .. " 個" end
 		return t
 	end
 	local lastStatus
@@ -20395,17 +17104,17 @@ do
 		end
 	end
 	G.onStatus = showStatus
-	UIs.pageShown[12] = function()   -- このページを開いた時に、草の数を数えなおす
+	UIs.pageShown[12] = function()   -- このページを開いた時に、地面の数を数えなおす
 		pcall(function() G.scan() end)
 		showStatus(G.status())
 	end
-	e:button("🔄 草をさがしなおす", function()
-		G.scan()
+	e:button("🔄 地面をさがしなおす", function()
+		G.scan(true)
 		showStatus(G.status())
 	end)
 
 	e:title("① 色を変える")
-	e:note("まず色です。草を好きな色にぬりかえます。スライダーや色のボタンを動かすと、自動でONになります。")
+	e:note("まず色です。地面を好きな色にぬりかえます。濃い草は すこし暗く、砂は うすく (白に近く) なります。スライダーや色のボタンを動かすと、自動でONになります。")
 	local colT, hS, sS, vS, keepS, varS, rbT, rbS, swGrp
 	local function turnColorOn()
 		if not G.cfg.colorOn then
@@ -20413,7 +17122,7 @@ do
 			colT:set(true)
 		end
 	end
-	colT = e:toggle("草の色を変える", function(s)
+	colT = e:toggle("地面の色を変える", function(s)
 		G.setColorOn(s)
 		if not s and swGrp then swGrp.mark(0) end
 	end, false)
@@ -20449,10 +17158,10 @@ do
 	end)
 
 	e:title("② シェーダー (質感) " .. #G.SHADERS .. "種")
-	e:note("つるつるにしたり、鏡のようにまわりをうつしたり、水たまりを作ったり。草の「質感」を変えます。①の色や、③の素材と組み合わせられます。もう一度押すとやめます。")
+	e:note("つるつるにしたり、鏡のように空をうつしたり、水たまりを作ったり。地面の「質感」を変えます。①の色や、③の季節と組み合わせられます。もう一度押すと、やめます。")
 	local shInfo = UIs.infoRow(e, 32, "シェーダーを押すと、ここに説明が出ます。")
 	local shMarks = UIs.lazyMarks()
-	local powS, pudS, objT, spkT
+	local powS, pudS, spkT
 	local shCols = LAY.cols(LAY.NARROW and 100 or 150)
 	local shRow = e:row(gridHeight(#G.SHADERS, shCols, LAY.CARD_H, 8))
 	grid(shRow, LAY.cw(shCols), LAY.CARD_H, 8, 8)
@@ -20481,61 +17190,61 @@ do
 	end)
 	powS = e:slider("シェーダーのつよさ", 0, 1.5, function(v) G.setPower(v) end, 1)
 	pudS = e:slider("水たまりの数", 0, 2, function(v) G.setPuddleAmt(v) end, 1)
-	objT = e:toggle("まわりの物・プレイヤーもうつす (鏡)", function(s) G.setObjects(s) end, true)
-	spkT = e:toggle("きらきらを出す (雪・氷・朝つゆなど)", function(s) G.setSpark(s) end, true)
-	e:note("鏡と水たまりは、近くの物だけを少しずつ作ります。重い時は、「まわりの物・プレイヤーもうつす」を切ってください。")
+	spkT = e:toggle("きらきらを出す (氷・朝つゆ)", function(s) G.setSpark(s) end, true)
+	e:note("水たまりは、近くだけを少しずつ作ります。重い時は、「水たまりの数」を下げてください。")
 	e:button("シェーダーをやめる", dropShader)
 
-	e:title("③ 素材 (もよう) " .. #G.MATS .. "種")
-	e:note("草の素材そのものを、ほかの素材のもようにします。ロブロックスの素材なので、砂・石畳・雪などの本物のもようになります。②のシェーダーの素材よりも、こちらが先です。")
-	local mtInfo = UIs.infoRow(e, 32, "素材を押すと、ここに説明が出ます。")
-	local mtMarks = UIs.lazyMarks()
-	local mtCols = LAY.cols(LAY.NARROW and 100 or 150)
-	local mtRow = e:row(gridHeight(#G.MATS, mtCols, LAY.CARD_H, 8))
-	grid(mtRow, LAY.cw(mtCols), LAY.CARD_H, 8, 8)
-	local function dropMat()
-		G.setMat(nil)
-		mtMarks.mark(0)
-		mtInfo("素材をやめました。")
+	e:title("③ 季節 (春夏秋冬)")
+	e:note("春・夏・秋・冬の色に、地面ぜんたいを変えます。草と濃い草と砂で、色の濃さがちがいます (濃い草は濃く、砂はうすく。夏の砂は、そのまま)。春は桜、秋は落ち葉、冬は雪が、自分のまわりに降ります (夏は降りません)。もう一度押すと、やめます。")
+	local seInfo = UIs.infoRow(e, 32, "季節を押すと、ここに説明が出ます。")
+	local seMarks = UIs.lazyMarks()
+	local seCols = LAY.cols(LAY.NARROW and 100 or 150)
+	local seRow = e:row(gridHeight(#G.SEASONS, seCols, LAY.CARD_H, 8))
+	grid(seRow, LAY.cw(seCols), LAY.CARD_H, 8, 8)
+	local function dropSeason()
+		G.setSeason(nil)
+		seMarks.mark(0)
+		seInfo("季節をやめました。")
 	end
 	UIs.addLazy(12, function()
-		UIs.slice(#G.MATS, LAY.NARROW and 6 or 10, function(n)
-			local d = G.MATS[n]
-			local b = UIs.card(mtRow, n, 48, d.name, d.c1, d.c2, false)
+		UIs.slice(#G.SEASONS, LAY.NARROW and 6 or 10, function(n)
+			local d = G.SEASONS[n]
+			local b = UIs.card(seRow, n, 48, d.name, d.c1, d.c2, false)
 			local sw = b:FindFirstChildOfClass("Frame")
 			if sw then text(sw, d.icon, LAY.NARROW and 16 or 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), Enum.TextXAlignment.Center) end
-			mtMarks.add(n, b)
+			seMarks.add(n, b)
 			b.MouseButton1Click:Connect(function()
-				if mtMarks.sel == n then
-					dropMat()
+				if seMarks.sel == n then
+					dropSeason()
 					return
 				end
-				local ok = G.setMat(d.id)
-				if ok then
-					mtMarks.mark(n)
-					mtInfo(d.icon .. " " .. d.name .. " — " .. d.desc .. " もう一度押すとやめます。")
-				else
-					mtInfo("この素材は、いまのロブロックスでは使えません。")
-				end
+				seMarks.mark(n)
+				G.setSeason(d.id)
+				seInfo(d.icon .. " " .. d.name .. " — " .. d.desc .. " もう一度押すとやめます。")
 			end)
 		end)
 	end)
-	e:button("素材をやめる", dropMat)
+	e:button("季節をやめる", dropSeason)
 
-	e:title("草をぜんぶ元にもどす")
-	e:note("色・シェーダー・素材を、ぜんぶやめて、もとの草にもどします (「軽量化」で変えた草は、軽量化の状態にもどります)。")
-	e:button("🌿 草をぜんぶ元にもどす", function()
+	e:title("地面をぜんぶ元にもどす")
+	e:note("色・シェーダー・季節を、ぜんぶやめて、もとの地面にもどします (「軽量化」で変えた草は、軽量化の状態にもどります)。")
+	local wideT
+	e:button("🌿 地面をぜんぶ元にもどす", function()
 		G.resetAll()
 		colT:set(false) rbT:set(false) keepS:set(0) varS:set(0) rbS:set(G.cfg.rspeed)
 		hS:set(G.cfg.h) sS:set(G.cfg.s) vS:set(G.cfg.v)
 		swGrp.mark(0)
-		shMarks.mark(0) mtMarks.mark(0)
-		powS:set(1) pudS:set(1) objT:set(true) spkT:set(true)
+		shMarks.mark(0) seMarks.mark(0)
+		powS:set(1) pudS:set(1) spkT:set(true) wideT:set(false)
 		shInfo("シェーダーを押すと、ここに説明が出ます。")
-		mtInfo("素材を押すと、ここに説明が出ます。")
+		seInfo("季節を押すと、ここに説明が出ます。")
 		showStatus(G.status())
 	end, Lib.ACCENT)
-	e:note("「軽量化」の「素材を単純化」「半透明の物を消す」は、ここで変えた草にはさわりません。ここで選んだ見た目が先です。", Color3.fromRGB(233, 228, 255))
+	e:note("「軽量化」の「素材を単純化」「半透明の物を消す」は、ここで変えた地面にはさわりません。ここで選んだ見た目が先です。", Color3.fromRGB(233, 228, 255))
+
+	e:title("季節の粒を、広く降らせる")
+	e:note("ふだんは、自分の近くだけに、桜・落ち葉・雪が降ります。ONにすると、自分のまわり300までの、どこにでも降るようになります。粒がたくさん出るので、高性能PC向きです (重い時は、OFFにしてください)。")
+	wideT = e:toggle("自分のまわり300まで降らせる (高性能PC向き)", function(s) G.setWide(s) end, false)
 end)()
 end
 do
@@ -21227,7 +17936,7 @@ do
 		{ "光・明滅・色の動き", "ネオン / 点滅 / 速さ" },
 		{ "効果", "炎 / 煙 / 紙吹雪" },
 		{ "空・時刻・背景", "オーロラ / 夕焼け / 星" },
-		{ "草の色・シェーダー・素材", "水たまり / 鏡 / 砂" },
+		{ "地面の色・シェーダー・季節", "水たまり / 春 / 雪" },
 		{ "視野・軽量化・高画質化・UI設定", "FPS / 画質 / 透明度" },
 	}
 
@@ -21647,19 +18356,8 @@ end)
 permBtn.MouseButton1Click:Connect(function()
 	if permanentOps then   -- 保存中にもう一度押すと解除
 		permanentOps = nil
-		permServer = false
 		updatePerm()
 		Lib.notif(gui, "永久保存を解除しました (これから出す板には反映しません)", 2.2)
-		local pr = RS:FindFirstChild("PalletStudioPerm_v3")
-		if pr then   -- サーバーに預けていた分も、確実に解除する (失敗したら少し待って、もう一度)
-			task.spawn(function()
-				for _ = 1, 3 do
-					local ok = pcall(function() return pr:InvokeServer(nil) end)
-					if ok or permanentOps then return end
-					task.wait(0.5)
-				end
-			end)
-		end
 		return
 	end
 	if UIs.pv.model then   -- プレビュー中のプレビューの板は、本物の板ではないので、永久保存にはできない
@@ -21675,16 +18373,8 @@ permBtn.MouseButton1Click:Connect(function()
 	local copy = {}
 	for k, op in ipairs(r) do copy[k] = { op[1], op[2] } end
 	permanentOps = copy
-	permServer = false
 	updatePerm()
 	Lib.notif(gui, "永久保存しました 📌 これから出す板に自動で反映します (もう一度押すと解除)", 2.6)
-	local pr = RS:FindFirstChild("PalletStudioPerm_v3")
-	if pr then
-		task.spawn(function()
-			local ok, res = pcall(function() return pr:InvokeServer(copy) end)
-			if ok and res == "saved" and permanentOps == copy then permServer = true end
-		end)
-	end
 end)
 
 ringGrad.Rotation = 0
@@ -21699,29 +18389,18 @@ local function onBoardAdded(m)
 		task.delay(1.5, refresh)
 	end
 	if permanentOps then
-		local function copyOps()
-			local ops = {}
-			for k, op in ipairs(permanentOps) do ops[k] = { op[1], op[2] } end
-			return ops
-		end
-		if permServer then
-			recipe[m] = copyOps()
-		else
-			task.spawn(function()
-				local t0 = os.clock()
-				while not m:FindFirstChildWhichIsA("BasePart") do
-					if not m.Parent or os.clock() - t0 > 3 then return end
-					RunService.Heartbeat:Wait()
-				end
-				if not RS:FindFirstChild("PalletStudioApply_v3") then task.wait(0.15) end   -- サーバーが無い時だけ: この画面に直接付けるので、中身が出そろうのを少し待つ
-				if not permanentOps or not m.Parent or not isMyBoard(m) then return end   -- 待っている間に解除された/消えた
-				if permServer then   -- 待っている間にサーバーへ預け終わった: サーバーが付けるので、送らない
-					recipe[m] = copyOps()
-					return
-				end
-				sendMany(m, copyOps(), true)
-			end)
-		end
+		local ops = {}
+		for k, op in ipairs(permanentOps) do ops[k] = { op[1], op[2] } end
+		task.spawn(function()
+			local t0 = os.clock()
+			while not m:FindFirstChildWhichIsA("BasePart") do
+				if not m.Parent or os.clock() - t0 > 3 then return end
+				RunService.Heartbeat:Wait()
+			end
+			task.wait(0.15)   -- 中身が出そろうのを少し待つ
+			if not permanentOps or not m.Parent or not isMyBoard(m) then return end   -- 待っている間に解除された/消えた
+			sendMany(m, ops, true)
+		end)
 	end
 end
 local folderConns, watchedFolder = {}, nil
@@ -21772,11 +18451,6 @@ local function sample(list, k, labelOf)   -- 一覧のはじめの数個の名�
 	local out = {}
 	for i = 1, math.min(k, #list) do out[i] = labelOf and labelOf(list[i]) or list[i].label end
 	return table.concat(out, "・") .. (#list > k and " ほか" or "")
-end
-local function pairLines(names, descs)   -- 名前の配列と説明の配列を、1行ずつの文にする
-	local out = {}
-	for i, nm in ipairs(names) do out[#out + 1] = nm .. " — " .. (descs[i] or "") end
-	return table.concat(out, "\n")
 end
 local function itemsOf(names, descs)   -- 名前の配列と説明の配列を、項目の並びにする
 	local out = {}
@@ -22133,7 +18807,7 @@ function HP.bg()
 			"いちばん上の「空のシェーダー」は、押すだけで、空の色と、空にうかぶ飾り (星・オーロラ・お菓子の国・街あかり・花火など) が、ひとまとめで変わります。もう一度押すと、やめます。",
 			"時刻を動かすと、夕方は赤みのある夕焼けの色、夜は星が出ます。「背景スタイル」を押すと、時刻・色合い・雲などが一式で変わります。「↺ 背景をぜんぶ元にもどす」で、ぜんぶ最初の状態に戻ります。",
 			"画像・GIFの背景は、GitHubに置いた JSON (背景カタログ) を読みこみます。画像は、Robloxにアップロードした画像のID (rbxassetid) で書きます。書きかたは、下の「背景カタログ (JSON) の書きかた」と、いっしょに渡す pallet-backgrounds.example.json の見本を見てください。",
-			"HTTPが使えないStudioでは、「ゲーム設定 → セキュリティ → HTTPリクエストを許可」をオンにして、Play をやり直してください (サーバーが読みこみを中継します。読むだけで、何も保存しません)。",
+			"読みこみには、実行ツールの HttpGet を使います。HttpGet が使えない環境では、GitHubのカタログは読めません (読むだけで、何も保存しません)。",
 		},
 		groups = groups }
 end
@@ -22141,64 +18815,59 @@ end
 function HP.grass()
 	local G = Grass
 	local groups = {}
-	groups[#groups + 1] = { "草をさがす", {
-		{ "🔄 草をさがしなおす", "Workspace の Map の中の BaseGround にある「Grass」を、もう一度さがします。草が増えた時や、マップが入れかわった時に押します。新しい物は何も足しません。" },
-		{ "草の数の表示", "「✔ 見つけた草: ○ 個」のように、見つかった草の数が出ます。鏡や水たまりを使っている時は、水たまりの数と、うつしている物の数も出ます。「⚠ …が見つかりません」と出た時は、マップが読みこまれてから「草をさがしなおす」を押してください。この画面だけの見た目で、ほかの人には見えません。" },
+	groups[#groups + 1] = { "地面をさがす", {
+		{ "🔄 地面をさがしなおす", "Workspace の Map の中の、草 (Grass)・濃い草 (LushGrass)・砂 (Sand) を、もう一度さがします。場所は、BaseGround・BarnHillArea の Mountain3Grass・TrainTunnel の TrainTunnelTop1〜3 の5か所です。草が増えた時や、マップが入れかわった時に押します。新しい物は何も足しません。" },
+		{ "見つけた数の表示", "「✔ 見つけた場所: 5/5 か所 (草 ・濃い草 ・砂)」のように、見つかった場所と数が出ます。「⚠ …が見つかりません」と出た時は、マップが読みこまれてから「地面をさがしなおす」を押してください (見つからない場所は、マップがひらくと自動でも見つけます)。" },
 	} }
 	groups[#groups + 1] = { "① 色を変える (まず、ここから)", {
-		{ "草の色を変える", "ONにすると、草を、下で決めた色にぬりかえます。スライダーや色のボタンを動かすと、自動でONになります。OFFにすると、色だけ元にもどります。" },
-		{ "色のボタン (20色)", "押すと、草がその色になり、色相・彩度・明るさも、その色に合います。光っているボタンをもう一度押すと、色をやめます。" },
+		{ "地面の色を変える", "ONにすると、草・濃い草・砂を、下で決めた色にぬりかえます。濃い草は、すこし暗い色に。砂は、白に近い (うすい) 色になります。スライダーや色のボタンを動かすと、自動でONになります。OFFにすると、色だけ元にもどります。" },
+		{ "色のボタン (20色)", "押すと、地面がその色になり、色相・彩度・明るさも、その色に合います。光っているボタンをもう一度押すと、色をやめます。" },
 		{ "色相", "色あいを、赤→黄→緑→水色→青→紫→赤の順に選びます。" },
 		{ "彩度 (あざやかさ)", "色の鮮やかさです。左ほど白っぽく、右ほど鮮やかです。" },
 		{ "明るさ", "色の明るさです。左ほど暗く、右ほど明るいです。" },
-		{ "もとの色をのこす量", "草がもともと持っている色を、どれだけ残すかです。0で、ぜんぶ新しい色。1に近づくほど、もとの色が出ます。" },
+		{ "もとの色をのこす量", "地面がもともと持っている色を、どれだけ残すかです。0で、ぜんぶ新しい色。1に近づくほど、もとの色が出ます。" },
 		{ "色むら (草ごとの色のちがい)", "草1枚ごとに、色を少しずつずらします。草原のように、ばらばらの色あいになります。" },
-		{ "虹色にゆっくり変える", "ONにすると、草の色が、虹のようにゆっくり変わりつづけます。" },
+		{ "虹色にゆっくり変える", "ONにすると、地面の色が、虹のようにゆっくり変わりつづけます。" },
 		{ "虹色の速さ", "虹色に変わる速さです。" },
-		{ "色を元にもどす", "色・虹色・色むらだけを、元にもどします。シェーダーと素材は、そのままです。" },
+		{ "色を元にもどす", "色・虹色・色むらだけを、元にもどします。シェーダーと季節は、そのままです。" },
 	} }
 	local sh = {}
 	for i, d in ipairs(G.SHADERS) do sh[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
 	groups[#groups + 1] = { "② シェーダー (質感) " .. #sh .. "種", {
-		{ "シェーダー", "押すと、草の質感が変わります。つるつる・鏡・水たまり・氷・ネオンなど。①の色や、③の素材と組み合わせられます。光っているカードをもう一度押すと、やめます。" },
+		{ "シェーダー", "押すと、地面の質感が変わります。つるつる・ミラー・水たまり・氷・朝つゆ・カラフル。①の色や、③の季節と組み合わせられます。光っているカードをもう一度押すと、やめます。" },
 		{ "", lines(sh) },
 	}, #sh, sample(sh, 6) }
 	groups[#groups + 1] = { "シェーダーの調整", {
 		{ "シェーダーのつよさ", "シェーダーの効き目です。0で効かなくなり、大きくするほど、はっきり出ます。" },
-		{ "水たまりの数", "水たまりの多さです。0で、水たまりがなくなります。「水たまり」「雨あがり」の時に効きます。" },
-		{ "まわりの物・プレイヤーもうつす (鏡)", "ONだと、鏡や水たまりが、近くの物やプレイヤーもうつします。重い時は、OFFにしてください (空だけをうつします)。" },
-		{ "きらきらを出す (雪・氷・朝つゆなど)", "ONだと、雪・氷・朝つゆなどで、きらきらの粒が出ます。OFFで、粒が消えて軽くなります。" },
-		{ "シェーダーをやめる", "いま使っているシェーダーをやめます。色と素材は、そのままです。" },
+		{ "水たまりの数", "水たまりの多さです。0で、水たまりがなくなります。「水たまり」の時に効きます。" },
+		{ "きらきらを出す (氷・朝つゆ)", "ONだと、氷・朝つゆで、きらきらの粒が出ます。OFFで、粒が消えて軽くなります。" },
+		{ "シェーダーをやめる", "いま使っているシェーダーをやめます。色と季節は、そのままです。" },
 	} }
-	local mt = {}
-	for i, d in ipairs(G.MATS) do mt[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
-	groups[#groups + 1] = { "③ 素材 (もよう) " .. #mt .. "種", {
-		{ "素材 (もよう)", "押すと、草の素材そのものが、ほかの素材のもようになります。砂・石畳・雪など、ロブロックスの本物のもようです。もう一度押すと、やめます。" },
-		{ "", lines(mt) },
-		{ "素材をやめる", "いま使っている素材をやめて、もとの草のもようにもどします。" },
-	}, #mt, sample(mt, 6) }
-	groups[#groups + 1] = { "ぜんぶ元にもどす", {
-		{ "🌿 草をぜんぶ元にもどす", "色・シェーダー・素材を、ぜんぶやめて、もとの草にもどします。画面のスライダーやボタンも、はじめの位置に戻ります。「軽量化」で変えた草は、軽量化の状態にもどります。" },
+	local se = {}
+	for i, d in ipairs(G.SEASONS) do se[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
+	groups[#groups + 1] = { "③ 季節 (春夏秋冬)", {
+		{ "季節", "押すと、地面ぜんたいが、その季節の色になります。草と濃い草と砂で、色のこさがちがいます (濃い草は濃く、砂はうすく。夏の砂は、そのまま)。春は桜の花びら、秋は落ち葉、冬は雪が、自分のまわりに降ります (夏は降りません)。もう一度押すと、やめます。" },
+		{ "", lines(se) },
+		{ "季節をやめる", "いま使っている季節をやめて、粒も止めます。色とシェーダーは、そのままです。" },
+	}, #se, sample(se, 4) }
+	groups[#groups + 1] = { "地面をぜんぶ元にもどす", {
+		{ "🌿 地面をぜんぶ元にもどす", "色・シェーダー・季節を、ぜんぶやめて、もとの地面にもどします。画面のスライダーやボタンも、はじめの位置に戻ります。「軽量化」で変えた草は、軽量化の状態にもどります。" },
 	} }
-	return { id = "grass", icon = "🌿", name = "シェーダー", sum = "草の色・シェーダー" .. #sh .. "種・素材" .. #mt .. "種",
+	groups[#groups + 1] = { "季節の粒を、広く降らせる", {
+		{ "自分のまわり300まで降らせる (高性能PC向き)", "ふだんは、自分の近くだけに、桜・落ち葉・雪が降ります。ONにすると、自分のまわり300までの、どこにでも降るようになります。粒がたくさん出るので、高性能PC向きです。重い時は、OFFにしてください。" },
+	} }
+	return { id = "grass", icon = "🌿", name = "シェーダー", sum = "地面の色・シェーダー" .. #sh .. "種・季節" .. #se .. "つ",
 		intro = {
-			"「🌿 草のシェーダー」は、Workspace の Map の中の BaseGround にある「Grass」を、ぜんぶ見つけて、色・質感 (シェーダー)・もようを変えるページです。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。",
-			"順番は、①色 → ②シェーダー → ③素材 (もよう) です。3つは組み合わせられます。ボタンはもう一度押すと、やめられます。",
-			"鏡や水たまりは、近くの物だけを少しずつ作るので、重い時は「まわりの物・プレイヤーもうつす」をOFFにしてください。",
+			"「🌿 地面のシェーダー」は、Workspace の Map の中の、草 (Grass)・濃い草 (LushGrass)・砂 (Sand) を、ぜんぶ見つけて、色・質感 (シェーダー)・季節を変えるページです。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。",
+			"順番は、①色 → ②シェーダー → ③季節 です。3つは組み合わせられます。ボタンはもう一度押すと、やめられます。",
+			"春・秋・冬を選ぶと、桜・落ち葉・雪が、自分のまわりに降ります。いちばん下のスイッチで、自分のまわり300まで広げられます。",
 		},
 		groups = groups }
 end
 
 function HP.fx()
-	local RC = CAT.FX_RECIPES
 	local FXL = CAT.FX_LIST
 	local groups = {}
-	local rl = {}
-	for _, r in ipairs(RC) do rl[#rl + 1] = { label = r[1], desc = r[5] or "" } end
-	groups[1] = { "効果のレシピ " .. #RC .. "種 (押すだけで、効果が一式で変わる)", {
-		{ "効果のレシピ", "出ている効果をぜんぶ消してから、そのレシピの効果・量・大きさ・速さ・色を一式で入れます。押したレシピは光り、もう一度押すと、効果がぜんぶ消えます。" },
-		{ "", lines(rl) },
-	}, #RC, sample(rl, 6) }
 	local fxItems = {}
 	for i, f in ipairs(FXL) do fxItems[i] = { f[3], f[4] } end
 	groups[#groups + 1] = { "効果 " .. #FXL .. "種 (いくつでも同時に出せます)", fxItems }
@@ -22230,10 +18899,10 @@ function HP.fx()
 		{ "鮮やかさ", "虹の色のこさです。" },
 		{ "虹の波", "板の場所によって、虹の色をずらします。" },
 	} }
-	return { id = "fx", icon = "🌈", name = "効果", sum = "効果" .. #FXL .. "種・レシピ" .. #RC .. "種・色と大きさ",
+	return { id = "fx", icon = "🌈", name = "効果", sum = "効果" .. #FXL .. "種・色と大きさ",
 		intro = {
 			"炎・雪・桜・雨・電気などの「粒の効果」を、板に出すページです。ボタンを押すと出て、もう一度押すと消えます。いくつでも同時に出せます。",
-			"「効果のレシピ」は、効果・量・大きさ・速さ・色を一式で入れます。「全部の効果の調整」で、量・大きさ・速さ・色をまとめて変えられます。",
+			"「全部の効果の調整」で、量・大きさ・速さ・色をまとめて変えられます。",
 		},
 		groups = groups }
 end
