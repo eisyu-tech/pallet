@@ -1,4 +1,4 @@
--- PalletStudio v3.2 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
+-- PalletStudio v3.3 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
 --       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない。
 -- サーバー側のコードは使わない (この LocalScript 1個だけで動く)。変えた見た目は、この画面だけに反映する (ほかの人には見えない)。
@@ -5636,11 +5636,11 @@ local Grass = (function()
 	}
 	M.SEASONS = {
 		{ id = "spring", name = "春", icon = "🌸", c1 = C(255, 205, 222), c2 = C(238, 140, 176), g = C(255, 183, 205), l = C(238, 140, 176), s = C(255, 226, 236), vary = 0.04, pt = "petal", garden = "tree",
-			desc = "草がさくら色に。濃い草は、すこし濃いピンクに。砂はうすいピンクに。桜の花びらが降って、桜の木が5〜15本、生えます。" },
-		{ id = "summer", name = "夏", icon = "🌻", c1 = C(150, 225, 100), c2 = C(40, 140, 50), g = C(105, 205, 70), l = C(48, 150, 52), s = C(234, 208, 128), vary = 0.06, garden = "flower",
-			desc = "草が、あざやかな夏の緑に。濃い草は、もっと濃い緑に。砂は、黄色よりの砂の色に。砂の上に、ヒマワリが咲きます。(粒は降りません)" },
+			desc = "草がさくら色に。濃い草は、すこし濃いピンクに。砂はうすいピンクに。桜の花びらが降って、桜の木が15〜30本、生えます。" },
+		{ id = "summer", name = "夏", icon = "🌻", c1 = C(246, 226, 150), c2 = C(214, 172, 84), g = C(226, 198, 104), l = C(204, 166, 82), s = C(240, 214, 138), vary = 0.05, mat = "Sand", garden = "flower",
+			desc = "地面ぜんたいが、黄色い砂 (Sand) になります。草も、濃い草も、砂も、みんな黄色よりの砂の色です (緑ではありません)。砂の上に、ヒマワリが咲きます。(粒は降りません)" },
 		{ id = "autumn", name = "秋", icon = "🍁", c1 = C(246, 188, 90), c2 = C(190, 90, 35), g = C(232, 150, 52), l = C(196, 98, 38), s = C(246, 210, 152), vary = 0.07, pt = "leaf", garden = "tree",
-			desc = "草が秋色に。濃い草は、赤茶に。砂はうすい秋色に。落ち葉が降って、紅葉の木が5〜15本、生えます。" },
+			desc = "草が秋色に。濃い草は、赤茶に。砂はうすい秋色に。落ち葉が降って、紅葉の木が15〜30本、生えます。" },
 		{ id = "winter", name = "冬", icon = "❄️", c1 = C(255, 255, 255), c2 = C(196, 216, 240), g = C(244, 249, 255), l = C(226, 238, 250), s = C(255, 255, 255), vary = 0.02, mat = "Snow", pt = "snow",
 			desc = "地面がまっ白な雪に。濃い草は、すこし青みのある白に。砂は、まっ白に。雪が降ります。(木や花は生えません)" },
 	}
@@ -5660,7 +5660,8 @@ local Grass = (function()
 
 	local function newCfg()
 		return { colorOn = false, h = 0.33, s = 0.55, v = 0.62, keep = 0, var = 0, rainbow = false, rspeed = 0.3,
-			shader = nil, power = 1, puddleAmt = 1, spark = true, season = nil, wide = false, garden = true }
+			shader = nil, power = 1, puddleAmt = 1, spark = true, season = nil, wide = false, garden = true,
+			seaSize = 1, seaAmount = 1, seaSpeed = 1, sway = true }
 	end
 	local cfg = newCfg()
 	M.cfg = cfg
@@ -6102,8 +6103,15 @@ local Grass = (function()
 				pcall(garden.stop)
 			end
 		end
+		if garden and garden.swaying() then   -- 風で、葉がゆれる
+			local okW, errW = pcall(garden.sway, now)
+			if not okW then
+				oops("葉のゆれ", errW)
+				pcall(garden.stop)
+			end
+		end
 		flushStatus(now)
-		local busy = garden and garden.busy() or false
+		local busy = garden and (garden.busy() or garden.swaying()) or false
 		if fx then
 			local okB, bb = pcall(fx.busy)
 			busy = busy or (okB and bb or false)
@@ -6165,6 +6173,15 @@ local Grass = (function()
 		end
 	end
 	function M.setWide(on) cfg.wide = on and true or false changed() end
+	local function fxChanged()
+		cfg.seaAt = os.clock()
+		wake()
+		if fx then fx.dirty() end
+	end
+	function M.setSeaSize(x) cfg.seaSize = clamp(x, 0.3, 3) fxChanged() end
+	function M.setSeaAmount(x) cfg.seaAmount = clamp(x, 0.1, 3) fxChanged() end
+	function M.setSeaSpeed(x) cfg.seaSpeed = clamp(x, 0.4, 2.5) fxChanged() end
+	function M.setSway(on) cfg.sway = on and true or false fxChanged() end
 	function M.resetColor()
 		cfg.colorOn, cfg.rainbow, cfg.keep, cfg.var = false, false, 0, 0
 		changed()
@@ -6834,11 +6851,17 @@ local Grass = (function()
 
 		local SEA_W = MOBILE and 100 or 150     -- いちばん小さい輪の、よこのはば (studs)
 		local SEA_H = MOBILE and 60 or 90       -- その高さ (studs)
-		local SEA_K = { 1, 3.6, 13.3 }          -- 輪の大きさの倍率 (3つめは、はば 2000 studs)
-		local SEA_N = MOBILE and 2 or 3         -- 「マップ全体」の時に使う輪の数
-		local SEA_NAMES = { "SeasonNear", "SeasonFar", "SeasonFar2" }
+		local SEA_K = { 1, 3.6, 7.5, 13.3 }     -- 輪の大きさの倍率 (4つめは、はば 2000 studs)
+		local SEA_HMAX = 560                    -- 板の高さの上限 (studs。カメラから 1000 studs より近く)
+		local SEA_N = MOBILE and 3 or 4         -- 「マップ全体」の時に使う輪の数
+		local SEA_NAMES = { "SeasonNear", "SeasonFar", "SeasonFar2", "SeasonFar3" }
 		local SEA_NB = 5                        -- 「はじめから空にある粒」の帯の数
+		local SEA_RMAX = MOBILE and 260 or 800  -- 1つの輪が 1秒に出す粒の上限
 		local warm = {}                         -- 季節をえらんだ直後の、空から地面までを満たす 一時の板 { part, dieAt }
+		local function seaHH(i) return min(SEA_H * SEA_K[i], SEA_HMAX) end
+		local function seaV(pt, i) return pt.v * SEA_K[i] * cfg.seaSpeed end             -- 粒の落ちる速さ (studs/秒)
+		local function seaLife(pt, i) return seaHH(i) / seaV(pt, i) end                  -- 板から地面まで落ちる時間 (秒)
+		local function seaCnt(pt) return pt.n * (MOBILE and 0.45 or 1) * cfg.seaAmount end -- 1つの輪が、空に持つ粒の数
 		local function seaEmitter(fld, name)
 			local p = Instance.new("Part")
 			p.Name = name
@@ -6848,7 +6871,7 @@ local Grass = (function()
 			local em = Instance.new("ParticleEmitter")
 			em.Name = "E"
 			em.Texture = PUDDLE_TEX
-			em.Rate = 0
+			em.Rate = 0   -- (自動では出さない。F.tick が Emit する)
 			em.Rotation = NumberRange.new(0, 360)
 			pcall(function() em.Shape = Enum.ParticleEmitterShape.Box end)
 			pcall(function() em.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume end)
@@ -6857,30 +6880,32 @@ local Grass = (function()
 			pcall(function() em.LightInfluence = 0 end)
 			em.Parent = p
 			p.Parent = fld
-			return { part = p, em = em }
+			return { part = p, em = em, acc = 0, rate = 0 }
 		end
-		local function seaStyle(em, pt, k)   -- 粒の見た目 (k = 輪の大きさの倍率。遠い輪の粒は、大きく・速く)
+		local function seaStyle(em, pt, i)   -- 粒の見た目 (i = 輪の番号。遠い輪の粒は、大きく・速く)
+			local k, z = SEA_K[i], cfg.seaSize
 			local cols, n = pt.col, #pt.col
 			if n == 1 then
 				em.Color = ColorSequence.new(cols[1])
 			else
 				local kps = {}
-				for i, c in ipairs(cols) do kps[i] = ColorSequenceKeypoint.new((i - 1) / (n - 1), c) end
+				for j, c in ipairs(cols) do kps[j] = ColorSequenceKeypoint.new((j - 1) / (n - 1), c) end
 				em.Color = ColorSequence.new(kps)
 			end
-			local s1, s2 = pt.size[1] * k, pt.size[2] * k
+			local s1, s2 = pt.size[1] * k * z, pt.size[2] * k * z
 			em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, s1), NumberSequenceKeypoint.new(0.5, s2), NumberSequenceKeypoint.new(1, s1) })
-			em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.06, 0.2), NumberSequenceKeypoint.new(0.9, 0.3), NumberSequenceKeypoint.new(1, 1) })
-			local life = SEA_H / pt.v
+			local t0 = (i >= 3) and 0.08 or 0.2   -- (遠い粒は、Roblox がうすく見せるので、すこし濃くする)
+			em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.06, t0), NumberSequenceKeypoint.new(0.9, t0 + 0.1), NumberSequenceKeypoint.new(1, 1) })
+			local life, v = seaLife(pt, i), seaV(pt, i)
 			em.Lifetime = NumberRange.new(life * 0.92, life * 1.08)
-			em.Speed = NumberRange.new(pt.v * k * 0.88, pt.v * k * 1.12)
+			em.Speed = NumberRange.new(v * 0.88, v * 1.12)
 			em.SpreadAngle = Vector2.new(14, 14)
-			em.Acceleration = pt.wind * k
+			em.Acceleration = pt.wind * k * cfg.seaSpeed * cfg.seaSpeed
 			em.RotSpeed = NumberRange.new(-pt.spin, pt.spin)
 			em.LightEmission = pt.light
 			if pt.sq then pcall(function() em.Squash = NumberSequence.new(pt.sq) end) end
 		end
-		local function seaWarm(i, pt, now)
+		local function seaWarm(i, pt, now, frac)
 			local fld = ensureFolder()
 			if not fld or not center then return end
 			local wf = fld:FindFirstChild("Warm")
@@ -6890,25 +6915,43 @@ local Grass = (function()
 				wf.Parent = fld
 			end
 			local k = SEA_K[i]
-			local w, H = SEA_W * k, SEA_H * k
-			local per = floor(pt.n * (MOBILE and 0.45 or 1) / SEA_NB + 0.5)
+			local w, H = SEA_W * k, seaHH(i)
+			local per = floor(seaCnt(pt) * (frac or 1) / SEA_NB + 0.5)
 			local gy = ground or (center.Y - 3)
+			local v = seaV(pt, i)
+			local rg = sea and sea.rings[i]
+			if rg then rg.wx, rg.wz, rg.wt = center.X, center.Z, now end   -- (いつ・どこで、足したか)
 			for b = 1, SEA_NB do
 				local h = H * (b - 0.5) / SEA_NB
-				local life = h / (pt.v * k)
+				local life = h / v
 				local r = seaEmitter(wf, "W" .. i .. "_" .. b)
-				seaStyle(r.em, pt, k)
+				seaStyle(r.em, pt, i)
 				r.em.Lifetime = NumberRange.new(life * 0.92, life * 1.08)
 				r.part.Size = Vector3.new(w, H / SEA_NB, w)
 				r.part.CFrame = CFrame.new(center.X, gy + h, center.Z)
-				r.em.Rate = 0
 				pcall(function() r.em:Emit(per) end)
 				warm[#warm + 1] = { part = r.part, dieAt = now + life * 1.08 + 1 }
 			end
 		end
 		local function seaOff()
 			if sea then
-				for _, r in ipairs(sea.rings) do r.em.Rate = 0 end
+				for _, r in ipairs(sea.rings) do r.rate = 0 r.em.Rate = 0 end
+			end
+		end
+		local function seaPump(dt)
+			if not sea then return end
+			dt = min(dt or 0.016, 0.1)
+			for _, r in ipairs(sea.rings) do
+				if r.rate > 0 then
+					r.acc = r.acc + r.rate * dt
+					local m = floor(r.acc)
+					if m >= 1 then
+						r.acc = r.acc - m
+						pcall(function() r.em:Emit(min(m, 150)) end)
+					end
+				else
+					r.acc = 0
+				end
 			end
 		end
 		local function updateSeason(now)
@@ -6928,30 +6971,41 @@ local Grass = (function()
 					sea.rings[i] = seaEmitter(fld, SEA_NAMES[i])
 				end
 			end
-			for i = 1, #sea.rings do   -- 粒の種類が変わった時・新しい輪だけ、見た目を作りなおす (はじめの粒も 出しなおす)
+			local settled = now - (cfg.seaAt or 0) > 0.8   -- スライダーを動かしている間は、足す粒を出さない
+			for i = 1, #sea.rings do   -- 粒の種類・大きさ・速さが変わった時・新しい輪だけ、見た目を作りなおす
 				local r = sea.rings[i]
-				if r.styled ~= se.pt then
-					r.styled = se.pt
-					r.on = false
-					seaStyle(r.em, pt, SEA_K[i])
+				if r.styled ~= se.pt or r.zs ~= cfg.seaSize or r.sp ~= cfg.seaSpeed then
+					local fresh = r.styled ~= se.pt
+					r.styled, r.zs, r.sp = se.pt, cfg.seaSize, cfg.seaSpeed
+					if fresh then r.on = false end
+					seaStyle(r.em, pt, i)
 				end
 			end
-			local life = SEA_H / pt.v
-			local cnt = pt.n * (MOBILE and 0.45 or 1)        -- 1つの輪が、空に持つ粒の数
 			local gy = ground or (center.Y - 3)
+			local cnt = seaCnt(pt)
 			for i = 1, #sea.rings do
 				local r = sea.rings[i]
 				if i <= n then
 					local w = SEA_W * SEA_K[i]
 					r.part.Size = Vector3.new(w, 1, w)
-					r.part.CFrame = CFrame.new(center.X, gy + SEA_H * SEA_K[i], center.Z)
-					r.em.Rate = floor(cnt / life + 0.5)
+					r.part.CFrame = CFrame.new(center.X, gy + seaHH(i), center.Z)
+					r.rate = min(floor(cnt / seaLife(pt, i) + 0.5), SEA_RMAX)
 					if not r.on then
 						r.on = true
+						r.warmAmt = cfg.seaAmount
 						seaWarm(i, pt, now)
+					elseif settled and cfg.seaAmount > (r.warmAmt or 1) * 1.15 then   -- 多さをふやした: ふえた分だけ、空にも すぐ足す
+						seaWarm(i, pt, now, 1 - (r.warmAmt or 1) / cfg.seaAmount)
+						r.warmAmt = cfg.seaAmount
+					elseif settled and cfg.seaAmount < (r.warmAmt or 1) then
+						r.warmAmt = cfg.seaAmount
+					elseif now - (r.wt or 0) > 2 then
+						local mx, mz = center.X - (r.wx or center.X), center.Z - (r.wz or center.Z)
+						local md = sqrt(mx * mx + mz * mz)
+						if md > 0.3 * w then seaWarm(i, pt, now, clamp(md / w, 0.3, 1)) end
 					end
 				else
-					r.em.Rate = 0
+					r.rate = 0
 					r.on = false
 				end
 			end
@@ -6960,7 +7014,7 @@ local Grass = (function()
 		function M.seasonRate()
 			local t = 0
 			if sea then
-				for _, r in ipairs(sea.rings) do t = t + r.em.Rate end
+				for _, r in ipairs(sea.rings) do t = t + (r.rate or 0) end
 			end
 			return t
 		end
@@ -6985,6 +7039,7 @@ local Grass = (function()
 				end
 				warm = keep
 			end
+			if needE and sea then seaPump(dt) end   -- 季節の粒: 毎フレーム、すこしずつ出す
 			if now >= nextAt then
 				nextAt = now + 0.3
 				center = focusPos()
@@ -7014,7 +7069,7 @@ local Grass = (function()
 		local ZERO = Vector3.new(0, 0, 0)
 		local TAU = math.pi * 2
 		local folder, job, wakeAt, t0, nParts, cur = nil, nil, 0, 0, 0, nil
-		local info = { season = nil, kind = nil, want = 0, made = 0, parts = 0, done = false }
+		local info = { season = nil, kind = nil, want = 0, made = 0, parts = 0, done = false, solid = 0, leaves = 0 }
 		local spots = {}
 		local PER_FRAME = MOBILE and 16 or 40            -- 1フレームに作る部品の数の上限
 		local TIME_FRAME = MOBILE and 0.0015 or 0.003    -- 1フレームに、作ることに使う時間の上限 (秒)
@@ -7034,10 +7089,11 @@ local Grass = (function()
 			wakeAt = os.clock() + sec
 			coroutine.yield()
 		end
-		local function mk(cls, name, size, cf, col, material, shape, shadow)
+		local function mk(cls, name, size, cf, col, material, shape, shadow, solid)
 			local p = Instance.new(cls)
 			p.Name = name
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, false, false, false, shadow == true, true
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = true, solid == true, solid == true, false, shadow == true, true
+			if solid == true then info.solid = info.solid + 1 end
 			if shape then pcall(function() p.Shape = shape end) end
 			p.Size = V3(max(size.X, 0.05), max(size.Y, 0.05), max(size.Z, 0.05))
 			p.Color = col
@@ -7065,30 +7121,31 @@ local Grass = (function()
 		end
 
 		local TREES = {
-			spring = { name = "Sakura", bark = C(84, 58, 48), bark2 = C(64, 44, 38), kmin = 0.85, kmax = 1.3, tall = 1.0, el = { 26, 42 }, limb = { 5.4, 6.8 }, lobe = 1.0, tb = 0.12, th = 0.5, tn = 0.36,
+			spring = { name = "Sakura", bark = C(84, 58, 48), bark2 = C(62, 42, 36), kmin = 0.85, kmax = 1.3, tall = 1.0, el = { 20, 40 }, limb = { 5.6, 7.2 }, lobe = 1.0, tb = 0.12, th = 0.5, tn = 0.36,
 				leaf = { C(238, 138, 178), C(248, 172, 202), C(255, 204, 221), C(255, 230, 239), C(255, 246, 249) },
-				carpet = { C(255, 205, 224), C(255, 228, 238), C(246, 168, 198) } },
-			autumn = { name = "Momiji", bark = C(70, 48, 38), bark2 = C(52, 36, 30), kmin = 0.85, kmax = 1.25, tall = 1.2, el = { 42, 60 }, limb = { 4.2, 5.4 }, lobe = 0.92, tb = 0.12, th = 0.25, tn = 1.0,
+				carpet = { C(255, 205, 224), C(255, 228, 238), C(246, 168, 198) }, fall = { C(255, 190, 212), C(255, 226, 236), C(250, 160, 190) } },
+			autumn = { name = "Momiji", bark = C(70, 48, 38), bark2 = C(50, 34, 28), kmin = 0.85, kmax = 1.25, tall = 1.2, el = { 36, 58 }, limb = { 4.4, 5.8 }, lobe = 0.92, tb = 0.12, th = 0.25, tn = 1.0,
 				leaf = { C(140, 28, 30), C(200, 42, 30), C(232, 96, 30), C(244, 150, 40), C(250, 196, 60) },
-				carpet = { C(222, 98, 34), C(240, 150, 50), C(190, 52, 34) } },
+				carpet = { C(222, 98, 34), C(240, 150, 50), C(190, 52, 34) }, fall = { C(255, 150, 40), C(222, 72, 30), C(250, 200, 60) } },
 		}
 		local function frustum(cf, h, a, b, col)
-			mk("Part", "Trunk", V3(2 * b, h, 2 * b), cf * CF(0, h / 2, 0), col, "Wood", nil, true)
+			mk("Part", "Trunk", V3(2 * b, h, 2 * b), cf * CF(0, h / 2, 0), col, "Wood", nil, true, true)
 			local leg, ext = a - b, a + b
 			for i = 0, 3 do
 				local ang = i * math.pi / 2
 				local dx, dz = sin(ang), -cos(ang)
 				local r = b + leg / 2
-				mk("WedgePart", "TrunkW", V3(ext, h, leg), cf * CF(dx * r, h / 2, dz * r) * LOOK(ZERO, V3(dx, 0, dz)), col, "Wood")
+				mk("WedgePart", "TrunkW", V3(ext, h, leg), cf * CF(dx * r, h / 2, dz * r) * LOOK(ZERO, V3(dx, 0, dz)), col, "Wood", nil, false, true)
 			end
 		end
 		local function roots4(cf, a, k, col)
-			for i = 0, 3 do
-				local ang = i * math.pi / 2 + math.pi / 4 + (rnd() - 0.5) * 0.5
+			local nr = MOBILE and 4 or 5
+			for i = 0, nr - 1 do
+				local ang = i * TAU / nr + math.pi / 5 + (rnd() - 0.5) * 0.5
 				local dx, dz = sin(ang), -cos(ang)
-				local len = (1.5 + rnd() * 0.8) * k
+				local len = (1.6 + rnd() * 0.9) * k
 				local r = a + len * 0.25
-				mk("WedgePart", "Root", V3(0.85 * k, 1.1 * k, len), cf * CF(dx * r, 0.5 * k, dz * r) * LOOK(ZERO, V3(dx, 0, dz)), col, "Wood")
+				mk("WedgePart", "Root", V3(0.85 * k, 1.1 * k, len), cf * CF(dx * r, 0.5 * k, dz * r) * LOOK(ZERO, V3(dx, 0, dz)), col, "Wood", nil, false, true)
 			end
 		end
 		local function branch(p0, p1, th, wd, col)
@@ -7101,9 +7158,18 @@ local Grass = (function()
 			mk("WedgePart", "Branch", V3(wd, h2, len), cf * CF(0, h2 / 2, 0), col, "Wood")
 			mk("WedgePart", "Branch", V3(wd, h2, len), cf * ANG(0, 0, math.pi) * CF(0, h2 / 2, 0), col, "Wood")
 		end
+		local curLeaves, curBase, curK = nil, 0, 1
 		local function ball(pos, dia, col)
-			return mk("Part", "Leaf", V3(dia, dia, dia), CF(pos), col, "SmoothPlastic", BALL)
+			local p = mk("Part", "Leaf", V3(dia, dia, dia), CF(pos), col, "SmoothPlastic", BALL)
+			if curLeaves then
+				local hgt = clamp((pos.Y - curBase) / (15 * curK), 0, 1)
+				curLeaves[#curLeaves + 1] = { p = p, x = pos.X, y = pos.Y, z = pos.Z, ph = rnd() * TAU, a = (0.12 + 0.62 * hgt) * curK }
+			end
+			return p
 		end
+		local trees = {}   -- 生やした木 { x, z, ph, leaves = { {p, x, y, z, ph, a} ... }, last }
+		local swN, swDirty = 0, false   -- (風でゆらした数 / 1回でもゆらしたか)
+		local windAng = 0.35
 		local function buildTree(key, gp)
 			local T = TREES[key]
 			local k = T.kmin + rnd() * (T.kmax - T.kmin)
@@ -7111,70 +7177,115 @@ local Grass = (function()
 			fol.Name = T.name
 			fol.Parent = folder
 			cur = fol
+			local leaves = {}
+			curLeaves, curBase, curK = leaves, gp.Y, k
 			local base = CF(gp) * ANG(0, rnd() * TAU, 0)
 			local function dirOf(az, el)   -- 木の向き (base の中) の、(方位, 高さの角度) → 世界の向き
 				return base:VectorToWorldSpace(V3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)))
 			end
-			local hs = { 3.3 * k, 3.0 * k, 2.6 * k }
-			local aw = { 1.25 * k, 0.95 * k, 0.72 * k, 0.52 * k }
+			local hs = { 3.2 * k, 2.9 * k, 2.4 * k }
+			local aw = { 1.3 * k, 1.0 * k, 0.76 * k, 0.55 * k }
 			roots4(base, aw[1], k, T.bark2)
 			local c = base
 			for i = 1, 3 do
 				frustum(c, hs[i] + 0.2 * k, aw[i], aw[i + 1], (i == 1) and T.bark2 or T.bark)
-				c = c * CF(0, hs[i], 0) * ANG((rnd() - 0.5) * 0.22, 0, (rnd() - 0.5) * 0.22)
+				c = c * CF(0, hs[i], 0) * ANG((rnd() - 0.5) * 0.24, (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.24)
 			end
 			local top = c.Position
+			local nLimb, nSec = MOBILE and 3 or 5, MOBILE and 1 or 2
 			local lobes = {}
 			local az0 = rnd() * TAU
-			for i = 1, 3 do
-				local az = az0 + (i - 1) / 3 * TAU + (rnd() - 0.5) * 0.5
+			for i = 1, nLimb do
+				local az = az0 + (i - 1) / nLimb * TAU + (rnd() - 0.5) * 0.6
 				local el = math.rad(T.el[1] + rnd() * (T.el[2] - T.el[1]))
 				local len = (T.limb[1] + rnd() * (T.limb[2] - T.limb[1])) * k
-				local p0 = top + V3(0, -rnd() * 1.1 * k, 0)
+				local p0 = top + V3(0, -rnd() * 1.8 * k, 0)
 				local p1 = p0 + dirOf(az, el) * len
 				branch(p0, p1, 1.3 * k, 1.05 * k, T.bark)
 				lobes[#lobes + 1] = p1
-				for j = 1, 2 do
-					local az2 = az + ((j == 1) and -1 or 1) * (0.5 + rnd() * 0.5)
-					local el2 = el + math.rad(-6 + rnd() * 24)
-					local q0 = p0 + (p1 - p0) * (0.55 + rnd() * 0.15)
-					local q1 = q0 + dirOf(az2, el2) * (len * (0.5 + rnd() * 0.25))
+				for j = 1, nSec do
+					local sg = (j == 1) and -1 or 1
+					local az2 = az + sg * (0.45 + rnd() * 0.55)
+					local el2 = el + math.rad(-8 + rnd() * 26)
+					local q0 = p0 + (p1 - p0) * (0.5 + rnd() * 0.2)
+					local q1 = q0 + dirOf(az2, el2) * (len * (0.5 + rnd() * 0.3))
 					branch(q0, q1, 0.72 * k, 0.62 * k, T.bark)
 					lobes[#lobes + 1] = q1
+					if not MOBILE then
+						local r0 = q0 + (q1 - q0) * (0.55 + rnd() * 0.25)
+						local r1 = r0 + dirOf(az2 + sg * (0.3 + rnd() * 0.4), el2 + math.rad(rnd() * 20)) * (len * 0.42)
+						branch(r0, r1, 0.42 * k, 0.4 * k, T.bark)
+						lobes[#lobes + 1] = r1
+					end
 				end
 			end
 			local lead = top + V3(0.06 * k, 3.0 * k * T.tall, 0.04 * k)
 			branch(top - V3(0, 0.3 * k, 0), lead, 0.8 * k, 0.7 * k, T.bark)
 			lobes[#lobes + 1] = lead + V3(0, 0.8 * k, 0)
-			local nSmall = MOBILE and 2 or 4
+			local nSmall = MOBILE and 2 or 3
 			local function leafT(y) return clamp(T.tb + T.th * clamp((y - top.Y) / (7.5 * k), 0, 1) + (rnd() - 0.5) * T.tn, 0, 1) end
+			local crown = nil
 			for i = 1, #lobes do
 				local P = lobes[i]
-				local big = (4.8 + rnd() * 2.4) * k * T.lobe
-				ball(P + V3(0, 0.3 * big, 0), big, ramp(T.leaf, leafT(P.Y + 0.3 * big)))
+				local big = (4.4 + rnd() * 2.4) * k * T.lobe
+				local bp = ball(P + V3(0, 0.3 * big, 0), big, ramp(T.leaf, leafT(P.Y + 0.3 * big)))
+				if not crown or P.Y > crown.pos.Y then crown = { pos = P, part = bp } end
 				for m = 1, nSmall do
 					local dx, dy, dz = unitDir()
 					local off = big * (0.48 + rnd() * 0.2)
 					local q = P + V3(dx * off, 0.3 * big + dy * off * 0.65, dz * off)
 					ball(q, big * (0.5 + rnd() * 0.28), ramp(T.leaf, leafT(q.Y)))
 				end
-				if not MOBILE then   -- ふちに、ちいさな ふわふわ
-					local dx, dy, dz = unitDir()
-					local off = big * (0.78 + rnd() * 0.18)
-					ball(P + V3(dx * off, 0.3 * big + dy * off * 0.5, dz * off), (1.6 + rnd() * 1.1) * k, ramp(T.leaf, clamp(leafT(P.Y + dy * off) + 0.1, 0, 1)))
-				end
 			end
 			for i = 1, (MOBILE and 2 or 4) do
 				local dx, _, dz = unitDir()
 				ball(top + V3(dx * 2.2 * k, (3.6 + rnd() * 2.6) * k, dz * 2.2 * k), (4.4 + rnd() * 1.4) * k * T.lobe, ramp(T.leaf, 0.04 + rnd() * 0.16))
 			end
-			for i = 1, (MOBILE and 2 or 5) do
+			curLeaves = nil
+			for i = 1, (MOBILE and 3 or 8) do
 				local ang = rnd() * TAU
-				local rr = (1.5 + rnd() * 5.2) * k
-				local dia = (3.2 + rnd() * 3.8) * k
+				local rr = (1.5 + rnd() * 6.5) * k
+				local dia = (2.6 + rnd() * 3.8) * k
 				local pc = mk("Part", "Fallen", V3(0.1, dia, dia), CF(gp + V3(sin(ang) * rr, 0.07 + i * 0.012, -cos(ang) * rr)) * ANG(0, 0, math.pi / 2), T.carpet[(i % #T.carpet) + 1], "SmoothPlastic", CYL)
 				pc.Transparency = 0.15
 			end
+			local sh1 = mk("Part", "Shade", V3(0.06, 15 * k, 15 * k), CF(gp + V3(0, 0.05, 0)) * ANG(0, 0, math.pi / 2), C(30, 26, 20), "SmoothPlastic", CYL)
+			sh1.Transparency = 0.86
+			if not MOBILE then
+				local sh2 = mk("Part", "Shade", V3(0.06, 7 * k, 7 * k), CF(gp + V3(0, 0.06, 0)) * ANG(0, 0, math.pi / 2), C(24, 20, 16), "SmoothPlastic", CYL)
+				sh2.Transparency = 0.8
+			end
+			if crown then
+				local hold = mk("Part", "Fall", V3(9 * k, 3 * k, 9 * k), CF(top + V3(0, 5.2 * k, 0)), C(255, 255, 255))
+				hold.Transparency = 1
+				local em = Instance.new("ParticleEmitter")
+				em.Name = "Fall"
+				em.Texture = PUDDLE_TEX
+				local cols, n = T.fall, #T.fall
+				local kps = {}
+				for j, cc in ipairs(cols) do kps[j] = ColorSequenceKeypoint.new((j - 1) / (n - 1), cc) end
+				em.Color = ColorSequence.new(kps)
+				em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 * k), NumberSequenceKeypoint.new(0.5, 0.95 * k), NumberSequenceKeypoint.new(1, 0.4 * k) })
+				em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.15), NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1) })
+				em.Lifetime = NumberRange.new(6, 10)
+				em.Speed = NumberRange.new(0.3, 1.2)
+				em.SpreadAngle = Vector2.new(70, 70)
+				em.Rotation = NumberRange.new(0, 360)
+				em.RotSpeed = NumberRange.new(-140, 140)
+				em.Acceleration = V3(cos(windAng) * 1.4, -2.2, sin(windAng) * 1.4)
+				em.LightEmission = 0.1
+				pcall(function() em.Drag = 1.2 end)
+				pcall(function() em.Squash = NumberSequence.new(0.4) end)
+				pcall(function() em.LightInfluence = 0.6 end)
+				pcall(function() em.LockedToPart = false end)
+				pcall(function() em.Shape = Enum.ParticleEmitterShape.Box end)
+				pcall(function() em.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume end)
+				pcall(function() em.EmissionDirection = Enum.NormalId.Bottom end)
+				em.Rate = MOBILE and 1.5 or 4
+				em.Parent = hold
+			end
+			trees[#trees + 1] = { x = gp.X, z = gp.Z, ph = rnd() * TAU, leaves = leaves, last = 0 }
+			info.leaves = info.leaves + #leaves
 			cur = nil
 		end
 
@@ -7337,13 +7448,25 @@ local Grass = (function()
 			end
 			return arr, tot, focus, R
 		end
+		local function nearPlayer(x, z, r)   -- 人の すぐそば (幹がうまってしまう所) か
+			for _, pl in ipairs(Players:GetPlayers()) do
+				local ch = pl.Character
+				local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+				if hr then
+					local ok, ps = pcall(function() return hr.Position end)
+					if ok and ps and (ps.X - x) ^ 2 + (ps.Z - z) ^ 2 < r * r then return true end
+				end
+			end
+			return false
+		end
 		local function treeJob(key, n)
-			local gap = MOBILE and 15 or 20
+			local gap = MOBILE and 13 or 17
 			return coroutine.create(function()
 				local arr, tot, focus, R = waitForGround(GRASS_K)
 				for _ = 1, n do
 					local gp = tot > 0 and pick(arr, tot, GRASS_K, gap, focus, R, 4, 3) or nil
 					if gp and not clearAt(gp + V3(0, 15, 0), 6.5) then gp = nil end   -- 葉のあたりにも、ぶつかる物がない
+					if gp and nearPlayer(gp.X, gp.Z, 9) then gp = nil end            -- 人の足もとには、生やさない (幹にうまらないように)
 					if gp then
 						spots[#spots + 1] = { gp.X, gp.Z }
 						buildTree(key, gp)
@@ -7357,7 +7480,7 @@ local Grass = (function()
 			return coroutine.create(function()
 				local arr, tot, focus, R = waitForGround(SAND_K)
 				local n = 0
-				if tot > 0 then n = clamp(floor(tot / 140 + 0.5), 6, MOBILE and 24 or 56) end
+				if tot > 0 then n = clamp(floor(tot / 110 + 0.5), 8, MOBILE and 30 or 72) end
 				info.want = n
 				local sx, sy, sz = sunDir()
 				for _ = 1, n do
@@ -7370,6 +7493,77 @@ local Grass = (function()
 					pause(0.04)
 				end
 			end)
+		end
+
+		local SW_R = MOBILE and 150 or 240
+		local SW_BUDGET = MOBILE and 240 or 700
+		local swPs, swCfs = {}, {}
+		swN, swDirty = 0, false
+		local function swFlush(n)
+			for j = n + 1, swN do swPs[j] = nil swCfs[j] = nil end
+			swN = n
+			if n <= 0 then return end
+			local ok = pcall(function() workspace:BulkMoveTo(swPs, swCfs, Enum.BulkMoveMode.FireCFrameChanged) end)
+			if not ok then
+				for j = 1, n do pcall(function() swPs[j].CFrame = swCfs[j] end) end
+			end
+		end
+		function Gd.swaying() return #trees > 0 and (cfg.sway or swDirty) end
+		function Gd.sway(now)
+			local nT = #trees
+			if nT == 0 then return 0 end
+			if not cfg.sway then
+				if swDirty then   -- ゆれをやめた: ゆれていた木の葉を、もとの場所へもどす (1フレームに もどす数には、上限がある)
+					local n, left = 0, false
+					for i = 1, nT do
+						local tr = trees[i]
+						if tr.dirty then
+							if n >= SW_BUDGET then left = true break end
+							local lv = tr.leaves
+							for j = 1, #lv do
+								local lf = lv[j]
+								n = n + 1
+								swPs[n], swCfs[n] = lf.p, CF(lf.x, lf.y, lf.z)
+							end
+							tr.dirty = false
+						end
+					end
+					swFlush(n)
+					if not left then swDirty = false end
+				end
+				return 0
+			end
+			local cam = workspace.CurrentCamera
+			if not cam then return 0 end
+			local cp = cam.CFrame.Position
+			local wa = windAng + sin(now * 0.07) * 0.5     -- 風のむきも、ゆっくり かわる
+			local wx, wz = cos(wa), sin(wa)
+			local n, spent = 0, 0
+			for i = 1, nT do
+				local tr = trees[i]
+				local dx, dz = tr.x - cp.X, tr.z - cp.Z
+				local d = sqrt(dx * dx + dz * dz)
+				if d < SW_R and spent < SW_BUDGET then
+					local iv = (d < SW_R * 0.35) and 0.033 or ((d < SW_R * 0.65) and 0.066 or 0.12)
+					if now - tr.last >= iv then
+						tr.last, tr.dirty = now, true
+						local g = sin(now * 0.7 + tr.ph) * 0.65 + sin(now * 1.9 + tr.ph * 2) * 0.35   -- 木ぜんたいの、ゆっくりした ゆれ
+						local lv = tr.leaves
+						spent = spent + #lv
+						for j = 1, #lv do
+							local lf = lv[j]
+							local fl = sin(now * 2.6 + lf.ph)                  -- 葉1つ1つの、こまかい ゆれ
+							local sw = (g * 0.75 + fl * 0.25) * lf.a
+							n = n + 1
+							swPs[n] = lf.p
+							swCfs[n] = CF(lf.x + wx * sw, lf.y + fl * lf.a * 0.12, lf.z + wz * sw)
+						end
+					end
+				end
+			end
+			if n > 0 then swDirty = true end
+			swFlush(n)
+			return n
 		end
 
 		local function ensureFolder()
@@ -7389,7 +7583,9 @@ local Grass = (function()
 			if folder then pcall(function() folder:Destroy() end) end
 			folder = nil
 			spots = {}
-			info = { season = nil, kind = nil, want = 0, made = 0, parts = 0, done = false }
+			for j = 1, swN do swPs[j] = nil swCfs[j] = nil end
+			trees, swN, swDirty = {}, 0, false
+			info = { season = nil, kind = nil, want = 0, made = 0, parts = 0, done = false, solid = 0, leaves = 0 }
 		end
 		function Gd.start(id)
 			Gd.stop()
@@ -7398,7 +7594,7 @@ local Grass = (function()
 			if not g or not cfg.garden or not ensureFolder() then return end
 			info.season = id
 			if g == "tree" then
-				info.want = rnd(5, 15)
+				info.want = MOBILE and rnd(10, 20) or rnd(15, 30)
 				info.kind = (id == "spring") and "sakura" or "momiji"
 				job = treeJob(id, info.want)
 			else
@@ -7456,6 +7652,8 @@ local HQ = (function()
 		{ id = "warm", name = "あたたかい", icon = "🌇", b = 0.01, c = 0.09, s = 0.16, tint = RGB(255, 232, 205), exp = 0.10, desc = "夕方のような、あたたかい色あい。" },
 		{ id = "cool", name = "すずしい", icon = "❄️", b = 0.00, c = 0.09, s = 0.12, tint = RGB(214, 234, 255), exp = 0.00, desc = "すずしげな、青みのある色あい。" },
 		{ id = "cinema", name = "シネマ", icon = "🎬", b = -0.01, c = 0.20, s = 0.06, tint = RGB(255, 243, 228), exp = 0.00, desc = "映画のように、しっとり、くっきり。" },
+		{ id = "reshade", name = "ReShade風", icon = "🎞️", b = 0.00, c = 0.17, s = 0.24, tint = RGB(255, 245, 233), exp = 0.14, bl = 1.5, ry = 1.4, desc = "ReShade を入れたような、こい色・くっきり・光がふんわりにじむ見た目。" },
+		{ id = "extravi", name = "Extravi風", icon = "🌅", b = -0.01, c = 0.24, s = 0.32, tint = RGB(255, 238, 220), exp = 0.20, bl = 1.9, ry = 1.8, desc = "Extravi のプリセットのような、シネマ調の こい色・強い光のにじみ・やわらかい光の筋。" },
 	}
 	M.ITEMS = {
 		{ id = "color", name = "色をくっきり・あざやかに", desc = "画面の色の濃さ・くっきりさを上げます。どの画質でも効いて、ほとんど重くなりません。" },
@@ -7465,21 +7663,24 @@ local HQ = (function()
 		{ id = "vignette", name = "ふちを少し暗く", desc = "画面のまわりをうすく暗くして、真ん中を目立たせます。どの画質でも出て、とても軽いです。" },
 		{ id = "shadow", name = "足もとのやわらかい影", desc = "キャラクターと板の足もとに、まるい影をつけます。本物の影が出ない低画質で、特に効きます。" },
 		{ id = "mats", name = "新しい素材の見た目 (2022)", desc = "ロブロックスの新しい素材の見た目にします。板の見た目も、すこし変わることがあります。" },
+		{ id = "dof", name = "遠くをふんわりぼかす (ピント)", desc = "近くにピントを合わせて、遠くをやわらかくぼかします。カメラで撮ったような奥行きが出ます。ロブロックス本体の画質が高い時だけ出ます。" },
+		{ id = "soft", name = "影のやわらかさ・かげの青み", desc = "影のふちをやわらかくして、かげの部分をすこし青くします。ReShade のような、しっとりした光になります。画質が高い時に、よく効きます。" },
 	}
 	M.PRESETS = {
 		{ id = "light", name = "かるい", level = 0.8, color = true, shine = true, bloom = false, rays = false, vignette = false, shadow = false },
 		{ id = "normal", name = "ふつう", level = 1, color = true, shine = true, bloom = true, rays = true, vignette = false, shadow = true },
 		{ id = "best", name = "ばっちり", level = 1.2, color = true, shine = true, bloom = true, rays = true, vignette = true, shadow = true },
+		{ id = "ultra", name = "めちゃくちゃ高画質", level = 1.4, look = "extravi", color = true, shine = true, bloom = true, rays = true, vignette = true, shadow = true, dof = true, soft = true },
 	}
 	local LOOK = {}
 	for _, l in ipairs(M.LOOKS) do LOOK[l.id] = l end
 	local ITEM = {}
 	for _, it in ipairs(M.ITEMS) do ITEM[it.id] = it end
 	M.ITEM = ITEM
-	local HEAVY = { "bloom", "rays", "vignette", "shadow" }   -- FPS を見て、落ちすぎたら自動でOFFにする項目 (この順に1つずつ足して測る)
+	local HEAVY = { "bloom", "rays", "vignette", "shadow", "dof", "soft" }   -- FPS を見て、落ちすぎたら自動でOFFにする項目 (この順に1つずつ足して測る)
 
 	local function newCfg()
-		return { on = false, level = 1, look = "natural", color = true, shine = true, bloom = true, rays = true, vignette = false, shadow = true, mats = false, auto = true }
+		return { on = false, level = 1, look = "natural", color = true, shine = true, bloom = true, rays = true, vignette = false, shadow = true, mats = false, dof = false, soft = false, auto = true }
 	end
 	local cfg = newCfg()
 	M.cfg = cfg
@@ -7578,10 +7779,11 @@ local HQ = (function()
 		if active("bloom") then
 			local o = ensureFx("bloom", "BloomEffect", "PalletHQ_Bloom")
 			if o then
+				local bk = (LOOK[cfg.look] or M.LOOKS[1]).bl or 1
 				setp(o, "Enabled", true)
-				setp(o, "Intensity", clamp(0.30 * cfg.level, 0, 0.8))
-				setp(o, "Size", MOBILE and 18 or 24)
-				setp(o, "Threshold", 1.0)
+				setp(o, "Intensity", clamp(0.30 * cfg.level * bk, 0, 1.0))
+				setp(o, "Size", MOBILE and 18 or floor(24 + 12 * (bk - 1) + 0.5))
+				setp(o, "Threshold", bk > 1 and 0.9 or 1.0)
 			end
 		else
 			dropFx("bloom")
@@ -7591,12 +7793,29 @@ local HQ = (function()
 		if active("rays") then
 			local o = ensureFx("rays", "SunRaysEffect", "PalletHQ_Rays")
 			if o then
+				local rk = (LOOK[cfg.look] or M.LOOKS[1]).ry or 1
 				setp(o, "Enabled", true)
-				setp(o, "Intensity", clamp(0.07 * cfg.level, 0, 0.2))
-				setp(o, "Spread", 0.6)
+				setp(o, "Intensity", clamp(0.07 * cfg.level * rk, 0, 0.3))
+				setp(o, "Spread", rk > 1 and 0.85 or 0.6)
 			end
 		else
 			dropFx("rays")
+		end
+	end
+
+	local function applyDof()
+		if active("dof") then
+			local o = ensureFx("dof", "DepthOfFieldEffect", "PalletHQ_DoF")
+			if o then
+				local k = clamp(cfg.level, 0, 1.5)
+				setp(o, "Enabled", true)
+				setp(o, "FarIntensity", clamp(0.2 * k, 0, 0.32))
+				setp(o, "NearIntensity", 0)
+				setp(o, "FocusDistance", 100)
+				setp(o, "InFocusRadius", 80)
+			end
+		else
+			dropFx("dof")
 		end
 	end
 
@@ -7623,6 +7842,31 @@ local HQ = (function()
 			if s.EnvironmentDiffuseScale ~= nil then setp(Lighting, "EnvironmentDiffuseScale", clamp(max(s.EnvironmentDiffuseScale, 0.5 * min(k, 1)), 0, 1)) end
 		else
 			restoreShine()
+		end
+	end
+
+	local SOFT_P = { "ShadowSoftness", "ColorShift_Bottom" }
+	local function restoreSoft()
+		local o = saves.soft
+		if not o then return end
+		saves.soft = nil
+		for p, v in pairs(o) do pcall(function() Lighting[p] = v end) end
+	end
+	local function applySoft()
+		if active("soft") then
+			if not saves.soft then
+				local o = {}
+				for _, p in ipairs(SOFT_P) do
+					local ok, v = pcall(function() return Lighting[p] end)
+					if ok and v ~= nil then o[p] = v end
+				end
+				saves.soft = o
+			end
+			local o, k = saves.soft, clamp(cfg.level, 0, 1.5)
+			if type(o.ShadowSoftness) == "number" then setp(Lighting, "ShadowSoftness", clamp(max(o.ShadowSoftness, 0.4 * min(k, 1.2)), 0, 1)) end
+			if typeof(o.ColorShift_Bottom) == "Color3" then setp(Lighting, "ColorShift_Bottom", o.ColorShift_Bottom:Lerp(RGB(60, 90, 150), clamp(0.35 * k, 0, 0.55))) end
+		else
+			restoreSoft()
 		end
 	end
 
@@ -7915,8 +8159,8 @@ local HQ = (function()
 		if needTick() and not conn then conn = RunService.Heartbeat:Connect(tick) end
 	end
 	local function teardown()
-		dropFx("color") dropFx("bloom") dropFx("rays")
-		restoreShine() restoreMats()
+		dropFx("color") dropFx("bloom") dropFx("rays") dropFx("dof")
+		restoreShine() restoreSoft() restoreMats()
 		dropVignette()
 		clearShadows()
 		gov, hold = nil, {}
@@ -7940,7 +8184,7 @@ local HQ = (function()
 				end)
 			end
 		end
-		applyColor() applyShine() applyBloom() applyRays() applyVignette() applyMats()
+		applyColor() applyShine() applyBloom() applyRays() applyDof() applySoft() applyVignette() applyMats()
 		if active("shadow") then
 			sh.nextAt = 0
 			wake()
@@ -7989,6 +8233,7 @@ local HQ = (function()
 		for _, p in ipairs(M.PRESETS) do
 			if p.id == id then
 				cfg.level = p.level
+				if p.look and LOOK[p.look] then cfg.look = p.look end   -- おまかせによっては、しあがりのタイプも入れかわる
 				for _, it in ipairs(M.ITEMS) do
 					if it.id ~= "mats" then cfg[it.id] = p[it.id] == true end
 				end
@@ -10785,7 +11030,7 @@ do
 		end
 
 		local function neutralK()
-			return { stars = 1, sun = 1, moon = 1, cloud = 1, cdens = 1, air = 1, haze = 1, glare = 1, bright = 1, sat = 0, con = 0, bloom = 1, rays = 1 }
+			return { stars = 1, sun = 1, moon = 1, cloud = 1, cdens = 1, air = 1, haze = 1, glare = 1, bright = 1, sat = 0, con = 0, bloom = 1, rays = 1, fin = 0 }   -- fin = ReShade風の仕上げ (0 = なし / 1 = ReShade風 / 2 = Extravi風)
 		end
 		M.neutralK = neutralK
 		local st = {
@@ -10816,8 +11061,9 @@ do
 			BloomEffect = { "Intensity", "Size", "Threshold", "Enabled" },
 			SunRaysEffect = { "Intensity", "Spread", "Enabled" },
 			ColorCorrectionEffect = { "Brightness", "Contrast", "Saturation", "TintColor", "Enabled" },
+			DepthOfFieldEffect = { "FarIntensity", "NearIntensity", "FocusDistance", "InFocusRadius", "Enabled" },
 		}
-		local NEUTRAL = { BloomEffect = { Intensity = 0 }, SunRaysEffect = { Intensity = 0 } }   -- 自分で作った時の「何もしていない」状態
+		local NEUTRAL = { BloomEffect = { Intensity = 0 }, SunRaysEffect = { Intensity = 0 }, DepthOfFieldEffect = { FarIntensity = 0, NearIntensity = 0 } }   -- 自分で作った時の「何もしていない」状態
 		local FACE = { Bk = "SkyboxBk", Dn = "SkyboxDn", Ft = "SkyboxFt", Lf = "SkyboxLf", Rt = "SkyboxRt", Up = "SkyboxUp" }
 		local FACE_C = { Bk = "SkyboxBackContent", Dn = "SkyboxDownContent", Ft = "SkyboxFrontContent", Lf = "SkyboxLeftContent", Rt = "SkyboxRightContent", Up = "SkyboxUpContent" }   -- 画像を直接わたせる版 (作った空の絵は、こちらに入れる)
 		local cubeWritten = false   -- 作った空の絵を Sky に書いた (やめる時に、もとの値を書きもどす)
@@ -10902,6 +11148,7 @@ do
 		end
 
 		local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+		local WARM = Color3.fromRGB(255, 238, 222)   -- 仕上げ (ReShade風) で、すこし寄せる あたたかい色
 		local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
 		local function mixN(a, b, w) return a + (b - a) * w end
 		local function dark(c, f) return Color3.new(c.R * f, c.G * f, c.B * f) end
@@ -10923,8 +11170,9 @@ do
 			local w = sov and 1 or (dr and v.w or 0)
 			local k = st.k
 			if st.tint then tc, tk = st.tint.c, st.tint.k else tc, tk = nil, 0 end
-			local needAtm = dr or tc ~= nil or k.air ~= 1 or k.haze ~= 1 or k.glare ~= 1
-			local needFx = dr or tc ~= nil or k.bloom ~= 1 or k.rays ~= 1 or k.sat ~= 0 or k.con ~= 0 or k.bright ~= 1
+			local fin = clamp(k.fin or 0, 0, 2)   -- ReShade風の仕上げ
+			local needAtm = dr or tc ~= nil or k.air ~= 1 or k.haze ~= 1 or k.glare ~= 1 or fin > 0
+			local needFx = dr or tc ~= nil or k.bloom ~= 1 or k.rays ~= 1 or k.sat ~= 0 or k.con ~= 0 or k.bright ~= 1 or fin > 0
 			local needCl = dr or tc ~= nil or k.cloud ~= 1 or k.cdens ~= 1 or st.clouds ~= nil
 			local cube = st.cube
 			local needSky = dr or st.faces ~= nil or cube ~= nil or st.celest ~= nil or k.stars ~= 1 or k.sun ~= 1 or k.moon ~= 1
@@ -10942,8 +11190,8 @@ do
 				put(A, "Decay", tintD(origOf(A, "Decay", BLACK):Lerp(v.ad, w), 0.5, 0.8))
 				put(A, "Density", clearAir and 0 or clamp(mixN(origOf(A, "Density", 0.395), v.dens, w) * k.air, 0, 1))
 				put(A, "Offset", clamp(mixN(origOf(A, "Offset", 0), v.off, w), 0, 1))
-				put(A, "Glare", clearAir and 0 or clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare, 0, 10))
-				put(A, "Haze", clearAir and 0 or clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze, 0, 10))
+				put(A, "Glare", clearAir and 0 or clamp(mixN(origOf(A, "Glare", 0), v.glare, w) * k.glare * (1 + 0.35 * fin), 0, 10))
+				put(A, "Haze", clearAir and 0 or clamp(mixN(origOf(A, "Haze", 0), v.haze, w) * k.haze * (1 + 0.12 * fin), 0, 10))
 			end
 
 			local S = (needSky or cache.Sky) and part("Sky") or nil
@@ -10992,27 +11240,36 @@ do
 				put(Cl, "Color", tintC(origOf(Cl, "Color", WHITE):Lerp(v.ccol, w), 0.6))
 			end
 
-			if needFx or cache.BloomEffect or cache.SunRaysEffect or cache.ColorCorrectionEffect then
+			if needFx or cache.BloomEffect or cache.SunRaysEffect or cache.ColorCorrectionEffect or cache.DepthOfFieldEffect then
 				local B = part("BloomEffect")
 				if B then
 					put(B, "Enabled", true)
-					put(B, "Intensity", clamp(mixN(origOf(B, "Intensity", 0), v.bi, w) * k.bloom, 0, 5))
-					put(B, "Size", clamp(mixN(origOf(B, "Size", 24), v.bs, w), 0, 56))
-					put(B, "Threshold", clamp(mixN(origOf(B, "Threshold", 1), v.bt, w), 0, 4))
+					put(B, "Intensity", clamp(mixN(origOf(B, "Intensity", 0), v.bi, w) * k.bloom * (1 + 0.45 * fin), 0, 5))   -- 仕上げ: にじみを強く・大きく・すこし低い明るさから
+					put(B, "Size", clamp(mixN(origOf(B, "Size", 24), v.bs, w) + 6 * fin, 0, 56))
+					put(B, "Threshold", clamp(mixN(origOf(B, "Threshold", 1), v.bt, w) * (1 - 0.06 * fin), 0, 4))
 				end
 				local R = part("SunRaysEffect")
 				if R then
 					put(R, "Enabled", true)
-					put(R, "Intensity", clamp(mixN(origOf(R, "Intensity", 0), v.ri, w) * k.rays, 0, 1))
+					put(R, "Intensity", clamp(mixN(origOf(R, "Intensity", 0), v.ri, w) * k.rays * (1 + 0.5 * fin), 0, 1))
 					put(R, "Spread", clamp(mixN(origOf(R, "Spread", 1), v.rs, w), 0, 1))
 				end
 				local K = part("ColorCorrectionEffect")
 				if K then
 					put(K, "Enabled", true)
-					put(K, "Brightness", clamp(mixN(origOf(K, "Brightness", 0), v.br, w) + (k.bright - 1) * 0.08, -1, 1))
-					put(K, "Contrast", clamp(mixN(origOf(K, "Contrast", 0), v.con, w) + k.con, -1, 1))
-					put(K, "Saturation", clamp(mixN(origOf(K, "Saturation", 0), v.sat, w) + k.sat, -1, 1))
-					put(K, "TintColor", tintC(origOf(K, "TintColor", WHITE):Lerp(v.tint, w), 0.35))
+					put(K, "Brightness", clamp(mixN(origOf(K, "Brightness", 0), v.br, w) + (k.bright - 1) * 0.08 - 0.005 * fin, -1, 1))
+					put(K, "Contrast", clamp(mixN(origOf(K, "Contrast", 0), v.con, w) + k.con + 0.07 * fin, -1, 1))
+					put(K, "Saturation", clamp(mixN(origOf(K, "Saturation", 0), v.sat, w) + k.sat + 0.09 * fin, -1, 1))
+					put(K, "TintColor", tintC(origOf(K, "TintColor", WHITE):Lerp(v.tint, w), 0.35):Lerp(WARM, 0.1 * fin))
+				end
+				local dofOn = fin > 1.0
+				local Dm = (dofOn or cache.DepthOfFieldEffect) and part("DepthOfFieldEffect") or nil
+				if Dm then
+					put(Dm, "Enabled", dofOn and true or origOf(Dm, "Enabled", false))
+					put(Dm, "FarIntensity", dofOn and clamp((fin - 1.0) * 0.28, 0, 0.28) or origOf(Dm, "FarIntensity", 0))
+					put(Dm, "NearIntensity", dofOn and 0 or origOf(Dm, "NearIntensity", 0))
+					put(Dm, "FocusDistance", dofOn and 110 or origOf(Dm, "FocusDistance", 0))
+					put(Dm, "InFocusRadius", dofOn and 80 or origOf(Dm, "InFocusRadius", 30))
 				end
 			end
 		end
@@ -11085,11 +11342,20 @@ do
 		function M.setShader(look)
 			st.sov = look
 			st.on = true
+			if not st.finSet and (st.k.fin or 0) == 0 then   -- 仕上げを自分でえらんでいなければ、シェーダーには、ReShade風の仕上げ (1) をつける
+				st.k.fin, st.finAuto = 1, true
+				if M.onFin then pcall(M.onFin) end
+			end
 			watchClock()
 			M.refresh()
 		end
 		function M.clearShader()
 			st.sov = nil
+			if st.finAuto then   -- 自動でつけた仕上げは、シェーダーをやめたら、はずす
+				st.finAuto = nil
+				st.k.fin = 0
+				if M.onFin then pcall(M.onFin) end
+			end
 			watchClock()
 		end
 		function M.setCube(info)
@@ -11215,6 +11481,7 @@ do
 			st.on = false
 			st.dress, st.styled, st.nightClear, st.smooth = true, false, true, true
 			st.tint, st.k, st.celest, st.clouds, st.faces = nil, neutralK(), nil, nil, nil
+			st.finSet, st.finAuto = nil, nil
 			st.sov = nil
 			watchClock()
 			st.cube = nil
@@ -11421,6 +11688,13 @@ do
 			if root then skip[#skip + 1] = root end
 			local okc, ch = pcall(function() return game:GetService("Players").LocalPlayer.Character end)
 			if okc and ch then skip[#skip + 1] = ch end
+			local okm, cm = pcall(function() return workspace.CurrentCamera end)
+			if okm and cm then
+				for _, nm in ipairs({ "PalletGardenFX", "PalletGrassFX" }) do
+					local okf, fo = pcall(function() return cm:FindFirstChild(nm) end)
+					if okf and fo then skip[#skip + 1] = fo end
+				end
+			end
 			pcall(function() rp.FilterDescendantsInstances = skip end)
 			local far, any = 0, false
 			local sec = {}
@@ -11475,6 +11749,61 @@ do
 				end
 			end
 		end
+		local SMIN = 0.3
+		local BOFF = { 5, 0 }   -- 光線の方角の ずれ (RING_EL の 1・2 だん目: (el % 3) * 5)
+		local function wallAt(a)   -- 方角 a (度) に、壁がありうる いちばん遠い所 (光線の まわりの2本・2だん ぶんの うち、遠いほう。0 = ひらけている)
+			local W = 0
+			for bd = 1, 2 do
+				local x = (a - BOFF[bd]) / 15
+				local i0 = floor(x)
+				local sb = SEC[bd]
+				local w0, w1 = sb[(i0 % 24) + 1], sb[((i0 + 1) % 24) + 1]
+				if w0 > W then W = w0 end
+				if w1 > W then W = w1 end
+			end
+			return W
+		end
+		local function ballFit(b, sc)
+			local bx, bz = b.base.X, b.base.Z
+			local mh = sqrt(bx * bx + bz * bz)
+			if mh < 60 then return true end
+			local az = azOf(bx, bz)
+			local bw = b.bw * sc
+			local half = deg(math.atan(bw / mh))
+			local k = 0
+			local n = max(2, math.ceil(half * 2 / 3))
+			for i = 0, n do
+				local da = -half + (half * 2) * i / n
+				local W = wallAt(az + da)
+				if W > 0 then
+					local phi = rad(da)
+					local lat = mh * sin(phi)
+					if abs(lat) < bw then
+						local tn = mh * cos(phi) - sqrt(bw * bw - lat * lat)   -- この向きで、玉のいちばん手前のはしまで
+						if W > tn then return false end
+					end
+				end
+			end
+			return true
+		end
+		local function ballScale(b, wasHidden)   -- 入れられる いちばん大きい倍率 (1 = そのまま)。どこまで小さくしても入らなければ nil
+			if ballFit(b, 1) then return 1 end
+			local lo = wasHidden and (SMIN * 1.25) or SMIN
+			if not ballFit(b, lo) then return nil end
+			local hi = 1
+			for _ = 1, 7 do
+				local mid = (lo + hi) / 2
+				if ballFit(b, mid) then lo = mid else hi = mid end
+			end
+			return lo * 0.97
+		end
+		local function applyBall(it, sc)
+			local b = it.ball
+			b.s = sc
+			it.off = b.base + V3(0, (b.h - b.R) * sc, 0)
+			local d = 2 * b.R * sc
+			pcall(function() it.p.Size = V3(d, d, d) end)
+		end
 		local function cullPass(pos)
 			if not SEC then return 0 end
 			local n = 0
@@ -11482,7 +11811,19 @@ do
 				local lst = (pass == 1) and statics or dyns
 				for i = 1, #lst do
 					local it = lst[i]
-					if it.cull then
+					if it.ball then
+						local sc = ballScale(it.ball, it.hidden)
+						local hide = (sc == nil)
+						if hide ~= (it.hidden == true) then
+							setHidden(it, hide)
+							n = n + 1
+							if not hide then applyBall(it, sc) place(it, pos) end
+						elseif sc and abs(sc - it.ball.s) > 0.04 then   -- (わずかなちがいでは、うごかさない: ちらつかない)
+							applyBall(it, sc)
+							place(it, pos)
+							n = n + 1
+						end
+					elseif it.cull then
 						local off = it.off
 						local m = off.Magnitude
 						local hide = false
@@ -11781,6 +12122,56 @@ do
 			end
 		end
 
+		LAYER.spiral = function(P, rnd)
+			local dv = P.v and P.v.Unit or dir(P.az or 0, P.el or 30)
+			local rot0 = faceRot(dv) * CFrame.Angles(0, 0, rad(P.roll or 0))
+			local R = P.r or 12
+			local arms, segs = P.arms or 2, P.segs or 7
+			local useDust = P.dust ~= false
+			if M.mobile then segs, useDust = max(3, floor(segs * 0.6 + 0.5)), false end   -- スマホは、うでの分けかたを へらし、ちりの筋は出さない
+			local turns, tilt = P.turns or 0.85, P.tilt or 0.62
+			local cols = P.col or { C(150, 182, 255), C(255, 170, 222) }
+			local core = P.core or C(255, 232, 190)
+			local totalN = P.n or 420
+			local function xy(u, a)   -- うで a の、中心から u (0〜1) の所の 見かけの位置 (度)
+				local r = R * (0.14 + 0.86 * u)
+				local th = a * 6.2832 / arms + turns * 6.2832 * u
+				return r * cos(th), r * sin(th) * tilt
+			end
+			local function at(x, y)
+				local off = rot0:VectorToWorldSpace(V3(x * rad(1), y * rad(1), 0))
+				return (dv + off).Unit
+			end
+			local sz = { max(R * 0.07, 0.4), max(R * 0.19, 1) }
+			puffs({ w = R * 2.5, h = R * 2.5 * tilt, n = totalN * 0.22, size = { sz[2], sz[2] * 2.2 }, col = { cols[1], core:Lerp(cols[1], 0.5) }, a = 0.95, em = 0.45, d = 0.9835, under = false }, dv, rot0, "Disc")
+			for a = 0, arms - 1 do
+				for j = 1, segs do
+					local u0, u1 = (j - 1) / segs, j / segs
+					local um = (u0 + u1) / 2
+					local x0, y0 = xy(u0, a)
+					local x1, y1 = xy(u1, a)
+					local xm, ym = xy(um, a)
+					local segLen = sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+					local ang = math.atan2(y1 - y0, x1 - x0)
+					local armW = R * (0.13 + 0.13 * um) * (0.6 + 0.4 * tilt)
+					local v = at(xm, ym)
+					local rot = faceRot(v) * CFrame.Angles(0, 0, ang + rad(P.roll or 0))
+					local c1 = core:Lerp(cols[(a % #cols) + 1], min(1, um * 1.5))
+					local c2 = core:Lerp(cols[((a + 1) % #cols) + 1], min(1, um * 1.2 + 0.1))
+					local nArm = totalN / (arms * segs) * (1.5 - 0.9 * um)
+					puffs({ w = segLen * 1.7, h = armW, n = nArm, size = sz, col = { c1, c2 }, a = 0.84, em = 0.95, d = 0.984, under = false }, v, rot, "Arm")
+					if useDust then   -- うでの内がわに、暗いちりの筋
+						local nx, ny = -(y1 - y0), (x1 - x0)
+						local nl = max(sqrt(nx * nx + ny * ny), 1e-4)
+						local off = armW * 0.55
+						local v2 = at(xm + nx / nl * off, ym + ny / nl * off)
+						puffs({ w = segLen * 1.5, h = armW * 0.38, n = nArm * 0.4, size = { sz[1], sz[2] * 0.8 }, col = { C(4, 4, 12) }, a = 0.9, dark = true, d = 0.9835 }, v2, rot, "Dust")
+					end
+				end
+			end
+			puffs({ w = R * 0.62, h = R * 0.62 * (0.55 + 0.45 * tilt), n = totalN * 0.3, size = { sz[2] * 0.7, sz[2] * 1.5 }, col = { core, core:Lerp(WHITE, 0.55) }, a = 0.78, em = 1, d = 0.983 }, dv, rot0, "Bulge")
+		end
+
 		local AUR = {   -- 色の見本 (下→上)
 			green = { C(205, 255, 215), C(70, 255, 150), C(40, 215, 175), C(110, 70, 215) },
 			teal = { C(190, 255, 235), C(60, 245, 205), C(50, 170, 235), C(120, 80, 230) },
@@ -11792,22 +12183,25 @@ do
 		local function rayfield(cfg, rnd)
 			local o = getO()
 			local d = D * (cfg.d or 0.99)
-			local n = max(6, floor(cfg.n * (0.4 + 0.6 * Qv) + 0.5))
+			local n = max(6, floor(cfg.n * (0.4 + 0.6 * Qv) * (M.mobile and 0.7 or 1) + 0.5))
 			local span = cfg.span
 			local spacing = span / n
 			local wid = cfg.wid or { 1.4, 2.8 }
 			local cols = type(cfg.col) == "string" and AUR[cfg.col] or cfg.col or AUR.green
 			local colSeq = (not cfg.cycle) and cs(cols) or nil
+			local cols2 = cfg.col2 and (type(cfg.col2) == "string" and AUR[cfg.col2] or cfg.col2) or nil
+			local colSeq2 = cols2 and cs(cols2) or nil   -- 3本に1本は、ちがう色あいにする (単色にならない)
+			local pulse, pf, ps = cfg.pulse or 0.8, cfg.pf or 1.6, cfg.ps or 0.7   -- 光の波: カーテンの上を、明るい所が すべっていく
 			local a = cfg.a or 0.34
 			local taper = cfg.taper or 0.7
 			local rays = {}
-			local ph1, ph2 = rnd:NextNumber() * 6.28, rnd:NextNumber() * 6.28
+			local ph1, ph2, ph3 = rnd:NextNumber() * 6.28, rnd:NextNumber() * 6.28, rnd:NextNumber() * 6.28
 			for i = 1, n do
 				local s = (i - 0.5) / n
 				local w = U(cfg.wdeg and pick(rnd, cfg.wdeg) or spacing * pick(rnd, wid), d)
 				local tr0 = 1 - a * lerp(0.45, 1, rnd:NextNumber())
 				local a0, a1 = att(o, ZERO), att(o, ZERO)
-				local cseq = colSeq or CS(cols[((i - 1) % #cols) + 1])
+				local cseq = ((colSeq2 and i % 3 == 0) and colSeq2) or colSeq or CS(cols[((i - 1) % #cols) + 1])
 				local trs = ns({ { 0, tr0 + (1 - tr0) * 0.55 }, { 0.05, tr0 }, { 0.3, tr0 + (1 - tr0) * 0.35 }, { 0.65, tr0 + (1 - tr0) * 0.78 }, { 1, 1 } })
 				local b = beam(o, a0, a1, { w0 = w, w1 = w * taper, col = cseq, light = 1, tr = nil })
 				try(b, "Transparency", trs)
@@ -11829,11 +12223,13 @@ do
 					local f1 = sin(folds * s * 6.283 + t * spd + ph1)
 					local f2 = sin(folds * 2.1 * s * 6.283 - t * spd * 0.8 + ph2)
 					local e0 = el0 + wave * (0.62 * f1 + 0.38 * f2)
-					local hh = hgt * r.hv * (0.86 + 0.14 * sin(t * 0.5 + r.ph) + 0.1 * f1)
+					local pr = 0.5 + 0.5 * sin(pf * s * 6.283 - t * ps + ph3)
+					local pk = 1 - pulse * (1 - pr)   -- 1 = 波の山 (明るく・高く・太く) / 小さいほど、波の谷
+					local hh = hgt * r.hv * (0.86 + 0.14 * sin(t * 0.5 + r.ph) + 0.1 * f1) * (0.72 + 0.28 * pk)
 					local az = az0 + (s - 0.5) * span + wave * 0.25 * f2
 					r.a0.Position = dir(az, e0) * d
 					r.a1.Position = dir(az + lean + r.lean * 2.5 + wave * 0.35 * f1, min(89, e0 + hh)) * d
-					local sw = r.w * (0.86 + 0.2 * sin(t * (0.9 + 0.5 * r.hv) + r.ph))
+					local sw = r.w * (0.86 + 0.2 * sin(t * (0.9 + 0.5 * r.hv) + r.ph)) * (0.5 + 0.5 * pk)
 					r.b.Width0, r.b.Width1 = sw, sw * taper
 					if r.hb then r.hb.Width0, r.hb.Width1 = sw * 2.8, sw * 2.8 * taper end
 				end
@@ -11848,7 +12244,8 @@ do
 
 		LAYER.curtain = function(P, rnd)
 			rayfield({ az = P.az or 0, span = P.span or 110, n = P.n or 90, el = P.el or 12, hgt = P.hgt or 24, wave = P.wave or 4, folds = P.folds or 2.2,
-				speed = P.speed or 0.35, col = P.col, a = P.a or 0.34, d = P.d or 0.99, wid = P.wid, lean = P.lean or 0, taper = P.taper or 0.7, halo = P.halo }, rnd)
+				speed = P.speed or 0.35, col = P.col, col2 = P.col2, a = P.a or 0.34, d = P.d or 0.99, wid = P.wid, lean = P.lean or 0, taper = P.taper or 0.7, halo = P.halo,
+				pulse = P.pulse, pf = P.pf, ps = P.ps }, rnd)
 		end
 
 		LAYER.arc = function(P)
@@ -11940,6 +12337,7 @@ do
 			local R = size / 2
 			local col = P.col or WHITE
 						local frame = anchor(V3(1, 1, 1))              -- カメラのほうを向く枠 (中の部品は、これといっしょに動く)
+			local ringMotes, ringGeom = nil, nil           -- 輪の上を回る、光の粒 (輪が うごいて見える)
 			local kids = {}
 			local function vo(x, y, z) return V3(-x, y, -z) end   -- 見る人から見た (右, 上, 手前) → 枠の中の向き
 			local function disc(x, y, z, dia, c, tr, mat)         -- 平らな円ばん
@@ -12068,19 +12466,50 @@ do
 							beam(frame, a0, a1, { w = wd * (1.1 - 0.12 * b), col = c or WHITE, tr = { { 0, tr }, { 0.5, tr }, { 1, tr } }, light = 0.5, seg = 30, c0 = bb, c1 = -bb })
 						end
 					end
+					local nM = floor((P.rn or 30) * (0.4 + 0.6 * Qv) + 0.5)
+					if nM > 0 and P.rspin ~= false then
+						ringMotes, ringGeom = {}, { u = u, w = w, k = k }
+						local spin0 = P.rspin or 0.16
+						for j = 1, nM do
+							local band = ((j - 1) % nb) + 1
+							local rr = Rr * (1 - (band - 1) * 0.1) * (0.95 + 0.1 * rnd:NextNumber())
+							local c = rg[1]
+							if typeof(c) == "table" and #c > 0 then c = c[((band - 1) % #c) + 1] end
+							local sz = max(R * (0.035 + 0.05 * rnd:NextNumber()), 3)
+							local _, a0, a1 = sprite(frame, ZERO, sz, TEX.spark, (c or WHITE):Lerp(WHITE, 0.5), 0.1 + 0.35 * rnd:NextNumber(), 1)
+							ringMotes[#ringMotes + 1] = { rr = rr, th = rnd:NextNumber() * 6.2832, w = spin0 * (Rr / rr) ^ 1.5 * (0.85 + 0.3 * rnd:NextNumber()), a0 = a0, a1 = a1, hs = sz * 0.5 }
+						end
+					end
 				end
 			end
-			local dynamic = (at == "sun" or at == "moon" or P.orbit ~= nil or P.bob ~= nil)
+			local moving = (at == "sun" or at == "moon" or P.orbit ~= nil or P.bob ~= nil)
+			local dynamic = moving or ringMotes ~= nil
 			local it
 			if dynamic then
 				local bob = d * tan(rad(P.bob or 0))
 				local ph = P.ph or 0
 				it = reg(frame, dv * d, function(self, t)
-					local v = getDir(t)
-					if v.Magnitude < 0.5 then v = dir(0, 30) end
-					self.off = v * d + V3(0, bob * sin(t * 0.5 + ph), 0)
-					self.rot = faceRot(v)
-				end)
+					if moving then
+						local v = getDir(t)
+						if v.Magnitude < 0.5 then v = dir(0, 30) end
+						self.off = v * d + V3(0, bob * sin(t * 0.5 + ph), 0)
+						self.rot = faceRot(v)
+					end
+					if ringMotes then   -- 輪の粒を、楕円にそって まわす (奥 = 惑星のうしろ / 手前 = 惑星の前)
+						local g = ringGeom
+						for j = 1, #ringMotes do
+							local m = ringMotes[j]
+							local th = m.th + m.w * t
+							local cs, sn = cos(th), sin(th)
+							local x = m.rr * (cs * g.u.X + g.k * sn * g.w.X)
+							local y = m.rr * (cs * g.u.Y + g.k * sn * g.w.Y)
+							local z = (sn > 0) and (-(R * 0.5) - 1) or (R * 0.7 + 1)
+							local pp = vo(x, y, z)
+							m.a0.Position = pp + V3(0, m.hs, 0)
+							m.a1.Position = pp - V3(0, m.hs, 0)
+						end
+					end
+				end, (not moving) and faceRot(dv) or nil)
 			else
 				it = reg(frame, dv * d, nil, faceRot(dv))
 			end
@@ -12131,7 +12560,7 @@ do
 			local H = P.h or { 1.2, 4 }
 			local yb = P.y or -2
 			local smooth, neon = enum("Material", "SmoothPlastic"), enum("Material", "Neon")
-			local cylT = enum("PartType", "Cylinder")
+			local ballT = enum("PartType", "Ball")
 			local function solid(off, size, rot, c, extra)
 				local pr = { Color = c, Material = smooth, Transparency = 0 }
 				if extra then for k, v in pairs(extra) do pr[k] = v end end
@@ -12192,7 +12621,8 @@ do
 								Rb = 1000
 								bw = sqrt(max(2 * Rb * h - h * h, 1))
 							end
-							solid(base + V3(0, h - Rb, 0), V3(8, 2 * Rb, 2 * Rb), rot * CFrame.Angles(0, rad(90), 0), c, { Shape = cylT })
+							solid(base + V3(0, h - Rb, 0), V3(2 * Rb, 2 * Rb, 2 * Rb), IDENT, c, { Shape = ballT })
+							statics[#statics].ball = { base = base, R = Rb, h = h, bw = bw, s = 1 }
 						elseif kind == "peak" then
 							local th = 30
 							diamond(base, rot, 0, 0, h, th, c)
@@ -12270,49 +12700,102 @@ do
 			local o = getO()
 			local d = D * 0.992
 			local pool = {}
-			local col = P.col or C(230, 245, 255)
+			local tcol = P.col or C(255, 226, 190)
 			local wd = U(P.w or 0.32, d)
+			local rv = P.radiant and dir(P.radiant[1], P.radiant[2]) or nil
+			local useTrain = P.train ~= false
+			local seq = cs({ tcol:Lerp(C(255, 110, 50), 0.55), tcol, WHITE })   -- しっぽ (橙) → 金色 → 頭 (白)
 			for i = 1, (P.pool or 2) do
-				local a0, a1, a2 = att(o, ZERO), att(o, ZERO), att(o, ZERO)
-				local b = beam(o, a0, a1, { w0 = 0.3, w1 = wd, col = col, light = 1, tr = { { 0, 1 }, { 0.7, 0.35 }, { 1, 0 } } })
+				local a0, a1, a2, g0, g1 = att(o, ZERO), att(o, ZERO), att(o, ZERO), att(o, ZERO), att(o, ZERO)
+				local b = beam(o, a0, a1, { w0 = 0.3, w1 = wd, col = seq, light = 1, tr = { { 0, 1 }, { 0.7, 0.35 }, { 1, 0 } } })
+				local ob = beam(o, a0, a1, { w0 = 0.3, w1 = wd * 3.6, col = tcol, light = 1, tr = { { 0, 1 }, { 0.6, 0.9 }, { 1, 0.62 } }, tex = TEX.smoke })   -- まわりの、ぼんやりした光
 				local hb = beam(o, a2, a1, { w0 = wd * 1.6, w1 = wd * 1.6, col = C(255, 255, 255), light = 1, tr = { { 0, 0.45 }, { 1, 0.1 } } })
-				b.Enabled = false
-				hb.Enabled = false
-				pool[i] = { a0 = a0, a1 = a1, a2 = a2, b = b, hb = hb, t0 = -9, dur = 0 }
+				local tb = useTrain and beam(o, g0, g1, { w = wd * 2, col = P.trainCol or C(190, 232, 214), light = 1, tr = { { 0, 1 }, { 0.5, 0.8 }, { 1, 1 } }, tex = TEX.smoke }) or nil
+				b.Enabled, ob.Enabled, hb.Enabled = false, false, false
+				if tb then tb.Enabled = false end
+				local fl, f0, f1 = sprite(o, ZERO, wd * 10, TEX.spark, WHITE, 0.12, 1)   -- 頭の、きらっとした光 (使わない間は、はばを 0 にして、見えなくする)
+				fl.Width0, fl.Width1 = 0, 0
+				pool[i] = { a0 = a0, a1 = a1, a2 = a2, g0 = g0, g1 = g1, b = b, ob = ob, hb = hb, tb = tb, fl = fl, f0 = f0, f1 = f1, on = false, tOn = false, k = 1 }
 			end
 			local nextT = (P.first or 2) + rnd:NextNumber() * 3
 			local ev = P.every or { 4, 9 }
-			local len, spd = P.len or 12, P.speed or 38
+			local len, spd = rad(P.len or 12), P.speed or 38
+			local trainLife = 1.4
+			local function pt(s, th) return (s.v0 * cos(th) + s.tg * sin(th)) * d end   -- 空の上の大円にそった点 (th = 走った角度)
+			local function stop(s, t, th)
+				s.on = false
+				s.b.Enabled, s.ob.Enabled, s.hb.Enabled = false, false, false
+				s.fl.Width0, s.fl.Width1 = 0, 0
+				if s.tb and s.tOn then s.tEnd, s.thEnd = t, th end   -- 筋は、このあと すこしだけ のこる
+				if s.tb and not s.tOn then s.tb.Enabled = false end
+			end
 			tick(function(t)
 				if t >= nextT then
 					nextT = t + lerp(ev[1], ev[2], rnd:NextNumber()) / max(M.amount, 0.3)
 					for _, s in ipairs(pool) do
-						if t - s.t0 > s.dur then
-							local ang = rad(rnd:NextNumber() * 360)
-							s.t0, s.dur = t, lerp(0.55, 0.9, rnd:NextNumber())
-							s.az, s.el = rnd:NextNumber() * 360, lerp(18, 62, rnd:NextNumber())
-							s.dx, s.dy = cos(ang) * spd, -math.abs(sin(ang)) * spd * 0.7 - 4
-							s.b.Enabled, s.hb.Enabled = true, true
+						if not s.on and not s.tEnd then
+							local v0, tg
+							for _ = 1, 8 do   -- 出発点を えらぶ (地平線より、じゅうぶん上)
+								if rv then
+									local ang, rho = rnd:NextNumber() * 6.2832, rad(lerp(10, 62, rnd:NextNumber()))
+									local e1 = rv:Cross(abs(rv.Y) > 0.9 and V3(1, 0, 0) or V3(0, 1, 0)).Unit
+									local e2 = rv:Cross(e1)
+									v0 = rv * cos(rho) + (e1 * cos(ang) + e2 * sin(ang)) * sin(rho)
+									tg = (v0 - rv * v0:Dot(rv)).Unit   -- 放射点から、とおざかる向き
+								else
+									v0 = dir(rnd:NextNumber() * 360, lerp(18, 62, rnd:NextNumber()))
+									local r = V3(rnd:NextNumber() - 0.5, -rnd:NextNumber() - 0.1, rnd:NextNumber() - 0.5)
+									tg = (r - v0 * r:Dot(v0)).Unit
+								end
+								if v0.Y > 0.16 and (rv or tg.Y < 0.35) then break end
+							end
+							s.v0, s.tg, s.t0 = v0, tg, t
+							s.big = rnd:NextNumber() < (P.big or 0.08)
+							s.k = s.big and 1.8 or 1
+							s.dur = lerp(0.55, 0.9, rnd:NextNumber()) * (s.big and 1.5 or 1)
+							s.rate = rad(spd * lerp(0.85, 1.15, rnd:NextNumber()) * (s.big and 0.7 or 1))
+							s.on, s.tOn = true, false
+							s.b.Enabled, s.ob.Enabled, s.hb.Enabled = true, true, true
 							break
 						end
 					end
 				end
 				for _, s in ipairs(pool) do
-					if s.b.Enabled then
+					if s.on then
 						local k = t - s.t0
-						if k > s.dur then
-							s.b.Enabled, s.hb.Enabled = false, false
+						local fade = 1 - (k / s.dur) ^ 3
+						local th = s.rate * k
+						local hv = pt(s, th)
+						if k > s.dur or hv.Y < d * 0.03 then
+							stop(s, t, th)
 						else
-							local fade = 1 - (k / s.dur) ^ 3
-							local az, el = s.az + s.dx * k, s.el + s.dy * k
-							local L = len * min(1, k * 6) * (0.5 + 0.5 * fade)
-							local ux, uy = s.dx, s.dy
-							local un = sqrt(ux * ux + uy * uy)
-							s.a1.Position = dir(az, min(el, 85)) * d
-							s.a0.Position = dir(az - ux / un * L, min(max(el - uy / un * L, 1), 85)) * d
-							s.a2.Position = dir(az - ux / un * L * 0.09, min(max(el - uy / un * L * 0.09, 1), 85)) * d
-							s.b.Width1 = wd * fade
-							s.hb.Width0, s.hb.Width1 = wd * 1.6 * fade, wd * 1.6 * fade
+							local L = len * s.k * min(1, k * 6) * (0.5 + 0.5 * fade)
+							local w = wd * s.k
+							s.a1.Position = hv
+							s.a0.Position = pt(s, th - L)
+							s.a2.Position = pt(s, th - L * 0.09)
+							s.b.Width1 = w * fade
+							s.ob.Width1 = w * 3.6 * fade
+							s.hb.Width0, s.hb.Width1 = w * 1.6 * fade, w * 1.6 * fade
+							local fs = w * 10 * fade * (0.8 + 0.2 * sin(k * 60))
+							s.f0.Position, s.f1.Position = hv + V3(0, fs * 0.5, 0), hv - V3(0, fs * 0.5, 0)
+							s.fl.Width0, s.fl.Width1 = fs, fs
+							if s.tb and th - L > 0.02 then   -- しっぽが 出発点からはなれたら、そのあいだに、筋がのこる
+								s.tOn = true
+								s.g0.Position, s.g1.Position = pt(s, 0), pt(s, th - L)
+								s.tb.Enabled = true
+								s.tb.Width0, s.tb.Width1 = w * 2 * fade, w * 2 * fade
+							end
+						end
+					end
+					if s.tEnd then   -- のこった筋が、ゆっくり消える
+						local u = (t - s.tEnd) / trainLife
+						if u >= 1 then
+							s.tb.Enabled, s.tEnd, s.tOn = false, nil, false
+						else
+							s.g1.Position = pt(s, s.thEnd)
+							local ww = wd * s.k * 2 * (1 - u) ^ 2
+							s.tb.Width0, s.tb.Width1 = ww, ww
 						end
 					end
 				end
@@ -12535,6 +13018,47 @@ do
 			end
 			local labels = { img(A.back, 1, 1), img(A.disc, Rd / Rb, 2) }
 			if A.front then labels[3] = img(A.front, 1, 3) end
+			local motes = nil
+			local rgs = sp.ring
+			if rgs and A.front then
+				local nM = floor(26 * (0.4 + 0.6 * Qv) + 0.5)
+				local rtilt, rrot = rad(rgs.tilt or 18), rad(rgs.rot or 12)
+				local erat, crot, srot = sin(rtilt), cos(rrot), sin(rrot)
+				local rin, rout = rgs.inner or 1.35, rgs.outer or 2.3
+				local rc = rgs.col or { 215, 190, 150 }
+				local base = Color3.fromRGB(rc[1], rc[2], rc[3]):Lerp(WHITE, 0.5)
+				motes = {}
+				for j = 1, nM do
+					local f = Instance.new("Frame")
+					f.BorderSizePixel = 0
+					f.AnchorPoint = V2(0.5, 0.5)
+					f.BackgroundColor3 = base
+					local uc = Instance.new("UICorner")
+					uc.CornerRadius = UDim.new(0.5, 0)
+					uc.Parent = f
+					local rho = rin + (rout - rin) * (0.06 + 0.88 * rnd:NextNumber())
+					local dia = (0.035 + 0.05 * rnd:NextNumber()) / (2 * Rb)
+					f.Size = UDim2.fromScale(dia, dia)
+					f.Parent = g
+					motes[#motes + 1] = { f = f, rho = rho, th = rnd:NextNumber() * 6.2832, w = 0.12 * (rout / rho) ^ 1.5 * (0.85 + 0.3 * rnd:NextNumber()), tr = 0.15 + 0.4 * rnd:NextNumber(), z = 0 }
+				end
+				local function moveMotes(t)
+					for j = 1, #motes do
+						local m = motes[j]
+						local th = m.th + m.w * t
+						local u0 = m.rho * cos(th)
+						local v0 = erat * m.rho * sin(th)
+						local X, Y = u0 * crot - v0 * srot, u0 * srot + v0 * crot
+						m.f.Position = UDim2.fromScale(0.5 + X / (2 * Rb), 0.5 - Y / (2 * Rb))
+						local z = (sin(th) < 0) and 4 or 1   -- 手前がわ (下) の粒は 惑星の前 / うしろがわ (上) の粒は 惑星のうしろ
+						if z ~= m.z then
+							m.z = z
+							m.f.ZIndex = z
+						end
+					end
+				end
+				motes.move = moveMotes
+			end
 			local AX = dir(0, 41.7)    -- 天の北極 (北の空の、緯度ぶんの高さ)
 			local function turn(v, th)
 				local c, s = cos(th), sin(th)
@@ -12559,18 +13083,22 @@ do
 						lastVis = curVis
 						g.Enabled = curVis > 0.01
 						for i = 1, #labels do labels[i].ImageTransparency = 1 - curVis end
+						if motes then for j = 1, #motes do motes[j].f.BackgroundTransparency = 1 - curVis * (1 - motes[j].tr) end end
 					end
 					local cam = workspace.CurrentCamera
 					inView = (not cam) or cam.CFrame.LookVector:Dot(v) > 0.3   -- 見ていない時は、円盤を描きなおさない
 				end
 				if curVis <= 0.01 or not inView then return end
+				if motes then motes.move(T) end
 				acc = acc + dt
-				if not running and acc >= period then
+				if not running and acc >= period and not M.planetBusy then   -- (惑星の絵の描きなおしは、いちどに 1つだけ: 惑星が何個あっても、重くならない)
 					acc, running = 0, true
+					M.planetBusy = true
 					shift = -(spinRate * T / 360) * kit.TW   -- 絵の列の ずれ (自転)
 				end
 				if running and kit:render(shift, bud) then
 					running = false
+					M.planetBusy = false
 					pcall(function() A.discImg:WritePixelsBuffer(V2(0, 0), V2(kit.disc.N, kit.disc.N), kit.disc.buf) end)
 				end
 			end)
@@ -12690,6 +13218,7 @@ do
 			end
 		end
 		local function wipe()
+			M.planetBusy = false   -- (描きなおしの途中で消えた時も、つぎの惑星が描けるように)
 			for pass = 1, 2 do   -- 隠してあった部品 (置き場から外してある) も、いっしょに消す
 				local lst = (pass == 1) and statics or dyns
 				for i = 1, #lst do
@@ -15323,6 +15852,12 @@ SG.SCENES = (function()
 		{ "planet", { at = { 98, 14 }, size = 8, kind = "earth", c1 = { 16, 56, 130 }, c3 = { 76, 136, 66 }, light = { 140, 12 }, seed = 2 } },
 		{ "planet", { at = { 350, 44 }, size = 4.5, kind = "lava", c1 = { 255, 130, 30 }, c2 = { 56, 22, 16 }, light = { 20, 5 }, seed = 5 } },
 		{ "planet", { at = { 160, 52 }, size = 3.2, kind = "ice", c1 = { 200, 225, 255 }, c2 = { 140, 170, 220 }, light = { 110, 20 }, seed = 7, atmA = 0.3 } },
+		{ "planet", { at = { 200, 24 }, size = 9, kind = "gas", c1 = { 196, 110, 78 }, c2 = { 120, 62, 50 }, c3 = { 240, 204, 176 }, light = { 320, 12 }, seed = 9, atmos = { 255, 150, 110 }, atmA = 0.35 } },
+		{ "planet", { at = { 300, 22 }, size = 7, kind = "ice", c1 = { 110, 150, 255 }, c2 = { 60, 90, 200 }, light = { 60, 16 }, seed = 11, atmA = 0.6 } },
+		{ "planet", { at = { 250, 56 }, size = 5.5, kind = "gas", c1 = { 150, 110, 214 }, c2 = { 96, 64, 170 }, c3 = { 226, 206, 252 }, light = { 120, 18 }, seed = 13, atmos = { 190, 150, 255 }, atmA = 0.45, ring = { tilt = 24, rot = -8, inner = 1.4, outer = 2.1 } } },
+		{ "planet", { at = { 62, 46 }, size = 3.6, kind = "lava", c1 = { 255, 110, 40 }, c2 = { 60, 20, 16 }, light = { 170, 6 }, seed = 15 } },
+		{ "planet", { at = { 18, 18 }, size = 2.6, kind = "ice", c1 = { 220, 235, 250 }, c2 = { 170, 195, 230 }, light = { 120, 12 }, seed = 17, atmA = 0.2 } },
+		{ "planet", { at = { 130, 6 }, size = 2.2, kind = "gas", c1 = { 240, 200, 120 }, c2 = { 190, 140, 80 }, c3 = { 255, 236, 190 }, light = { 80, 20 }, seed = 19, atmA = 0.2 } },
 	} })
 	add("eclipse", 14.5, { layers = {
 		GS({ { -90, { 30, 16, 20 } }, { -2, { 120, 60, 50 } }, { 0, { 250, 130, 70 } }, { 4, { 200, 100, 90 } }, { 12, { 100, 70, 120 } }, { 30, { 34, 34, 86 } }, { 60, { 12, 14, 46 } }, { 90, { 6, 7, 28 } } }),
@@ -15427,7 +15962,7 @@ SG.SCENES = (function()
 		{ "ridge", { kind = "pine", h = { 1.2, 3.4 }, n = 40, col = { 150, 165, 185 }, col2 = { 190, 200, 214 }, base = -8, seed = 4, fog = { { 232, 238, 246 }, 0.62 } } },
 	} })
 	add("sakura", 16, { layers = {
-		G({ 250, 168, 204 }, { 255, 228, 238 }, { 240, 200, 214 }, 28),
+		G({ 244, 122, 182 }, { 255, 212, 230 }, { 236, 164, 198 }, 26),
 		{ "glow", { at = "sun", col = { 255, 235, 215 }, a = 0.55, w = 20, p = 1.2, ymin = -0.1 } },
 		{ "cloud", { kind = "cirrus", cover = 0.4, scale = 0.6, lit = { 255, 240, 245 }, shade = { 240, 200, 225 }, a = 0.5, dir = 30, seed = 4 } },
 		{ "cumulus", { n = 9, rh = { 5, 15 }, size = { 0.8, 1.5 }, tall = { 0.2, 0.7 }, seed = 5, lit = { 255, 244, 248 }, shade = { 225, 160, 200 }, fog = { 255, 215, 230 }, rim = { 255, 230, 240 } } },
@@ -15446,7 +15981,7 @@ SG.SCENES = (function()
 		{ "ridge", { kind = "forest", h = { 1.0, 3.4 }, n = 40, col = { 110, 46, 24 }, col2 = { 50, 22, 16 }, base = -8, seed = 6, fog = { { 230, 130, 80 }, 0.15 }, rim = { 255, 160, 80 }, rimk = 0.4 } },
 	} })
 	add("summer", 12.5, { layers = {
-		G({ 28, 112, 236 }, { 150, 208, 255 }, { 110, 150, 200 }, 26),
+		G({ 2, 86, 232 }, { 120, 198, 255 }, { 96, 140, 196 }, 24),
 		{ "glow", { at = "sun", col = { 255, 244, 205 }, a = 0.8, w = 20, p = 1.2, ymin = -0.1 } },
 		{ "cloud", { kind = "cirrus", cover = 0.3, scale = 0.6, lit = WHITE, shade = { 205, 224, 250 }, a = 0.4, dir = 40, seed = 5 } },
 		{ "cumulus", { n = 9, rh = { 4, 16 }, size = { 1.0, 2.0 }, tall = { 0.6, 1.0 }, seed = 6, lit = { 255, 255, 255 }, shade = { 150, 176, 214 }, fog = { 214, 230, 250 }, rim = { 255, 250, 235 } } },
@@ -15455,7 +15990,7 @@ SG.SCENES = (function()
 		{ "sun", { size = 3.0, col = { 255, 250, 225 }, k = 50 } },
 	} })
 	add("winter", 10.5, { layers = {
-		G({ 122, 156, 204 }, { 228, 240, 252 }, { 196, 212, 232 }, 30),
+		G({ 98, 128, 180 }, { 216, 230, 248 }, { 176, 194, 222 }, 30),
 		{ "glow", { at = "sun", col = { 245, 250, 255 }, a = 0.4, w = 16, p = 1.4, ymin = -0.1 } },
 		{ "cloud", { kind = "strato", cover = 0.85, scale = 0.9, lit = { 236, 242, 250 }, shade = { 164, 180, 206 }, a = 0.78, seed = 6, ymin = 0.0 } },
 		{ "haze", { el = 3, h = 9, col = { 232, 242, 252 }, a = 0.7, n = 0.5 } },
@@ -15507,14 +16042,6 @@ SG.SCENES = (function()
 		{ "haze", { el = 2, h = 9, col = { 40, 110, 100 }, a = 0.5, n = 0.5 } },
 		{ "ridge", { kind = "forest", h = { 2.4, 7 }, n = 28, col = { 8, 24, 24 }, base = -8, seed = 3, fog = { { 30, 90, 84 }, 0.45 } } },
 		{ "ridge", { kind = "pine", h = { 1.4, 4.4 }, n = 40, col = { 2, 8, 10 }, base = -8, seed = 6, fog = { { 20, 60, 56 }, 0.15 } } },
-	} })
-	add("summer", 13, { layers = {
-		G({ 18, 98, 232 }, { 168, 222, 255 }, { 120, 160, 190 }, 20),
-		{ "glow", { at = "sun", col = { 255, 245, 220 }, a = 0.5, w = 16, p = 1.2, ymin = -0.1 } },
-		{ "cumulus", { list = { { 100, 11, 2.2, 1.0 }, { 40, 13, 1.7, 0.8 }, { 160, 10, 1.6, 0.7 }, { 230, 12, 1.9, 0.9 }, { 300, 9, 1.2, 0.5 }, { 70, 6, 0.8, 0.35 }, { 200, 6, 0.9, 0.4 } }, seed = 9, lit = WHITE, shade = { 112, 132, 178 }, fog = { 175, 215, 250 }, anvil = true } },
-		{ "haze", { el = 2.5, h = 6, col = { 190, 225, 250 }, a = 0.5, n = 0.4 } },
-		{ "ridge", { kind = "hill", h = { 0.5, 2.8 }, n = 8, col = { 60, 130, 70 }, col2 = { 34, 90, 50 }, base = -8, seed = 3, fog = { { 175, 215, 245 }, 0.4 } } },
-		{ "sun", { size = 2.8, k = 50 } },
 	} })
 	add("icepeaks", 10, { layers = {
 		G({ 84, 170, 255 }, { 214, 242, 255 }, { 190, 225, 245 }, 22),
@@ -16233,10 +16760,15 @@ end
 		S { id = "galaxy", cat = 1, name = "銀河", icon = "🌌", t = 1.5, zen = C(6, 4, 34), hor = C(120, 50, 170),
 			o = M2(NIGHT, { amb = C(30, 24, 62), oamb = C(70, 58, 128), stars = 5000, bi = 0.9, bs = 34, bt = 0.9, sat = 0.25, tint = C(228, 218, 255), haze = 0.4 }),
 			layers = L(
-				STARS(60, STAR_W, { spin = 0.5, tilt = 35, size = { 0.25, 0.9 } }),
-				{ "band", { az = 30, tilt = 55, width = 17, n = 560, col = { C(150, 100, 255), C(255, 120, 200), C(100, 190, 255) }, core = { C(255, 225, 255), C(255, 190, 230) }, coreW = 38 } },
-				{ "nebula", { az = 205, el = 26, w = 40, h = 20, n = 150, col = { C(255, 90, 170), C(190, 90, 255) }, a = 0.86, em = 0.9, roll = 20 } },
-				{ "nebula", { az = 300, el = 42, w = 34, h = 18, n = 130, col = { C(70, 200, 255), C(120, 120, 255) }, a = 0.86, em = 0.9, roll = -30 } }
+				STARS(90, STAR_W, { spin = 0.5, tilt = 35, size = { 0.25, 1.0 } }),
+				{ "band", { az = 30, tilt = 55, width = 17, n = 640, col = { C(150, 100, 255), C(255, 120, 200), C(100, 190, 255) }, core = { C(255, 225, 255), C(255, 190, 230) }, coreW = 38 } },
+				{ "spiral", { az = 5, el = 44, r = 13.5, roll = 20, tilt = 0.58, arms = 2, segs = 6, turns = 0.85, n = 480, col = { C(140, 175, 255), C(255, 160, 215) }, core = C(255, 236, 196) } },
+				{ "spiral", { az = 250, el = 24, r = 6, roll = -40, tilt = 0.42, arms = 2, segs = 4, dust = false, turns = 0.7, n = 220, col = { C(255, 190, 150), C(170, 190, 255) }, core = C(255, 222, 172) } },
+				{ "nebula", { az = 205, el = 26, w = 40, h = 20, n = 190, col = { C(255, 90, 170), C(190, 90, 255) }, a = 0.86, em = 0.9, roll = 20 } },
+				{ "nebula", { az = 205, el = 26, w = 12, h = 8, n = 40, lobes = 1, size = { 1, 2.4 }, col = { WHITE, C(255, 200, 235) }, a = 0.8, em = 1, roll = 20, under = false } },
+				{ "nebula", { az = 300, el = 42, w = 34, h = 18, n = 170, col = { C(70, 200, 255), C(120, 120, 255) }, a = 0.86, em = 0.9, roll = -30 } },
+				{ "nebula", { az = 300, el = 42, w = 10, h = 7, n = 36, lobes = 1, size = { 1, 2.2 }, col = { WHITE, C(200, 230, 255) }, a = 0.8, em = 1, roll = -30, under = false } },
+				{ "streak", { every = { 6, 12 }, pool = 2, len = 12, speed = 36, big = 0.05, first = 3 } }   -- ときどき、流れ星
 			) }
 		S { id = "milkyway", cat = 1, name = "天の川", icon = "✨", t = 0.5, zen = C(3, 6, 30), hor = C(44, 74, 140),
 			o = M2(NIGHT, { amb = C(22, 28, 56), oamb = C(56, 70, 122), stars = 5000, tint = C(220, 230, 255), bi = 0.8 }),
@@ -16249,22 +16781,28 @@ end
 		S { id = "nebula", cat = 1, name = "星雲", icon = "🔮", t = 2, zen = C(8, 4, 40), hor = C(150, 60, 140),
 			o = M2(NIGHT, { amb = C(30, 22, 58), oamb = C(66, 52, 112), stars = 3500, sat = 0.3, tint = C(240, 220, 255), bi = 1.0 }),
 			layers = L(
-				STARS(60, { WHITE, C(255, 220, 240), C(210, 230, 255) }, { spin = 0.3, tilt = 20, size = { 0.25, 0.9 } }),
-				{ "nebula", { az = 20, el = 26, w = 44, h = 24, n = 150, lobes = 3, col = { C(255, 80, 150), C(255, 140, 90) }, a = 0.86, em = 0.9, roll = 15 } },
-				{ "nebula", { az = 120, el = 36, w = 44, h = 24, n = 150, lobes = 3, col = { C(40, 220, 200), C(70, 150, 255) }, a = 0.86, em = 0.9, roll = -25 } },
-				{ "nebula", { az = 205, el = 22, w = 44, h = 24, n = 150, lobes = 3, col = { C(255, 150, 70), C(255, 90, 60) }, a = 0.86, em = 0.9, roll = 35 } },
-				{ "nebula", { az = 205, el = 22, w = 16, h = 28, n = 60, size = { 1.5, 3.5 }, col = { C(14, 4, 12) }, a = 0.84, dark = true, roll = 70 } },
-				{ "nebula", { az = 290, el = 44, w = 44, h = 24, n = 150, lobes = 3, col = { C(160, 100, 255), C(230, 90, 220) }, a = 0.86, em = 0.9, roll = -10 } },
-				{ "nebula", { az = 70, el = 58, w = 36, h = 20, n = 130, lobes = 3, col = { C(80, 140, 255), C(120, 90, 255) }, a = 0.86, em = 0.9, roll = 50 } }
+				STARS(90, { WHITE, C(255, 220, 240), C(210, 230, 255) }, { spin = 0.3, tilt = 20, size = { 0.25, 1.0 } }),
+				{ "nebula", { az = 20, el = 26, w = 44, h = 24, n = 200, lobes = 3, col = { C(255, 80, 150), C(255, 140, 90) }, a = 0.86, em = 0.9, roll = 15 } },
+				{ "nebula", { az = 20, el = 26, w = 13, h = 8, n = 40, lobes = 1, size = { 1, 2.4 }, col = { WHITE, C(255, 210, 190) }, a = 0.8, em = 1, roll = 15, under = false } },
+				{ "nebula", { az = 120, el = 36, w = 44, h = 24, n = 200, lobes = 3, col = { C(40, 220, 200), C(70, 150, 255) }, a = 0.86, em = 0.9, roll = -25 } },
+				{ "nebula", { az = 120, el = 36, w = 13, h = 8, n = 40, lobes = 1, size = { 1, 2.4 }, col = { WHITE, C(200, 245, 255) }, a = 0.8, em = 1, roll = -25, under = false } },
+				{ "nebula", { az = 205, el = 22, w = 44, h = 24, n = 200, lobes = 3, col = { C(255, 150, 70), C(255, 90, 60) }, a = 0.86, em = 0.9, roll = 35 } },
+				{ "nebula", { az = 205, el = 22, w = 16, h = 28, n = 80, size = { 1.5, 3.5 }, col = { C(14, 4, 12) }, a = 0.84, dark = true, roll = 70 } },
+				{ "nebula", { az = 290, el = 44, w = 44, h = 24, n = 200, lobes = 3, col = { C(160, 100, 255), C(230, 90, 220) }, a = 0.86, em = 0.9, roll = -10 } },
+				{ "nebula", { az = 290, el = 44, w = 13, h = 8, n = 40, lobes = 1, size = { 1, 2.4 }, col = { WHITE, C(240, 205, 255) }, a = 0.8, em = 1, roll = -10, under = false } },
+				{ "nebula", { az = 70, el = 58, w = 36, h = 20, n = 170, lobes = 3, col = { C(80, 140, 255), C(120, 90, 255) }, a = 0.86, em = 0.9, roll = 50 } }
 			) }
 		S { id = "aurora", cat = 1, name = "オーロラ", icon = "💫", t = 0, zen = C(4, 14, 40), hor = C(40, 160, 130),
 			o = M2(NIGHT, { amb = C(24, 34, 56), oamb = C(60, 86, 116), stars = 3500, tint = C(220, 255, 240), sat = 0.25, bi = 0.9 }),
 			layers = L(
-				STARS(50, { WHITE, C(210, 255, 240), C(200, 215, 255) }, { spin = 0.3, tilt = 40 }),
-				{ "curtain", { az = 10, span = 120, n = 100, el = 11, hgt = 27, wave = 5, folds = 2.3, speed = 0.33, col = "green", a = 0.36 } },
-				{ "curtain", { az = 85, span = 80, n = 64, el = 15, hgt = 20, wave = 4, folds = 3, speed = 0.27, col = "violet", a = 0.26, d = 0.985 } },
-				{ "curtain", { az = 300, span = 70, n = 56, el = 13, hgt = 18, wave = 3.5, folds = 2.6, speed = 0.3, col = "teal", a = 0.26, d = 0.987 } },
-				{ "glow", { at = { 10, 12 }, w = 100, h = 18, col = C(60, 255, 160), a = 0.22 } },
+				STARS(80, { WHITE, C(210, 255, 240), C(200, 215, 255) }, { spin = 0.3, tilt = 40, size = { 0.25, 0.95 } }),
+				{ "curtain", { az = 40, span = 150, n = 40, el = 22, hgt = 24, wave = 3, folds = 1.6, speed = 0.18, col = "crimson", a = 0.15, d = 0.986, pulse = 0.5, halo = false } },   -- 高いところの、うすい赤いカーテン
+				{ "curtain", { az = 10, span = 120, n = 120, el = 11, hgt = 27, wave = 5, folds = 2.3, speed = 0.33, col = "green", col2 = "teal", a = 0.38, pulse = 0.85, pf = 1.7, ps = 0.8 } },
+				{ "curtain", { az = 85, span = 80, n = 80, el = 15, hgt = 20, wave = 4, folds = 3, speed = 0.27, col = "violet", col2 = "crimson", a = 0.27, d = 0.985, pulse = 0.8, pf = 2.1, ps = -0.6 } },
+				{ "curtain", { az = 300, span = 70, n = 70, el = 13, hgt = 18, wave = 3.5, folds = 2.6, speed = 0.3, col = "teal", col2 = "green", a = 0.27, d = 0.987, pulse = 0.8, pf = 1.9, ps = 0.7 } },
+				{ "glow", { at = { 10, 12 }, w = 110, h = 20, col = C(60, 255, 160), a = 0.2 } },
+				{ "glow", { at = { 85, 15 }, w = 70, h = 14, col = C(170, 110, 255), a = 0.14 } },
+				{ "streak", { every = { 9, 18 }, pool = 1, len = 10, speed = 34, first = 5, train = false } },
 				{ "ridge", { kind = "pine", rows = 2, n = 34, col = { C(8, 16, 22), C(1, 4, 8) }, h = { 1.4, 3.6 }, y = -2 } }
 			),
 			live = {
@@ -16274,11 +16812,11 @@ end
 		S { id = "meteors", cat = 1, name = "流星群", icon = "🌠", t = 0, zen = C(2, 4, 24), hor = C(30, 50, 112),
 			o = M2(NIGHT, { amb = C(20, 24, 52), oamb = C(52, 62, 112), stars = 5000, tint = C(215, 225, 255) }),
 			layers = L(
-				STARS(70, STAR_W, { spin = 0.4, tilt = 25 }),
+				STARS(100, STAR_W, { spin = 0.4, tilt = 25, size = { 0.25, 1.0 } }),
 				FAINT(200, 40),
 				{ "orb", { at = "moon", kind = "moon", deg = 7, col = C(235, 240, 255), halo = { C(190, 205, 255), 3.6, 0.5 } } },
-				{ "streak", { every = { 0.4, 1.2 }, pool = 5, len = 14, speed = 44 } },
-				{ "streak", { every = { 2.5, 5 }, pool = 2, len = 26, speed = 30, w = 0.55, col = C(255, 235, 200), first = 1 } }
+				{ "streak", { radiant = { 40, 56 }, every = { 0.3, 1.0 }, pool = 7, len = 14, speed = 44, big = 0.06 } },
+				{ "streak", { radiant = { 40, 56 }, every = { 2.5, 5 }, pool = 2, len = 26, speed = 30, w = 0.55, col = C(255, 235, 200), first = 1, big = 0.4 } }
 			) }
 		S { id = "planets", cat = 1, name = "惑星", icon = "🌏", t = 23, zen = C(4, 6, 34), hor = C(50, 56, 130),
 			o = M2(NIGHT, { stars = 4000, tint = C(225, 230, 255) }),
@@ -16286,9 +16824,19 @@ end
 				STARS(60, STAR_W, { spin = 0.25, tilt = 30 }),
 				FAINT(60, 45),
 				{ "orb", { at = { 140, 26 }, kind = "planet", deg = 15, col = C(226, 170, 110), bands = { C(238, 196, 140), C(208, 150, 98), C(246, 214, 168), C(190, 130, 86) }, lit = C(255, 226, 180),
-					ring = { { C(250, 226, 184), C(214, 188, 150), C(236, 210, 170) }, 2.15, -17, 3, 0.26 }, halo = { C(255, 190, 120), 2.2, 0.35 } } },
+					ring = { { C(250, 226, 184), C(214, 188, 150), C(236, 210, 170) }, 2.15, -17, 3, 0.26 }, halo = { C(255, 190, 120), 2.2, 0.35 }, rspin = 0.18, rn = 36 } },
 				{ "orb", { at = { 250, 34 }, kind = "planet", deg = 6, col = C(70, 130, 235), bands = { C(90, 150, 245), C(60, 110, 215) }, lit = C(160, 205, 255), halo = { C(110, 170, 255), 2.4, 0.4 } } },
-				{ "orb", { at = { 205, 12 }, orbit = 0.3, kind = "moon", deg = 3, col = C(220, 220, 232), halo = { C(200, 205, 230), 3, 0.3 } } }
+				{ "orb", { at = { 205, 12 }, orbit = 0.3, kind = "moon", deg = 3, col = C(220, 220, 232), halo = { C(200, 205, 230), 3, 0.3 } } },
+				{ "orb", { at = { 20, 22 }, kind = "planet", deg = 5, col = C(196, 98, 62), bands = { C(210, 120, 80), C(170, 78, 50), C(224, 150, 104) }, lit = C(255, 186, 150), halo = { C(255, 140, 90), 2.2, 0.3 }, light = { 0.7, 0.4 } } },
+				{ "orb", { at = { 330, 42 }, kind = "planet", deg = 10, col = C(214, 176, 136), bands = { C(236, 206, 168), C(176, 122, 88), C(248, 228, 198), C(150, 96, 72), C(226, 190, 150) }, lit = C(255, 236, 200), halo = { C(255, 210, 150), 2.0, 0.28 }, light = { -0.3, 0.7 } } },
+				{ "orb", { at = { 75, 15 }, kind = "planet", deg = 7, col = C(36, 98, 214), bands = { C(46, 120, 230), C(62, 150, 110), C(236, 246, 255), C(36, 92, 200), C(90, 160, 96), C(250, 252, 255) }, lit = C(150, 205, 255), halo = { C(110, 170, 255), 2.5, 0.45 } } },
+				{ "orb", { at = { 185, 54 }, kind = "planet", deg = 5, col = C(142, 96, 206), bands = { C(166, 120, 226), C(120, 76, 186) }, lit = C(210, 180, 255),
+					ring = { { C(226, 206, 252), C(186, 160, 226) }, 1.95, 24, 2, 0.3 }, halo = { C(170, 130, 255), 2.3, 0.35 }, rspin = -0.22, rn = 20 } },
+				{ "orb", { at = { 290, 10 }, orbit = 0.18, kind = "planet", deg = 3.4, col = C(220, 78, 36), bands = { C(255, 150, 60), C(120, 28, 20), C(255, 110, 40) }, lit = C(255, 200, 120), halo = { C(255, 120, 50), 2.6, 0.5 } } },
+				{ "orb", { at = { 110, 48 }, kind = "planet", deg = 3.8, col = C(210, 230, 248), bands = { C(236, 246, 255), C(170, 204, 236) }, lit = WHITE, halo = { C(190, 225, 255), 2.2, 0.4 } } },
+				{ "orb", { at = { 45, 38 }, kind = "planet", deg = 1.8, steps = 3, col = C(120, 200, 170), lit = C(200, 255, 230), halo = { C(150, 230, 200), 2.4, 0.3 } } },
+				{ "orb", { at = { 232, 62 }, kind = "planet", deg = 1.4, steps = 3, col = C(240, 200, 120), lit = C(255, 240, 190), halo = { C(255, 220, 140), 2.4, 0.3 } } },
+				{ "orb", { at = { 352, 18 }, kind = "planet", deg = 2.1, steps = 3, col = C(200, 120, 170), lit = C(255, 190, 230), halo = { C(240, 150, 210), 2.4, 0.3 } } }
 			) }
 		S { id = "eclipse", cat = 1, name = "皆既日食", icon = "🌑", t = 14.5, zen = C(14, 12, 36), hor = C(90, 70, 110),
 			o = { lum = 0.45, amb = C(40, 38, 62), oamb = C(84, 80, 120), brm = 0.62, dens = 0.2, haze = 0.6, glare = 0, stars = 1750, sunS = 0, moonS = 0, cc = 0.15, cd = 0.5, ccol = C(70, 60, 90), bi = 1.3, bs = 40, bt = 0.8, ri = 0, tint = C(205, 200, 235), sat = -0.1 },
@@ -16381,40 +16929,47 @@ end
 				{ "drift", { kind = "mist", k = 1.6, col = { WHITE } } },
 				{ "drift", { kind = "sparkle", k = 0.4 } }
 			) }
-		S { id = "sakura", cat = 2, name = "桜吹雪", icon = "🌸", t = 16, zen = C(250, 170, 205), hor = C(255, 226, 236),
-			o = M2(DAY, { lum = 0.85, dens = 0.26, haze = 0.8, cc = 0.5, ccol = C(255, 226, 236), sat = 0.2, tint = C(255, 236, 244), glare = 0.3 }),
+		S { id = "sakura", cat = 2, name = "桜吹雪", icon = "🌸", t = 16, zen = C(246, 126, 184), hor = C(255, 214, 230),
+			o = M2(DAY, { lum = 0.85, dens = 0.46, off = 0.08, haze = 2.4, cc = 0.6, cd = 0.8, ccol = C(255, 214, 232), sat = 0.32, tint = C(255, 216, 236), glare = 0.3, bi = 0.55,
+				ac = C(255, 196, 222), ad = C(255, 118, 178), top = C(255, 200, 226), amb = C(150, 100, 126), oamb = C(238, 172, 204), brm = 0.9 }),
 			layers = L(
+				{ "haze", { y = 2, h = 18, col = { C(255, 182, 214) }, em = 0.4, a = 0.5 } },
 				{ "drift", { kind = "petals", k = 1.3, area = 100 } },
 				{ "drift", { kind = "sparkle", k = 0.6, col = { C(255, 200, 225), C(255, 240, 245) } } },
-				RING(9, { 6, 32 }, { C(255, 205, 225), C(255, 232, 240), C(250, 185, 210) }, { a = 0.82, em = 0.4, shade = C(220, 140, 175) }),
-				{ "glow", { at = "sun", w = 60, h = 60, col = C(255, 220, 230), a = 0.35 } },
-				{ "ridge", { kind = "hill", rows = 3, n = 16, col = { C(176, 196, 182), C(100, 140, 110) }, h = { 1.2, 3.4 }, y = -2 } }
+				RING(10, { 5, 34 }, { C(255, 190, 216), C(255, 226, 238), C(250, 164, 198) }, { a = 0.62, em = 0.45, shade = C(214, 118, 166), h = 14, w = 44 }),
+				{ "glow", { at = "sun", w = 70, h = 70, col = C(255, 214, 232), a = 0.4 } },
+				{ "ridge", { kind = "hill", rows = 3, n = 16, col = { C(236, 178, 204), C(172, 108, 140) }, h = { 1.2, 3.4 }, y = -2 } }
 			) }
-		S { id = "autumn", cat = 2, name = "紅葉の夕暮れ", icon = "🍁", t = 17, zen = C(150, 90, 110), hor = C(255, 170, 80),
-			o = M2(DAY, { lum = 0.65, glare = 0.9, haze = 1.6, sunS = 30, ccol = C(255, 190, 120), tint = C(255, 232, 208), sat = 0.3, amb = C(90, 70, 78), oamb = C(160, 124, 112), brm = 0.8 }),
+		S { id = "autumn", cat = 2, name = "紅葉の夕暮れ", icon = "🍁", t = 17.3, zen = C(118, 52, 96), hor = C(255, 140, 50),
+			o = M2(DAY, { lum = 0.62, dens = 0.48, off = 0.06, haze = 2.6, glare = 1.0, sunS = 32, cc = 0.6, ccol = C(255, 172, 100), tint = C(255, 206, 148), sat = 0.42, con = 0.1,
+				ac = C(255, 138, 48), ad = C(190, 58, 58), top = C(255, 170, 90), amb = C(96, 60, 60), oamb = C(184, 112, 90), brm = 0.8 }),
 			layers = L(
+				{ "haze", { y = 2, h = 18, col = { C(255, 150, 70) }, em = 0.45, a = 0.5 } },
 				{ "drift", { kind = "leaves", k = 1.2, area = 100 } },
-				{ "glow", { at = "sun", w = 60, h = 60, col = C(255, 190, 110), a = 0.5 } },
-				RING(9, { 5, 28 }, { C(255, 180, 100), C(240, 130, 76), C(255, 210, 140) }, { a = 0.8, em = 0.5, shade = C(120, 60, 60) }),
+				{ "glow", { at = "sun", w = 80, h = 80, col = C(255, 176, 90), a = 0.55 } },
+				RING(10, { 4, 30 }, { C(255, 176, 96), C(232, 112, 66), C(255, 208, 136) }, { a = 0.64, em = 0.55, shade = C(130, 52, 56), h = 14, w = 44 }),
 				{ "ridge", { kind = "pine", rows = 3, n = 28, col = { C(150, 80, 44), C(46, 22, 16) }, h = { 1.4, 3.8 }, y = -2 } },
 				{ "drift", { kind = "dust", k = 0.7, col = { C(255, 210, 150) } } }
 			) }
-		S { id = "summer", cat = 2, name = "夏の青空", icon = "🌻", t = 12.5, zen = C(16, 108, 238), hor = C(140, 206, 255),
-			o = M2(DAY, { lum = 1, dens = 0.2, haze = 0.5, glare = 0.8, sunS = 26, cc = 0.7, cd = 0.9, ccol = WHITE, sat = 0.38, con = 0.08, tint = C(255, 252, 240), bi = 0.45 }),
+		S { id = "summer", cat = 2, name = "夏の青空", icon = "🌻", t = 12, zen = C(0, 84, 232), hor = C(118, 200, 255),
+			o = M2(DAY, { lum = 1, dens = 0.18, off = 0.12, haze = 0.4, glare = 0.8, sunS = 28, cc = 0.75, cd = 0.9, ccol = WHITE, sat = 0.5, con = 0.1, tint = C(255, 247, 220), bi = 0.5,
+				ac = C(108, 188, 255), ad = C(0, 88, 235), top = C(255, 244, 212), amb = C(110, 140, 190), oamb = C(190, 214, 245), brm = 1.15 }),
 			layers = L(
-				RING(10, { 3, 46 }, { WHITE, C(246, 250, 255), C(255, 252, 244) }, { a = 0.72, em = 0.22, shade = C(150, 176, 214), h = 20, w = 46, n = 70 }),
-				{ "glow", { at = "sun", w = 70, h = 70, col = C(255, 248, 205), a = 0.5 } },
+				RING(10, { 3, 46 }, { WHITE, C(246, 250, 255), C(255, 252, 244) }, { a = 0.62, em = 0.22, shade = C(140, 170, 214), h = 22, w = 48, n = 76 }),
+				{ "glow", { at = "sun", w = 80, h = 80, col = C(255, 246, 200), a = 0.55 } },
 				{ "drift", { kind = "sparkle", k = 0.5, col = { C(255, 252, 220), WHITE } } },
-				{ "ridge", { kind = "dune", rows = 2, n = 14, col = { C(244, 220, 150), C(214, 180, 96) }, h = { 0.9, 2.2 }, y = -2 } }
+				{ "ridge", { kind = "dune", rows = 2, n = 14, col = { C(246, 220, 140), C(214, 176, 84) }, h = { 0.9, 2.2 }, y = -2 } }
 			) }
-		S { id = "winter", cat = 2, name = "冬の雪空", icon = "❄️", t = 10.5, zen = C(112, 146, 196), hor = C(226, 238, 252),
-			o = M2(DAY, { lum = 0.82, dens = 0.34, haze = 1.4, glare = 0.1, sunS = 14, cc = 0.85, cd = 0.9, ccol = C(232, 240, 250), sat = -0.15, con = 0.05, tint = C(236, 244, 255), bi = 0.5, ri = 0 }),
+		S { id = "winter", cat = 2, name = "冬の雪空", icon = "❄️", t = 9.5, zen = C(96, 124, 176), hor = C(220, 232, 248),
+			o = M2(DAY, { lum = 0.8, dens = 0.5, off = 0.05, haze = 3.0, glare = 0.05, sunS = 12, cc = 0.9, cd = 1, ccol = C(222, 232, 246), sat = -0.35, con = 0.06, tint = C(212, 230, 255), bi = 0.55, ri = 0,
+				ac = C(208, 222, 244), ad = C(118, 148, 200), top = C(210, 226, 250), amb = C(120, 136, 164), oamb = C(176, 194, 224), brm = 0.85 }),
 			layers = L(
-				RING(9, { 4, 38 }, { C(238, 243, 250), C(214, 224, 238), C(246, 249, 253) }, { a = 0.8, em = 0.25, shade = C(150, 166, 192), h = 16, w = 44 }),
+				{ "haze", { y = 2, h = 20, col = { C(226, 238, 252) }, em = 0.4, a = 0.5 } },
+				RING(10, { 4, 38 }, { C(232, 238, 248), C(206, 218, 236), C(242, 246, 252) }, { a = 0.66, em = 0.25, shade = C(140, 158, 190), h = 18, w = 46 }),
 				{ "drift", { kind = "snow", k = 1.5, area = 100 } },
 				{ "drift", { kind = "sparkle", k = 0.5, col = { C(235, 245, 255), WHITE } } },
 				{ "glow", { at = "sun", w = 50, h = 50, col = C(240, 246, 255), a = 0.3 } },
-				{ "ridge", { kind = "peak", rows = 3, n = 18, col = { C(214, 228, 248), C(120, 146, 190) }, h = { 1.8, 4.6 }, y = -2, cap = { WHITE, false } } }
+				{ "ridge", { kind = "peak", rows = 3, n = 18, col = { C(214, 228, 248), C(112, 140, 188) }, h = { 1.8, 4.6 }, y = -2, cap = { WHITE, false } } }
 			) }
 		S { id = "sandstorm", cat = 2, name = "砂嵐", icon = "🌵", t = 14, zen = C(196, 146, 86), hor = C(238, 196, 128),
 			o = M2(DAY, { lum = 0.7, dens = 0.4, haze = 3, glare = 0.4, sunS = 24, cc = 0.6, cd = 0.8, ccol = C(230, 180, 120), tint = C(255, 230, 190), con = 0.1, sat = 0.1, ri = 0.1 }),
@@ -16839,7 +17394,9 @@ end
 		BG.setCube(nil)                                 -- 前の空の絵ははずす (時刻のロックも とける)
 		if SXH.showClock then SXH.showClock() end
 		SHS.cur, SHS.look, SHS.base, SHS.res = i, copyLook(d.look), copyLook(d.look), nil
+		local keepFin = st.finSet and st.k.fin or nil   -- 自分でえらんだ「仕上げ」は、シェーダーを変えても、そのまま
 		st.k, st.tint = BG.neutralK(), nil              -- 色合い・こまかい調整は、いったんなし (シェーダーの見た目そのままにする)
+		if keepFin then st.k.fin = keepFin end
 		BG.setShader(SHS.look)
 		if d.t then BG.setTime(d.t, true) end           -- 太陽・月の位置が合う時刻へ (すぐ)
 		if SXH.sync then SXH.sync() end                 -- 色合い・調整の表示と、背景スタイルのカードの印を、合わせる
@@ -17279,15 +17836,25 @@ end
 		{ "雲の量", "cloud", 0, 2, 1 }, { "雲のこさ", "cdens", 0, 2, 1 }, { "空気", "air", 0, 2, 1 },
 		{ "もや", "haze", 0, 2, 1 }, { "まぶしさ", "glare", 0, 2, 1 }, { "明るさ", "bright", 0.2, 2, 1 },
 		{ "彩度", "sat", -1, 1, 0 }, { "くっきり", "con", -0.5, 0.5, 0 }, { "にじみ", "bloom", 0, 2, 1 }, { "光の筋", "rays", 0, 2, 1 },
+		{ "ReShade風の仕上げ", "fin", 0, 2, 0 },
 	}
 	for _, a in ipairs(ADJ) do
 		local key = a[2]
 		KS[key] = e:slider(a[1], a[3], a[4], function(v)
 			BG.st.k[key] = v
+			if key == "fin" then BG.st.finSet, BG.st.finAuto = true, nil end   -- 自分でえらんだ仕上げは、シェーダーを変えても、そのまま
 			BG.begin()
 			sceneGrp.mark(0)
 		end, a[5], Color3.fromRGB(99, 102, 241), CYAN)
 	end
+	BG.onFin = function() if KS.fin then KS.fin:set(BG.st.k.fin or 0) end end   -- シェーダーを選んで自動でつけた時も、スライダーの表示をあわせる
+	e:note("仕上げ = 1 は ReShade のような、こい色・くっきり・光のにじみ。2 は Extravi のプリセットのような、さらに強いにじみ・光の筋に、遠くのふんわりしたぼかしも入ります。シェーダーの空を選ぶと、自動で 1 になります。")
+	UIs.btnRow(e, {
+		{ "仕上げなし", function() BG.st.k.fin, BG.st.finSet, BG.st.finAuto = 0, true, nil KS.fin:set(0) BG.begin() sceneGrp.mark(0) end },
+		{ "ReShade風", function() BG.st.k.fin, BG.st.finSet, BG.st.finAuto = 1, true, nil KS.fin:set(1) BG.begin() sceneGrp.mark(0) end },
+		{ "Extravi風", function() BG.st.k.fin, BG.st.finSet, BG.st.finAuto = 1.7, true, nil KS.fin:set(1.7) BG.begin() sceneGrp.mark(0) end },
+		{ "めちゃくちゃ", function() BG.st.k.fin, BG.st.finSet, BG.st.finAuto = 2, true, nil KS.fin:set(2) BG.begin() sceneGrp.mark(0) end },
+	})
 	celT = e:toggle("太陽・月・星を出す", function(s)
 		if s then BG.st.celest = BG.st.faces and true or nil else BG.st.celest = false end
 		BG.begin()
@@ -17299,6 +17866,7 @@ end
 	e:button("↺ 色合いと調整をもとにもどす", function()
 		local st = BG.st
 		st.tint, st.k, st.celest, st.clouds = nil, BG.neutralK(), nil, nil
+		st.finSet, st.finAuto = nil, nil
 		BG.settle()
 		syncControls()
 		sceneGrp.mark(0)
@@ -17845,7 +18413,7 @@ do
 	e:button("シェーダーをやめる", dropShader)
 
 	e:title("③ 季節 (春夏秋冬)")
-	e:note("春・夏・秋・冬の色に、地面ぜんたいを変えます。草と濃い草と砂で、色の濃さがちがいます (濃い草は濃く、砂はうすく。夏の砂は、黄色よりの砂の色です)。いっしょに、空も季節の空に変わり、春は桜の木・夏は砂にヒマワリ・秋は紅葉の木が、自分のまわりに生えます (冬は何も生えません)。春は花びら・秋は落ち葉・冬は雪が、空の上から降ります (夏は降りません)。もう一度押すと、やめます。")
+	e:note("春・夏・秋・冬の色に、地面ぜんたいを変えます。草と濃い草と砂で、色の濃さがちがいます (濃い草は濃く、砂はうすく)。夏は、地面ぜんたいが、緑ではなく 黄色い砂 (Sand) になります。いっしょに、空も季節の空に変わり、春は桜の木・夏は砂にヒマワリ・秋は紅葉の木が、自分のまわりに生えます (冬は何も生えません)。春は花びら・秋は落ち葉・冬は雪が、空の上から降ります (夏は降りません)。もう一度押すと、やめます。")
 	local seInfo = UIs.infoRow(e, 32, "季節を押すと、ここに説明が出ます。")
 	local seMarks = UIs.lazyMarks()
 	local seCols = LAY.cols(LAY.NARROW and 100 or 150)
@@ -17919,7 +18487,7 @@ do
 	end, true)
 	e:note("春 = 桜吹雪 / 夏 = 夏の青空 / 秋 = 紅葉の夕暮れ / 冬 = 冬の雪空 に変わります。「空のシェーダー」のページで選んだ空とは、同時には使えません (あとから選んだほうになります)。OFFにすると、空は変えません。")
 	local gardenT = e:toggle("木・花を生やす (春 = 桜 / 夏 = ヒマワリ / 秋 = 紅葉)", function(s) G.setGarden(s) end, true)
-	e:note("季節を選ぶと、自分のまわりの草 (砂) の上の、ランダムな場所に生やします (春・秋 = 5〜15本の木 / 夏 = 砂にヒマワリ / 冬 = なし)。いきなり作ると重くなるので、すこしずつ作ります。壁・建物・岩のある場所には生やしません。ぶつからないので、通りぬけられます。重い時は、OFFにしてください。")
+	e:note("季節を選ぶと、自分のまわりの草 (砂) の上の、ランダムな場所に生やします (春・秋 = 15〜30本の木 (スマホは10〜20本) / 夏 = 砂にヒマワリ / 冬 = なし)。いきなり作ると重くなるので、すこしずつ作ります。壁・建物・岩のある場所には生やしません。幹と根には、ちゃんとぶつかります (枝と葉は、通りぬけられます)。重い時は、OFFにしてください。")
 	e:button("🌳 いまの場所のまわりに、生やしなおす", function() G.regrow() end)
 
 	e:title("粒を降らせる場所")
@@ -17933,7 +18501,7 @@ do
 		{ name = "自分のまわり", icon = "🧍", c1 = Color3.fromRGB(150, 220, 170), c2 = Color3.fromRGB(70, 150, 120), wide = false,
 			desc = "自分の頭の上の空から、地面まで降ります。軽いです。" },
 		{ name = "マップ全体", icon = "🗺️", c1 = Color3.fromRGB(130, 190, 245), c2 = Color3.fromRGB(80, 100, 200), wide = true,
-			desc = "遠くの空まで、大きい粒を重ねて、マップ全体に降らせます。粒がたくさん出るので、高性能PC向きです (重い時は「自分のまわり」に)。" },
+			desc = "大きさのちがう輪を4つ (スマホは3つ) 重ねて、遠くの空まで、マップ全体に降らせます。粒がたくさん出るので、高性能PC向きです (重い時は「自分のまわり」に)。" },
 	}
 	scMarks.mark(1)
 	UIs.addLazy(12, function()
@@ -17950,6 +18518,14 @@ do
 		end
 	end)
 
+	e:title("粒の大きさ・多さ・速さ / 木のゆれ")
+	e:note("春の花びら・秋の落ち葉・冬の雪の粒を、好みに合わせます (1 = ふつう)。多さを大きくするほど、粒がたくさん降ります (重い時は、少なく)。動かすと、すぐに変わります。")
+	local seaSizeS = e:slider("粒の大きさ", 0.3, 3, function(v) G.setSeaSize(v) end, 1)
+	local seaAmtS = e:slider("粒の多さ", 0.1, 3, function(v) G.setSeaAmount(v) end, 1)
+	local seaSpdS = e:slider("粒の降る速さ", 0.4, 2.5, function(v) G.setSeaSpeed(v) end, 1)
+	local swayT = e:toggle("木の葉を、風でゆらす", function(s) G.setSway(s) end, true)
+	e:note("ONだと、近くの木の葉が風でゆれます (幹と枝は動きません)。遠い木は、ゆれません。重い時は、OFFにしてください。")
+
 	e:title("地面をぜんぶ元にもどす")
 	e:note("色・シェーダー・季節を、ぜんぶやめて、もとの地面にもどします (「軽量化」で変えた草は、軽量化の状態にもどります)。")
 	e:button("🌿 地面をぜんぶ元にもどす", function()
@@ -17962,6 +18538,7 @@ do
 		powS:set(1) pudS:set(1) spkT:set(true)
 		skyOn = true skyT:set(true) gardenT:set(true)
 		scMarks.mark(1) scInfo("自分のまわり — " .. SCOPE[1].desc)
+		seaSizeS:set(1) seaAmtS:set(1) seaSpdS:set(1) swayT:set(true)
 		shInfo("シェーダーを押すと、ここに説明が出ます。")
 		seInfo("季節を押すと、ここに説明が出ます。")
 		showStatus(G.status())
@@ -17973,7 +18550,7 @@ do
 (function()
 	local H = HQ
 	local e = Lib.element(pages[13])
-	local SHORT = { bloom = "光のにじみ", rays = "太陽の光の筋", vignette = "ふちの暗さ", shadow = "足もとの影" }
+	local SHORT = { bloom = "光のにじみ", rays = "太陽の光の筋", vignette = "ふちの暗さ", shadow = "足もとの影", dof = "遠くのぼかし", soft = "影のやわらかさ" }
 
 	e:title("✨ 高画質化 (軽くて、きれい)")
 	e:note("色・つや・ふちの暗さ・足もとの影を整えて、画面をきれいにします。ロブロックス本体の画質が低い (1〜3) 時でも効くものを中心にしてあるので、FPSをほとんど落としません。「軽量化」と同時に使えます。この画面だけの見た目で、ほかの人には見えません。")
@@ -17996,8 +18573,8 @@ do
 			for _, id in ipairs(s.autoOff) do names[#names + 1] = SHORT[id] or id end
 			t = t .. "\n⚠ FPSが下がったので、自動でOFFにしました: " .. table.concat(names, "・")
 		end
-		if s.quality and s.quality <= 3 and (H.cfg.bloom or H.cfg.rays) then
-			t = t .. "\n※ 画質が低いので、「光のにじみ」「太陽の光の筋」は出ないことがあります (色・つや・ふち・影は出ます)。"
+		if s.quality and s.quality <= 3 and (H.cfg.bloom or H.cfg.rays or H.cfg.dof) then
+			t = t .. "\n※ 画質が低いので、「光のにじみ」「太陽の光の筋」「遠くのぼかし」は出ないことがあります (色・つや・ふち・影は出ます)。"
 		end
 		if H.cfg.mats and s.matsFail then
 			t = t .. "\n⚠ 新しい素材の設定は、この環境では変えられませんでした。"
@@ -18052,7 +18629,10 @@ do
 		{ "ふつう", function() usePreset("normal") end },
 		{ "ばっちり", function() usePreset("best") end },
 	})
-	e:note("かるい = 色とつやだけ (いちばん軽い) / ふつう = 光のにじみ・足もとの影も / ばっちり = ふちの暗さも入れて、ぜんぶ。押すと、ここの項目が入れかわります。")
+	UIs.btnRow(e, {
+		{ "🚀 めちゃくちゃ高画質 (ReShade + Extravi風)", function() usePreset("ultra") end },
+	})
+	e:note("かるい = 色とつやだけ (いちばん軽い) / ふつう = 光のにじみ・足もとの影も / ばっちり = ふちの暗さも入れて、ぜんぶ / めちゃくちゃ高画質 = 「Extravi風」の色に、強い光のにじみ・遠くのぼかし・やわらかい影まで、ぜんぶ入り (いちばん重い。FPSが下がる項目は、自動でOFFにします)。押すと、ここの項目が入れかわります。")
 	lvS = e:slider("つよさ", 0, 1.5, function(v)
 		turnOn()
 		H.setLevel(v)
@@ -18070,6 +18650,8 @@ do
 		warm = { Color3.fromRGB(255, 180, 80), Color3.fromRGB(255, 100, 80) },
 		cool = { Color3.fromRGB(120, 190, 255), Color3.fromRGB(160, 150, 255) },
 		cinema = { Color3.fromRGB(50, 52, 74), Color3.fromRGB(214, 170, 110) },
+		reshade = { Color3.fromRGB(255, 170, 90), Color3.fromRGB(60, 120, 200) },
+		extravi = { Color3.fromRGB(255, 120, 70), Color3.fromRGB(70, 40, 110) },
 	}
 	local lkCols = LAY.cols(LAY.NARROW and 100 or 150)
 	local lkRow = e:row(gridHeight(#H.LOOKS, lkCols, LAY.CARD_H, 8))
@@ -18094,7 +18676,7 @@ do
 	end)
 
 	e:title("③ 入れるもの")
-	e:note("ブルームと太陽の筋は、ロブロックス本体の画質が高い時だけ画面に出ます。それ以外は、画質が低くても出ます。")
+	e:note("ブルーム・太陽の筋・遠くのぼかしは、ロブロックス本体の画質が高い時だけ画面に出ます。それ以外は、画質が低くても出ます。")
 	local itemInfo = UIs.infoRow(e, 32, "項目を押すと、ここに説明が出ます。")
 	togs = {}
 	for _, it in ipairs(H.ITEMS) do
@@ -18111,7 +18693,7 @@ do
 		H.setAuto(s)
 		showStatus(H.status())
 	end, true)
-	e:note("ONにした直後に、重くなりそうな項目 (光のにじみ・太陽の筋・ふちの暗さ・足もとの影) を1つずつ足して、FPSを見ます。下がりすぎる項目だけ、自動でOFFにします。")
+	e:note("ONにした直後に、重くなりそうな項目 (光のにじみ・太陽の筋・ふちの暗さ・足もとの影・遠くのぼかし・影のやわらかさ) を1つずつ足して、FPSを見ます。下がりすぎる項目だけ、自動でOFFにします。")
 	e:button("🔁 自動でOFFにした項目を、もう一度ためす", function()
 		H.retry()
 		showStatus(H.status())
@@ -19423,7 +20005,7 @@ function HP.bg()
 	local groups = {}
 	local SHL = B.SH
 	groups[#groups + 1] = { "空のシェーダー " .. #SHL.list .. "種", {
-		{ "空のシェーダー", "押すと、空の色・光と、空にうかぶ飾り (星・オーロラ・月・惑星・雲・山・お菓子・街あかり・花火など) が、ひとまとめですぐに変わります。ふだんは「かるい空」で、動きも軽いです。光っているカードをもう一度押すと、やめます。「背景スタイル」や画像の背景とは同時に使えません (あとから押したほうになります)。太陽や月の位置が合うように時刻も変わりますが、やめても時刻はそのままです。もっときれいな空の絵がほしい時は、下の「シェーダーの設定」の「高画質の空の絵」をオンにします (おもいです)。" },
+		{ "空のシェーダー", "押すと、空の色・光と、空にうかぶ飾り (星・オーロラ・月・惑星・雲・山・お菓子・街あかり・花火など) が、ひとまとめですぐに変わります。ふだんは「かるい空」で、動きも軽いです。光っているカードをもう一度押すと、やめます。「背景スタイル」や画像の背景とは同時に使えません (あとから押したほうになります)。太陽や月の位置が合うように時刻も変わりますが、やめても時刻はそのままです。もっときれいな空の絵がほしい時は、下の「シェーダーの設定」の「高画質の空の絵」をオンにします (おもいです)。シェーダーの空を選ぶと、ReShade のような「仕上げ」(こい色・くっきり・光のにじみ) が自動でつきます。強さは「空のこまかい調整」の「ReShade風の仕上げ」で変えられます。「銀河」には渦まき銀河、「流星群」には1点から広がる流れ星と光の筋、「オーロラ」には光の波が入っています。「惑星」は8つ以上で、土星の輪の上を光の粒が回ります。" },
 	} }
 	for c = 1, #SHL.cats do
 		local arr = {}
@@ -19496,6 +20078,11 @@ function HP.bg()
 		{ "くっきり", "明るい所と暗い所の差です。右へ動かすと、くっきりします。" },
 		{ "にじみ", "明るい所のにじみ (ブルーム) のかけ算です。" },
 		{ "光の筋", "太陽から出る光の筋のかけ算です。" },
+		{ "ReShade風の仕上げ", "ReShade + Extravi のプリセットのような「仕上げ」の強さです。0 = なし / 1 = ReShade風 (こい色・くっきり・光のにじみ・太陽の筋) / 2 = Extravi風 (さらに強いにじみ・光の筋と、遠くをふんわりぼかすピント)。シェーダーの空を選ぶと、自動で 1 になります (自分で動かすと、そのまま)。" },
+		{ "仕上げなし", "仕上げを 0 にします。空の色・光は、表のままです。" },
+		{ "ReShade風", "仕上げを 1 にします。色がこく・くっきりして、明るい所がふんわりにじみます。" },
+		{ "Extravi風", "仕上げを 1.7 にします。ReShade風より強いにじみ・光の筋と、遠くのやわらかいぼかしが入ります。" },
+		{ "めちゃくちゃ", "仕上げを 2 (いちばん強い) にします。ぼかしも、いちばん強く入ります。重い時は、「ReShade風」に下げてください。" },
 		{ "太陽・月・星を出す", "OFFにすると、太陽・月・星が消えます。" },
 		{ "雲を出す", "OFFにすると、雲が消えます。" },
 		{ "↺ 色合いと調整をもとにもどす", "色合いと、上の調整を、ぜんぶもとにもどします。" },
@@ -19568,16 +20155,22 @@ function HP.grass()
 	local se = {}
 	for i, d in ipairs(G.SEASONS) do se[i] = { label = d.icon .. " " .. d.name, desc = d.desc } end
 	groups[#groups + 1] = { "③ 季節 (春夏秋冬)", {
-		{ "季節", "押すと、地面ぜんたいが、その季節の色になります。草と濃い草と砂で、色のこさがちがいます (濃い草は濃く、砂はうすく。夏の砂は、黄色よりの砂の色です)。いっしょに、空も季節の空に変わり (春 = 桜吹雪 / 夏 = 夏の青空 / 秋 = 紅葉の夕暮れ / 冬 = 冬の雪空)、自分のまわりの草 (砂) の上に、春は桜の木・夏はヒマワリ・秋は紅葉の木が生えます (冬は何も生えません)。春は花びら・秋は落ち葉・冬は雪が、空の上から降ります (夏は降りません)。もう一度押すと、やめます。" },
+		{ "季節", "押すと、地面ぜんたいが、その季節の色になります。草と濃い草と砂で、色のこさがちがいます (濃い草は濃く、砂はうすく)。夏は、地面ぜんたいが、緑ではなく 黄色い砂 (Sand) になります。いっしょに、空も季節の空に変わり (春 = 桜吹雪 / 夏 = 夏の青空 / 秋 = 紅葉の夕暮れ / 冬 = 冬の雪空)、自分のまわりの草 (砂) の上に、春は桜の木・夏はヒマワリ・秋は紅葉の木が生えます (冬は何も生えません)。春は花びら・秋は落ち葉・冬は雪が、空の上から降ります (夏は降りません)。もう一度押すと、やめます。" },
 		{ "", lines(se) },
 		{ "季節をやめる", "いま使っている季節をやめて、粒も止め、木・花も消します。季節がえらんだ空も、やめます (空にあわせて変わった時刻も、もとにもどります)。色とシェーダーは、そのままです。" },
 		{ "空も、季節の空にする", "ONだと、季節を選んだ時に、空も季節の空に変わります (春 = 桜吹雪 / 夏 = 夏の青空 / 秋 = 紅葉の夕暮れ / 冬 = 冬の雪空)。「空のシェーダー」のページで選んだ空とは、同時には使えません (あとから選んだほうになります)。OFFにすると、空は変えません。" },
-		{ "木・花を生やす (春 = 桜 / 夏 = ヒマワリ / 秋 = 紅葉)", "ONだと、季節を選んだ時に、自分のまわりの草 (砂) の上の、ランダムな場所に、木・花を生やします。春と秋は 5〜15本の木 (幹・枝・根は WedgePart、葉は Part の玉)、夏は砂にヒマワリ、冬は何もなし。いきなり作ると重くなるので、すこしずつ作ります。壁・建物・岩のある場所には生やしません。ぶつからないので、通りぬけられます。重い時は、OFFにしてください。" },
+		{ "木・花を生やす (春 = 桜 / 夏 = ヒマワリ / 秋 = 紅葉)", "ONだと、季節を選んだ時に、自分のまわりの草 (砂) の上の、ランダムな場所に、木・花を生やします。春と秋は 15〜30本の木 (スマホは 10〜20本。幹・枝・根は WedgePart、葉は Part の玉)、夏は砂にヒマワリ、冬は何もなし。いきなり作ると重くなるので、すこしずつ作ります。壁・建物・岩のある場所には、人の足もとにも、生やしません。幹と根には、ちゃんとぶつかります (枝・葉は、通りぬけられます)。重い時は、OFFにしてください。" },
 		{ "🌳 いまの場所のまわりに、生やしなおす", "いまの季節の木・花を、いったん ぜんぶ消して、いま立っている場所のまわりに、生やしなおします。遠くへ歩いていったあとに、使います。" },
 	}, #se, sample(se, 4) }
 	groups[#groups + 1] = { "粒を降らせる場所", {
 		{ "🧍 自分のまわり", "春の花びら・秋の落ち葉・冬の雪を、自分の頭の上の空から、地面まで降らせます。いちばん軽いです。はじめは、こちらです。" },
-		{ "🗺️ マップ全体", "遠くの空まで、大きい粒を重ねて (3段)、マップ全体に降らせます。遠くの粒ほど大きく・速く動くので、遠くでも同じ見えかたになります。粒がたくさん出るので、高性能PC向きです。重い時は「自分のまわり」にしてください。" },
+		{ "🗺️ マップ全体", "遠くの空まで、大きい粒を重ねて (4段。スマホは3段)、マップ全体に降らせます。遠くの粒ほど大きく・速く動くので、遠くでも同じ見えかたになります。Roblox は、カメラから 1000 studs より遠い所では粒を出さないので、輪はぜんぶ、自分の真上の、地面から 560 studs いないに置きます。粒がたくさん出るので、高性能PC向きです。重い時は「自分のまわり」にしてください。" },
+	} }
+	groups[#groups + 1] = { "粒の大きさ・多さ・速さ / 木のゆれ", {
+		{ "粒の大きさ", "春の花びら・秋の落ち葉・冬の雪の、粒1つの大きさです (1 = ふつう)。小さくすると細かく、大きくするとふわふわした大きな粒になります。数は変わりません。" },
+		{ "粒の多さ", "空に舞う粒の数です (1 = ふつう)。大きくするほど、たくさん降ります。ふやした時は、空にも すぐ足されます。重い時は、へらしてください。" },
+		{ "粒の降る速さ", "粒が降りてくる速さです (1 = ふつう)。大きくすると、はやく降り、小さくすると、ゆっくり降ります (どちらも、空から地面まで、ちょうど降りきります)。" },
+		{ "木の葉を、風でゆらす", "ONだと、近くの木の葉が、風でゆれます (幹・枝・根は動きません)。上の葉ほど大きくゆれます。近い木ほどこまかく、遠い木は少なく、うんと遠い木は止めて、軽くしています。OFFにすると、葉はもとの場所にもどります。" },
 	} }
 	groups[#groups + 1] = { "地面をぜんぶ元にもどす", {
 		{ "🌿 地面をぜんぶ元にもどす", "色・シェーダー・季節を、ぜんぶやめて、もとの地面にもどします。画面のスライダーやボタンも、はじめの位置に戻ります。「軽量化」で変えた草は、軽量化の状態にもどります。" },
@@ -19586,7 +20179,7 @@ function HP.grass()
 		intro = {
 			"「🌿 地面のシェーダー」は、Workspace の Map の中の、草 (Grass)・濃い草 (LushGrass)・砂 (Sand) を、ぜんぶ見つけて、色・質感 (シェーダー)・季節を変えるページです。新しい物は何も足しません。この画面だけの見た目で、ほかの人には見えません。",
 			"順番は、①色 → ②シェーダー → ③季節 です。3つは組み合わせられます。ボタンはもう一度押すと、やめられます。",
-			"季節を選ぶと、空も季節の空に変わり、春は桜の木・夏はヒマワリ・秋は紅葉の木が、自分のまわりに生えます。春・秋・冬は、花びら・落ち葉・雪が、空の上から降ります。「粒を降らせる場所」で、「自分のまわり」か「マップ全体」を選べます。",
+			"季節を選ぶと、空も季節の空に変わり、春は桜の木・夏はヒマワリ・秋は紅葉の木が、自分のまわりに生えます (木は 15〜30本。幹と根には、ぶつかります)。春・秋・冬は、花びら・落ち葉・雪が、空の上から降ります。「粒を降らせる場所」で、「自分のまわり」か「マップ全体」を選べます。粒の大きさ・多さ・速さも、変えられます。",
 		},
 		groups = groups }
 end
