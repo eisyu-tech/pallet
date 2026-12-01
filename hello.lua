@@ -1,4 +1,4 @@
--- PalletStudio v3.0 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
+-- PalletStudio v3.1 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
 --       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない。
 -- サーバー側のコードは使わない (この LocalScript 1個だけで動く)。変えた見た目は、この画面だけに反映する (ほかの人には見えない)。
@@ -11032,6 +11032,7 @@ do
 			b.Transparency = ns(c.tr or { { 0, 0.4 }, { 1, 0.4 } })
 			b.LightEmission = c.light or 1
 			try(b, "LightInfluence", 0)
+			try(b, "TextureSpeed", 0)   -- 初期値は 1: 絵が 1秒に1回、ビームの上をながれる (惑星・月・星の光が行き来して見える)。いつも止める
 			b.FaceCamera = c.face ~= false
 			b.Segments = c.seg or 1
 			if c.c0 then b.CurveSize0 = c.c0 end
