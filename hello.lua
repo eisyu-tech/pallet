@@ -1,4 +1,4 @@
--- PalletStudio v3.3 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
+-- PalletStudio v3.4 (LocalScript): StarterPlayer > StarterPlayerScripts に入れる (これ1個だけで動く)
 -- 検出: Workspace の「<自分の@ID(ユーザー名)>SpawnedInToys」フォルダの直下にある PalletLightBrown だけを「板1, 板2…」として出す。
 --       他のフォルダ・他プレイヤーのフォルダの板は見ない。フォルダの自動作成はしない。
 -- サーバー側のコードは使わない (この LocalScript 1個だけで動く)。変えた見た目は、この画面だけに反映する (ほかの人には見えない)。
@@ -12266,7 +12266,7 @@ do
 				local h = rr * s * 1.3333
 				local a0 = att(o, base - u * rr, v, u)
 				local a1 = att(o, base + u * rr, v, u)
-				beam(o, a0, a1, { w = bw, col = col, tr = { { 0, 1 }, { 0.07, a }, { 0.93, a }, { 1, 1 } }, light = P.light or 0.8, seg = 36, c0 = h, c1 = -h })
+				beam(o, a0, a1, { w = bw, col = col, tr = { { 0, 1 }, { 0.07, a }, { 0.93, a }, { 1, 1 } }, light = P.light or 0.8, seg = 140, c0 = h, c1 = -h })   -- seg = 曲線をなんこの直線で描くか (多いほど なめらか。少ないと カクカクに見える)
 			end
 		end
 
@@ -12373,7 +12373,7 @@ do
 					local ax, up = vo(0, side, 0), vo(1, 0, 0)
 					local a0 = att(frame, vo(-R, 0, 0), ax, up)
 					local a1 = att(frame, vo(R, 0, 0), ax, up)
-					beam(frame, a0, a1, { w = max(size * 0.03, 1), col = ec, tr = { { 0, 0.3 }, { 1, 0.3 } }, light = 1, seg = 28, c0 = R * 1.3333, c1 = -R * 1.3333 })
+					beam(frame, a0, a1, { w = max(size * 0.03, 1), col = ec, tr = { { 0, 0.3 }, { 1, 0.3 } }, light = 1, seg = 72, c0 = R * 1.3333, c1 = -R * 1.3333 })
 				end
 				sprite(frame, vo(-R * 0.38, R * 0.4, -1), size * 0.3, TEX.spark, WHITE, 0.1, 1)
 				sprite(frame, vo(R * 0.3, -R * 0.45, -1), size * 0.14, TEX.spark, ec, 0.3, 1)
@@ -12463,7 +12463,7 @@ do
 							local up = vo(u.X, u.Y, 0)
 							local a0 = att(frame, vo(-rr * u.X, -rr * u.Y, z), ax, up)
 							local a1 = att(frame, vo(rr * u.X, rr * u.Y, z), ax, up)
-							beam(frame, a0, a1, { w = wd * (1.1 - 0.12 * b), col = c or WHITE, tr = { { 0, tr }, { 0.5, tr }, { 1, tr } }, light = 0.5, seg = 30, c0 = bb, c1 = -bb })
+							beam(frame, a0, a1, { w = wd * (1.1 - 0.12 * b), col = c or WHITE, tr = { { 0, tr }, { 0.5, tr }, { 1, tr } }, light = 0.5, seg = 110, c0 = bb, c1 = -bb })
 						end
 					end
 					local nM = floor((P.rn or 30) * (0.4 + 0.6 * Qv) + 0.5)
@@ -16929,7 +16929,7 @@ end
 				{ "drift", { kind = "mist", k = 1.6, col = { WHITE } } },
 				{ "drift", { kind = "sparkle", k = 0.4 } }
 			) }
-		S { id = "sakura", cat = 2, name = "桜吹雪", icon = "🌸", t = 16, zen = C(246, 126, 184), hor = C(255, 214, 230),
+		S { id = "sakura", cat = 2, name = "桜吹雪", icon = "🌸", t = 16, soft = true, zen = C(246, 126, 184), hor = C(255, 214, 230),
 			o = M2(DAY, { lum = 0.85, dens = 0.46, off = 0.08, haze = 2.4, cc = 0.6, cd = 0.8, ccol = C(255, 214, 232), sat = 0.32, tint = C(255, 216, 236), glare = 0.3, bi = 0.55,
 				ac = C(255, 196, 222), ad = C(255, 118, 178), top = C(255, 200, 226), amb = C(150, 100, 126), oamb = C(238, 172, 204), brm = 0.9 }),
 			layers = L(
@@ -16940,7 +16940,7 @@ end
 				{ "glow", { at = "sun", w = 70, h = 70, col = C(255, 214, 232), a = 0.4 } },
 				{ "ridge", { kind = "hill", rows = 3, n = 16, col = { C(236, 178, 204), C(172, 108, 140) }, h = { 1.2, 3.4 }, y = -2 } }
 			) }
-		S { id = "autumn", cat = 2, name = "紅葉の夕暮れ", icon = "🍁", t = 17.3, zen = C(118, 52, 96), hor = C(255, 140, 50),
+		S { id = "autumn", cat = 2, name = "紅葉の夕暮れ", icon = "🍁", t = 17.3, soft = true, zen = C(118, 52, 96), hor = C(255, 140, 50),
 			o = M2(DAY, { lum = 0.62, dens = 0.48, off = 0.06, haze = 2.6, glare = 1.0, sunS = 32, cc = 0.6, ccol = C(255, 172, 100), tint = C(255, 206, 148), sat = 0.42, con = 0.1,
 				ac = C(255, 138, 48), ad = C(190, 58, 58), top = C(255, 170, 90), amb = C(96, 60, 60), oamb = C(184, 112, 90), brm = 0.8 }),
 			layers = L(
@@ -17176,6 +17176,18 @@ end
 			) }
 
 		local out = { list = D, cats = { "🌌 宇宙・夜空", "🌳 自然・天気", "🍭 ファンタジー", "📡 ネオン・レトロ" }, LK = LK }
+		local SOFT = { dens = 0.2, haze = 0.6, glare = 0.1, sat = 0.1, con = 0.05, bi = 0.35, ri = 0.06, brm = 1,
+			tint = C(255, 250, 244), ac = C(190, 216, 246), ad = C(110, 160, 232), amb = C(112, 122, 142), oamb = C(176, 188, 206), top = C(255, 244, 226), ccol = C(250, 250, 252) }
+		out.SOFT = SOFT
+		function out.soften(dst, src, s)   -- src (もとの値の表) を s の濃さにして、dst に書く
+			s = math.clamp(tonumber(s) or 1, 0, 1)
+			for k, ref in pairs(SOFT) do
+				local b = src[k]
+				if b ~= nil then
+					if typeof(b) == "Color3" then dst[k] = ref:Lerp(b, s) else dst[k] = ref + (b - ref) * s end
+				end
+			end
+		end
 		return out
 	end)()
 	local SXH = {}
@@ -17183,6 +17195,7 @@ end
 	local QL = { "かるい 256", "ふつう 512" }
 	local SHS = {
 		cur = nil, look = nil, base = nil, decor = true, lite = (isMobile and true or false), amount = 1, speed = 1,
+		soft = 0.4,                                                -- 春・秋の空の濃さ (1 = いままでの濃さ / 0 = ふつうの昼の空)
 		pic = false,                                               -- 高画質の空の絵を使う (ためし。おもい)。ふだんは オフ = かるい空
 		q = 1,                                                     -- 空の絵の大きさ (QN の何番目か)
 		rot = { Up = 0, Dn = 0 },                                  -- 真上・真下の絵を回した回数 (90度ずつ。向きが合わない時の調整)
@@ -17394,6 +17407,7 @@ end
 		BG.setCube(nil)                                 -- 前の空の絵ははずす (時刻のロックも とける)
 		if SXH.showClock then SXH.showClock() end
 		SHS.cur, SHS.look, SHS.base, SHS.res = i, copyLook(d.look), copyLook(d.look), nil
+		if d.soft and SHS.soft < 1 then SH.soften(SHS.look, d.look, SHS.soft) SH.soften(SHS.base, d.look, SHS.soft) end   -- 春・秋は、空の濃さを おさえる
 		local keepFin = st.finSet and st.k.fin or nil   -- 自分でえらんだ「仕上げ」は、シェーダーを変えても、そのまま
 		st.k, st.tint = BG.neutralK(), nil              -- 色合い・こまかい調整は、いったんなし (シェーダーの見た目そのままにする)
 		if keepFin then st.k.fin = keepFin end
@@ -17427,6 +17441,16 @@ end
 			end
 		end
 		return false
+	end
+	function SXH.setSoft(v)   -- 春・秋の空の濃さ。いま その空なら、すぐ書きなおす
+		v = math.clamp(tonumber(v) or 0.4, 0, 1)
+		SHS.soft = v
+		local d = SHS.cur and SH.list[SHS.cur]
+		if d and d.soft and SHS.look and SHS.base then
+			SH.soften(SHS.look, d.look, v)
+			SH.soften(SHS.base, d.look, v)
+			BG.refresh()
+		end
 	end
 	function SXH.currentId()
 		local d = SHS.cur and SH.list[SHS.cur]
@@ -18486,6 +18510,12 @@ do
 		if s then applySky(G.cfg.season) end
 	end, true)
 	e:note("春 = 桜吹雪 / 夏 = 夏の青空 / 秋 = 紅葉の夕暮れ / 冬 = 冬の雪空 に変わります。「空のシェーダー」のページで選んだ空とは、同時には使えません (あとから選んだほうになります)。OFFにすると、空は変えません。")
+	local function softBG() local B = UIs.bg return B and B.SXH end
+	local softS = e:slider("春と秋の空の濃さ (1 = いままでの濃さ / 0 = うすい)", 0, 1, function(v)
+		local X = softBG()
+		if X and X.setSoft then pcall(X.setSoft, v) end
+	end, 0.4)
+	e:note("春の「桜吹雪」と秋の「紅葉の夕暮れ」の空の、色・もや・まぶしさの濃さを変えます (0.4 が ふつう)。夏と冬は、変わりません。「空も、季節の空にする」がONの時に、すぐ効きます。")
 	local gardenT = e:toggle("木・花を生やす (春 = 桜 / 夏 = ヒマワリ / 秋 = 紅葉)", function(s) G.setGarden(s) end, true)
 	e:note("季節を選ぶと、自分のまわりの草 (砂) の上の、ランダムな場所に生やします (春・秋 = 15〜30本の木 (スマホは10〜20本) / 夏 = 砂にヒマワリ / 冬 = なし)。いきなり作ると重くなるので、すこしずつ作ります。壁・建物・岩のある場所には生やしません。幹と根には、ちゃんとぶつかります (枝と葉は、通りぬけられます)。重い時は、OFFにしてください。")
 	e:button("🌳 いまの場所のまわりに、生やしなおす", function() G.regrow() end)
@@ -18537,6 +18567,8 @@ do
 		shMarks.mark(0) seMarks.mark(0)
 		powS:set(1) pudS:set(1) spkT:set(true)
 		skyOn = true skyT:set(true) gardenT:set(true)
+		softS:set(0.4)
+		do local X = softBG() if X and X.setSoft then pcall(X.setSoft, 0.4) end end
 		scMarks.mark(1) scInfo("自分のまわり — " .. SCOPE[1].desc)
 		seaSizeS:set(1) seaAmtS:set(1) seaSpdS:set(1) swayT:set(true)
 		shInfo("シェーダーを押すと、ここに説明が出ます。")
@@ -20168,6 +20200,7 @@ function HP.grass()
 	} }
 	groups[#groups + 1] = { "粒の大きさ・多さ・速さ / 木のゆれ", {
 		{ "粒の大きさ", "春の花びら・秋の落ち葉・冬の雪の、粒1つの大きさです (1 = ふつう)。小さくすると細かく、大きくするとふわふわした大きな粒になります。数は変わりません。" },
+		{ "春と秋の空の濃さ (1 = いままでの濃さ / 0 = うすい)", "春の「桜吹雪」と秋の「紅葉の夕暮れ」の空の、色・もや・まぶしさの濃さです (1 = いままでの濃さ / 0 = ふつうの昼の空)。はじめは 0.4 (うすめ)。色が濃すぎる時は 小さく、濃くしたい時は 大きくしてください。夏と冬の空は、変わりません。「空も、季節の空にする」がONの時に、すぐ効きます。" },
 		{ "粒の多さ", "空に舞う粒の数です (1 = ふつう)。大きくするほど、たくさん降ります。ふやした時は、空にも すぐ足されます。重い時は、へらしてください。" },
 		{ "粒の降る速さ", "粒が降りてくる速さです (1 = ふつう)。大きくすると、はやく降り、小さくすると、ゆっくり降ります (どちらも、空から地面まで、ちょうど降りきります)。" },
 		{ "木の葉を、風でゆらす", "ONだと、近くの木の葉が、風でゆれます (幹・枝・根は動きません)。上の葉ほど大きくゆれます。近い木ほどこまかく、遠い木は少なく、うんと遠い木は止めて、軽くしています。OFFにすると、葉はもとの場所にもどります。" },
